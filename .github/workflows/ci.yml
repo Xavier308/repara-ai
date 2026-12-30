@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: repara
+          POSTGRES_PASSWORD: repara
+          POSTGRES_DB: repara_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U repara -h 127.0.0.1"
+          --health-interval 2s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DATABASE_URL: postgresql://repara:repara@localhost:5432/repara_test
+      DATABASE_URL: postgresql://repara:repara@localhost:5432/repara_test
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+      - name: Los modelos coinciden con las migraciones
+        run: uv run alembic check
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Construir y arrancar todo
+        run: docker compose up --build --detach
+      - name: La API y el frontend responden
+        run: |
+          curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/api/health
+          curl --fail --silent http://localhost:8000/ | grep -q '<div id="root">'
+      - name: El worker procesa un job
+        run: |
+          sql() { docker compose exec -T db psql -U repara -tAc "$1"; }
+          sql "INSERT INTO jobs (kind) VALUES ('ping')"
+          for _ in $(seq 20); do
+            [ "$(sql "SELECT status FROM jobs")" = "done" ] && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Tamaño de la imagen
+        run: docker image ls
+      - if: failure()
+        run: docker compose logs
