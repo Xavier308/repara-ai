@@ -34,8 +34,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 ## Fases
 - F0 base (hecha)
 - F1 auth, modelo de datos, CRUD y archivos (hecha)
-- **F2 templates copy-on-write y seed (siguiente)**
-- F3 búsqueda híbrida
+- F2 templates copy-on-write y seed (hecha)
+- **F3 búsqueda híbrida (siguiente)**
 - F4 frontend portado
 - F5 ingesta de PDFs con OCR
 - F6 asistente con citas
@@ -43,13 +43,17 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
-- `access.py`: `get_owned` y `owned`. Usarlos en todo endpoint que toque datos de una máquina.
+- `access.py`: permisos y herencia. Para escribir, siempre `get_writable`, y seguir con la fila que devuelve: si era heredada, es una copia con otro id. Para leer issues de una máquina, `machine_issues` o `visible_issue`.
+- `seed/`: templates de ejemplo. Editar `templates.json`; las `key` no se cambian, porque identifican la fila entre deploys.
 - `machines.py`, `files.py`, `auth.py`: endpoints. `schemas.py`: entradas y salidas.
 - `storage.py`: bucket. Borrar una fila de `files` encola el borrado del objeto con un trigger (migración 0002), así que nunca hay que borrar objetos a mano.
 
-## F2
-- `POST /api/machines/{template_id}/fork`: idempotente; crea solo una fila en `machines` con `forked_from_id`. No copia issues.
-- Un fork hereda por query los issues del template. Editar uno heredado crea un issue propio con `overrides_issue_id`.
-- `GET /api/machines?tab=templates` excluye los que el usuario ya personalizó.
-- Los templates son de solo lectura para los usuarios.
-- Seed idempotente a partir de `repairmate_backend/api/management/commands/machine_data/` del repo viejo (Haas, Bambu, Cobas, ARS, Breville).
+## F3
+- Agregar a `issues` las columnas `search tsvector GENERATED` y `embedding vector(384)`, con índices GIN y HNSW.
+- `GET /api/search?q=&machine_id=`: full-text (`websearch_to_tsquery`, `ts_rank_cd`) y vectores, fusionados con RRF. `pg_trgm` de respaldo para typos y códigos parciales.
+- Los datos de ejemplo están en inglés y los usuarios pueden escribir en español.
+- Buscar solo en lo que el usuario puede ver: reutilizar `visible_issue`.
+- Los embeddings se calculan en el worker al crear o editar un issue. FastEmbed no debe engordar el proceso web más de lo necesario.
+
+## Pendiente
+- Los templates todavía no tienen fotos ni manuales. Al agregarlas, decidir cómo las ve la copia de un issue o paso heredado: hoy la copia no arrastra archivos.

@@ -1,15 +1,24 @@
 """CRUD de máquinas, issues, soluciones y pasos."""
 
 from collections.abc import Sequence
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import aliased
 
 from repara import storage
-from repara.access import get_owned, owned
+from repara.access import (
+    get_writable,
+    machine_issues,
+    not_found,
+    readable,
+    readable_issue,
+    readable_solution,
+    visible_issue,
+)
 from repara.db import SessionDep
 from repara.files import files_by_parent
 from repara.models import File, Issue, Machine, Solution, Step
@@ -36,26 +45,28 @@ from repara.security import CurrentUser
 
 router = APIRouter(prefix="/api", tags=["máquinas"])
 
-WITH_STEPS = selectinload(Issue.solutions).joinedload(Solution.steps)
-
 
 async def issues_out(
-    session: AsyncSession, issues: Sequence[Issue], machine_id: int | None = None
+    session: AsyncSession, issues: Sequence[Issue], machine: Machine | None = None
 ) -> tuple[list[IssueOut], list]:
     """Issues con sus archivos y, si se pide, los de la máquina: todo en una query."""
     out = [IssueOut.model_validate(i) for i in issues]
     steps = [step for i in out for solution in i.solutions for step in solution.steps]
     files = await files_by_parent(
         session,
-        machines=[machine_id] if machine_id else [],
+        machines=[m for m in (machine.id, machine.forked_from_id) if m] if machine else [],
         issues=[i.id for i in out],
         steps=[s.id for s in steps],
     )
     for issue in out:
+        issue.inherited = machine is not None and issue.machine_id != machine.id
         issue.files = files.get(("issue", issue.id), [])
     for step in steps:
         step.files = files.get(("step", step.id), [])
-    return out, files.get(("machine", machine_id), [])
+    if machine is None:
+        return out, []
+    inherited = files.get(("machine", machine.forked_from_id), [])
+    return out, files.get(("machine", machine.id), []) + inherited
 
 
 def apply(row: object, changes: dict) -> None:
@@ -70,27 +81,36 @@ def apply(row: object, changes: dict) -> None:
 async def list_machines(
     session: SessionDep,
     user: CurrentUser,
+    tab: Literal["mine", "templates"] = "mine",
     q: Annotated[text_type(100), Query()] = "",
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> MachinePage:
-    where = [Machine.owner_id == user.id]
+    if tab == "mine":
+        where = [Machine.owner_id == user.id]
+    else:  # los que ya personalizó salen en su lista, no aquí
+        fork = aliased(Machine)
+        forked = select(fork.id).where(fork.owner_id == user.id, fork.forked_from_id == Machine.id)
+        where = [Machine.is_template, ~forked.exists()]
     if q:
         columns = (Machine.name, Machine.model, Machine.manufacturer)
         where.append(or_(*(c.icontains(q, autoescape=True) for c in columns)))
 
     issue_count = (
         select(func.count())
-        .where(Issue.machine_id == Machine.id)
+        .select_from(Issue)
+        .where(visible_issue(Machine.id, Machine.forked_from_id))
         .correlate(Machine)
         .scalar_subquery()
     )
     thumbnail = (
         select(File.storage_key)
         .where(
-            File.machine_id == Machine.id, File.status == "ready", File.mime.startswith("image/")
+            File.machine_id.in_([Machine.id, Machine.forked_from_id]),
+            File.status == "ready",
+            File.mime.startswith("image/"),
         )
-        .order_by(File.id)
+        .order_by((File.machine_id == Machine.id).desc(), File.id)  # la propia va primero
         .limit(1)
         .correlate(Machine)
         .scalar_subquery()
@@ -124,18 +144,38 @@ async def create_machine(
     return MachineInfo.model_validate(machine)
 
 
+@router.post("/machines/{id}/fork")
+async def fork_machine(id: Id, session: SessionDep, user: CurrentUser) -> MachineInfo:
+    """Personaliza un template: crea una sola fila y hereda sus issues. Es idempotente."""
+    template = await session.scalar(select(Machine).where(Machine.id == id, Machine.is_template))
+    if template is None:
+        raise not_found()
+    copied = ("name", "model", "series", "manufacturer", "category", "department")
+    copied += ("machine_type", "description")
+    await session.execute(
+        insert(Machine)
+        .values(
+            owner_id=user.id,
+            forked_from_id=template.id,
+            **{field: getattr(template, field) for field in copied},
+        )
+        .on_conflict_do_nothing(index_elements=["owner_id", "forked_from_id"])
+    )
+    await session.commit()
+    fork = await session.scalar(
+        select(Machine).where(Machine.owner_id == user.id, Machine.forked_from_id == template.id)
+    )
+    if fork is None:  # borrada por otra petición
+        raise not_found()
+    return MachineInfo.model_validate(fork)
+
+
 @router.get("/machines/{id}")
 async def get_machine(id: Id, session: SessionDep, user: CurrentUser) -> MachineOut:
-    machine = await session.scalar(
-        owned(Machine, user)
-        .where(Machine.id == id)
-        .options(
-            selectinload(Machine.issues).selectinload(Issue.solutions).joinedload(Solution.steps)
-        )
-    )
+    machine = await session.scalar(select(Machine).where(Machine.id == id, readable(user)))
     if machine is None:
-        raise HTTPException(404, "No encontrado")
-    issues, files = await issues_out(session, machine.issues, machine.id)
+        raise not_found()
+    issues, files = await issues_out(session, await machine_issues(session, machine), machine)
     return MachineOut(
         **MachineInfo.model_validate(machine).model_dump(),
         description=machine.description,
@@ -148,7 +188,7 @@ async def get_machine(id: Id, session: SessionDep, user: CurrentUser) -> Machine
 async def update_machine(
     id: Id, data: MachinePatch, session: SessionDep, user: CurrentUser
 ) -> MachineInfo:
-    machine = await get_owned(session, Machine, id, user)
+    machine = await get_writable(session, Machine, id, user)
     apply(machine, data.model_dump(exclude_unset=True))
     await session.commit()
     return MachineInfo.model_validate(machine)
@@ -156,7 +196,7 @@ async def update_machine(
 
 @router.delete("/machines/{id}", status_code=204)
 async def delete_machine(id: Id, session: SessionDep, user: CurrentUser) -> None:
-    await remove(session, await get_owned(session, Machine, id, user))
+    await remove(session, await get_writable(session, Machine, id, user))
 
 
 async def remove(session: AsyncSession, row: Machine | Issue | Solution | Step) -> None:
@@ -170,15 +210,7 @@ async def remove(session: AsyncSession, row: Machine | Issue | Solution | Step) 
 
 
 async def issue_detail(session: AsyncSession, id: int, user: CurrentUser) -> IssueOut:
-    issue = await session.scalar(
-        owned(Issue, user)
-        .where(Issue.id == id)
-        .options(WITH_STEPS)
-        .execution_options(populate_existing=True)
-    )
-    if issue is None:
-        raise HTTPException(404, "No encontrado")
-    out, _ = await issues_out(session, [issue])
+    out, _ = await issues_out(session, [await readable_issue(session, id, user)])
     return out[0]
 
 
@@ -186,7 +218,7 @@ async def issue_detail(session: AsyncSession, id: int, user: CurrentUser) -> Iss
 async def create_issue(
     id: Id, data: IssueCreate, session: SessionDep, user: CurrentUser
 ) -> IssueOut:
-    machine = await get_owned(session, Machine, id, user)
+    machine = await get_writable(session, Machine, id, user)
     issue = Issue(machine_id=machine.id, created_by=user.id, **data.model_dump())
     session.add(issue)
     await session.commit()
@@ -202,30 +234,31 @@ async def get_issue(id: Id, session: SessionDep, user: CurrentUser) -> IssueOut:
 async def update_issue(
     id: Id, data: IssuePatch, session: SessionDep, user: CurrentUser
 ) -> IssueOut:
-    issue = await get_owned(session, Issue, id, user)
+    """Si el issue es heredado, edita una copia: la respuesta trae su nuevo id."""
+    issue = await get_writable(session, Issue, id, user)
     apply(issue, data.model_dump(exclude_unset=True))
     await session.commit()
-    return await issue_detail(session, id, user)
+    return await issue_detail(session, issue.id, user)
 
 
 @router.delete("/issues/{id}", status_code=204)
 async def delete_issue(id: Id, session: SessionDep, user: CurrentUser) -> None:
-    await remove(session, await get_owned(session, Issue, id, user))
+    issue = await get_writable(session, Issue, id, user)
+    if issue.overrides_issue_id is None:
+        await remove(session, issue)
+        return
+    # Sin esta fila reaparecería el original del template.
+    issue.hidden = True
+    await session.execute(delete(Solution).where(Solution.issue_id == issue.id))
+    await session.execute(delete(File).where(File.issue_id == issue.id))
+    await session.commit()
 
 
 # --- Soluciones ---
 
 
 async def solution_detail(session: AsyncSession, id: int) -> SolutionOut:
-    solution = await session.scalar(
-        select(Solution)
-        .where(Solution.id == id)
-        .options(joinedload(Solution.steps))
-        .execution_options(populate_existing=True)
-    )
-    if solution is None:  # borrada por otra petición
-        raise HTTPException(404, "No encontrado")
-    out = SolutionOut.model_validate(solution)
+    out = SolutionOut.model_validate(await readable_solution(session, id))
     files = await files_by_parent(session, steps=[s.id for s in out.steps])
     for step in out.steps:
         step.files = files.get(("step", step.id), [])
@@ -236,7 +269,7 @@ async def solution_detail(session: AsyncSession, id: int) -> SolutionOut:
 async def create_solution(
     id: Id, data: SolutionCreate, session: SessionDep, user: CurrentUser
 ) -> SolutionOut:
-    issue = await get_owned(session, Issue, id, user)
+    issue = await get_writable(session, Issue, id, user)
     solution = Solution(issue_id=issue.id, **data.model_dump(exclude={"steps"}))
     solution.steps = [Step(position=n, text=t) for n, t in enumerate(data.steps, 1)]
     session.add(solution)
@@ -248,15 +281,15 @@ async def create_solution(
 async def update_solution(
     id: Id, data: SolutionPatch, session: SessionDep, user: CurrentUser
 ) -> SolutionOut:
-    solution = await get_owned(session, Solution, id, user)
+    solution = await get_writable(session, Solution, id, user)
     apply(solution, data.model_dump(exclude_unset=True))
     await session.commit()
-    return await solution_detail(session, id)
+    return await solution_detail(session, solution.id)
 
 
 @router.delete("/solutions/{id}", status_code=204)
 async def delete_solution(id: Id, session: SessionDep, user: CurrentUser) -> None:
-    await remove(session, await get_owned(session, Solution, id, user))
+    await remove(session, await get_writable(session, Solution, id, user))
 
 
 # --- Pasos ---
@@ -266,7 +299,7 @@ async def delete_solution(id: Id, session: SessionDep, user: CurrentUser) -> Non
 async def add_step(id: Id, data: StepIn, session: SessionDep, user: CurrentUser) -> StepOut:
     """Añade el paso al final."""
     # Bloquea la solución para que dos pasos simultáneos no tomen la misma posición.
-    solution = await get_owned(session, Solution, id, user, lock=True)
+    solution = await get_writable(session, Solution, id, user)
     last = await session.scalar(
         select(func.coalesce(func.max(Step.position), 0)).where(Step.solution_id == solution.id)
     )
@@ -280,21 +313,26 @@ async def add_step(id: Id, data: StepIn, session: SessionDep, user: CurrentUser)
 async def reorder_steps(
     id: Id, data: StepOrder, session: SessionDep, user: CurrentUser
 ) -> SolutionOut:
-    solution = await get_owned(session, Solution, id, user, lock=True)
+    solution = await get_writable(session, Solution, id, user)
     steps = {
         s.id: s for s in await session.scalars(select(Step).where(Step.solution_id == solution.id))
     }
+    if solution.id != id:
+        # Era heredada y se acaba de copiar: el cliente conoce los ids originales.
+        copies = {s.position: s for s in steps.values()}
+        originals = await session.scalars(select(Step).where(Step.solution_id == id))
+        steps = {s.id: copies[s.position] for s in originals}
     if len(data.step_ids) != len(steps) or set(data.step_ids) != set(steps):
         raise HTTPException(422, "Envía todos los pasos de la solución, sin repetir")
     for position, step_id in enumerate(data.step_ids, 1):
         steps[step_id].position = position
     await session.commit()
-    return await solution_detail(session, id)
+    return await solution_detail(session, solution.id)
 
 
 @router.patch("/steps/{id}")
 async def update_step(id: Id, data: StepIn, session: SessionDep, user: CurrentUser) -> StepOut:
-    step = await get_owned(session, Step, id, user)
+    step = await get_writable(session, Step, id, user)
     step.text = data.text
     await session.commit()
     files = await files_by_parent(session, steps=[step.id])
@@ -305,4 +343,4 @@ async def update_step(id: Id, data: StepIn, session: SessionDep, user: CurrentUs
 
 @router.delete("/steps/{id}", status_code=204)
 async def delete_step(id: Id, session: SessionDep, user: CurrentUser) -> None:
-    await remove(session, await get_owned(session, Step, id, user))
+    await remove(session, await get_writable(session, Step, id, user))

@@ -31,7 +31,7 @@ export default defineRailway(() => {
       JWT_SECRET: { generator: "${{secret(64)}}", isSealed: true },
       CLIENT_IP_HEADER: "X-Real-IP",
     },
-    preDeploy: "alembic upgrade head",
+    preDeploy: "sh release.sh",
     healthcheck: "/api/health",
     healthcheckTimeout: 60,
   });

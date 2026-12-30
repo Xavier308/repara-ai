@@ -11,7 +11,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import storage
-from repara.access import get_owned
+from repara.access import get_writable
 from repara.config import get_settings
 from repara.db import SessionDep, SessionLocal
 from repara.jobs import enqueue, handler
@@ -95,12 +95,14 @@ async def presign(data: FileCreate, session: SessionDep, user: CurrentUser) -> U
     if is_pdf and data.machine_id is None:
         raise HTTPException(422, "Los manuales PDF se adjuntan a una máquina")
 
+    # Si el issue o el paso es heredado, el archivo se adjunta a la copia del usuario.
+    parent: dict[str, int | None] = {"machine_id": None, "issue_id": None, "step_id": None}
     if data.machine_id:
-        await get_owned(session, Machine, data.machine_id, user)
+        parent["machine_id"] = (await get_writable(session, Machine, data.machine_id, user)).id
     elif data.issue_id:
-        await get_owned(session, Issue, data.issue_id, user)
+        parent["issue_id"] = (await get_writable(session, Issue, data.issue_id, user)).id
     else:
-        await get_owned(session, Step, data.step_id, user)
+        parent["step_id"] = (await get_writable(session, Step, data.step_id, user)).id
 
     # Bloquea al usuario para que dos subidas simultáneas no se salten la cuota.
     await session.execute(select(User.id).where(User.id == user.id).with_for_update())
@@ -112,7 +114,7 @@ async def presign(data: FileCreate, session: SessionDep, user: CurrentUser) -> U
 
     key = f"users/{user.id}/{uuid.uuid4().hex}"
     post = storage.presign_upload(key, data.mime, data.size)
-    file = File(owner_id=user.id, storage_key=key, **data.model_dump())
+    file = File(owner_id=user.id, storage_key=key, **data.model_dump() | parent)
     session.add(file)
     await session.flush()
     enqueue(session, "expire_upload", {"file_id": file.id}, delay=UPLOAD_GRACE)

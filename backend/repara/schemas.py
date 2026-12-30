@@ -166,6 +166,7 @@ class IssuePatch(IssueBase):
 class IssueOut(Output):
     id: int
     machine_id: int
+    inherited: bool = False
     title: str
     description: str
     keywords: list[str]
@@ -202,6 +203,8 @@ class MachineInfo(Output):
     category: str | None
     department: str | None
     machine_type: str | None
+    is_template: bool
+    forked_from_id: int | None
     created_at: datetime
 
 
