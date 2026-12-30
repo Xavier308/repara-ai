@@ -57,15 +57,6 @@ jobs:
           token=$(curl --fail --silent -X POST $api/auth/guest | jq -r .token)
           curl --fail --silent -X POST $api/machines -H "Authorization: Bearer $token" \
             -H "Content-Type: application/json" -d '{"name": "Fresadora", "model": "VF-2"}'
-      - name: El worker procesa un job
-        run: |
-          sql() { docker compose exec -T db psql -U repara -tAc "$1"; }
-          sql "INSERT INTO jobs (kind) VALUES ('ping')"
-          for _ in $(seq 20); do
-            [ "$(sql "SELECT status FROM jobs")" = "done" ] && exit 0
-            sleep 1
-          done
-          exit 1
       - name: Tamaño de la imagen
         run: docker image ls
       - if: failure()

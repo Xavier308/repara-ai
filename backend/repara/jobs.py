@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara.models import Job
@@ -65,6 +65,17 @@ async def claim(session: AsyncSession) -> Job | None:
     if job:
         await session.refresh(job)
     return job
+
+
+async def seconds_to_next(session: AsyncSession) -> float | None:
+    """Segundos hasta que haya que revisar la cola, o None si no queda nada pendiente."""
+    due = case((Job.status == "running", Job.locked_at + LOCK_TIMEOUT), else_=Job.run_after)
+    seconds = await session.scalar(
+        select(func.extract("epoch", func.min(due) - func.now())).where(
+            Job.status.in_(["pending", "running"])
+        )
+    )
+    return None if seconds is None else max(1.0, float(seconds))
 
 
 async def finish(session: AsyncSession, job: Job, attempt: int, error: str | None) -> None:
