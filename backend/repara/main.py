@@ -1,8 +1,8 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -13,12 +13,18 @@ from repara.config import get_settings
 from repara.db import SessionDep, engine
 from repara.security import jwt_secret
 from repara.storage import StorageNotConfigured
+from repara.worker import Worker, wait_for_database
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     jwt_secret()  # falla al arrancar, no en el primer login
+    await wait_for_database()
+    app.state.worker = Worker()
+    app.state.worker.start()
     yield
+    await app.state.worker.stop()
+    app.state.worker = None
     await engine.dispose()
 
 
@@ -30,6 +36,17 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/api/openapi.json",
 )
+
+
+@app.middleware("http")
+async def notify_worker(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    response = await call_next(request)
+    worker = getattr(app.state, "worker", None)
+    if worker and request.url.path.startswith("/api/"):
+        worker.touch(may_have_jobs=request.method not in ("GET", "HEAD", "OPTIONS"))
+    return response
 
 
 for module in (auth, machines, files):

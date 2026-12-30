@@ -7,12 +7,11 @@ Diagnóstico de máquinas con sus propios manuales: historial de fallas, búsque
 ## Arquitectura
 
 ```
-React (estático) ──► FastAPI ──► Postgres (datos, pgvector, cola de trabajos)
-                                    ▲
-                        Worker ─────┘
+React (estático) ──► FastAPI + trabajos en segundo plano ──► Postgres (datos, pgvector, cola)
+                                     └──► Bucket (fotos y manuales)
 ```
 
-Web y worker usan la misma imagen de Docker con distinto comando. La cola vive en Postgres, sin Redis.
+Un solo servicio, sin Redis. Cuando nadie usa la app no hace consultas y cierra sus conexiones, así que Railway puede dormirla y no gasta créditos. Despierta con la siguiente visita, que tarda unos segundos más.
 
 ### Templates
 
@@ -31,15 +30,19 @@ El navegador sube directo al bucket, sin pasar por la API:
 2. El navegador envía el archivo al bucket con esa firma.
 3. `POST /api/files/{id}/complete` comprueba el contenido y lo hace visible.
 
-Al borrar una máquina, un issue o un paso, el worker borra sus archivos del bucket. También limpia las subidas que nunca se confirmaron.
+Al borrar una máquina, un issue o un paso, un trabajo en segundo plano borra sus archivos del bucket. También limpia las subidas que nunca se confirmaron.
 
 ## Correr todo con Docker
+
+Con [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto:
 
 ```bash
 docker compose up --build
 ```
 
-La app queda en http://localhost:8000 y la documentación de la API en http://localhost:8000/api/docs.
+La app queda en http://localhost:8000 y la documentación de la API en http://localhost:8000/api/docs. Se detiene con `Ctrl + C`; los datos se conservan.
+
+En local no hay bucket, así que todo funciona menos subir archivos.
 
 ## Desarrollo
 
@@ -54,11 +57,10 @@ uv sync
 uv run alembic upgrade head
 uv run python -m repara.seed                # máquinas de ejemplo
 uv run uvicorn repara.main:app --reload    # terminal 1
-uv run python -m repara.worker             # terminal 2
 
 cd frontend
 npm install
-npm run dev                                # terminal 3, http://localhost:5173
+npm run dev                                # terminal 2, http://localhost:5173
 ```
 
 Tests (la base de tests se crea una sola vez):
@@ -72,7 +74,7 @@ Nueva migración: `uv run alembic revision --autogenerate -m "descripcion"`.
 
 ## Desplegar en Railway
 
-La infraestructura está en `.railway/railway.ts`: Postgres, bucket, web y worker. Requiere la CLI de Railway 5.42.1 o posterior.
+La infraestructura está en `.railway/railway.ts`: Postgres, bucket y web. Requiere la CLI de Railway 5.42.1 o posterior.
 
 ```bash
 npm install --prefix .railway

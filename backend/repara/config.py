@@ -11,9 +11,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://repara:repara@localhost:5432/repara"
     static_dir: Path = Path(__file__).resolve().parents[2] / "frontend" / "dist"
-    worker_poll_seconds: float = 2.0
 
-    # Obligatorio para la API (se valida al arrancar); el worker no lo necesita.
+    # Obligatorio para la API: se valida al arrancar.
     jwt_secret: SecretStr | None = Field(default=None, min_length=32)
     # Cabecera con la IP real detrás del proxy de Railway (X-Real-IP). Vacía en local.
     client_ip_header: str | None = None

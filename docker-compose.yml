@@ -29,12 +29,5 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
-  worker:
-    build: .
-    command: ["python", "-m", "repara.worker"]
-    environment: *env
-    depends_on:
-      migrate: { condition: service_completed_successfully }
-
 volumes:
   pgdata:

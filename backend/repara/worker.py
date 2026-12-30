@@ -1,20 +1,31 @@
-"""Proceso worker: `python -m repara.worker`."""
+"""Trabajos en segundo plano, dentro del proceso web.
+
+Railway duerme el servicio cuando deja de enviar tráfico, y una conexión abierta a Postgres
+ya cuenta como tráfico. Por eso aquí no hay consultas periódicas: la cola se revisa al
+arrancar, después de cada petición que pudo encolar algo y cuando vence un job programado.
+Tras un rato sin uso se cierran las conexiones. Si el servicio se duerme con jobs
+programados, se ejecutan al despertar.
+"""
 
 import asyncio
 import logging
-import signal
+import time
 from contextlib import suppress
 
-import repara.files  # noqa: F401  registra los handlers de archivos
-from repara.config import get_settings
-from repara.db import SessionLocal, engine
-from repara.jobs import HANDLERS, claim, finish
+from sqlalchemy import text
 
-log = logging.getLogger("repara.worker")
+import repara.files  # noqa: F401  registra los handlers de archivos
+from repara.db import SessionLocal, engine
+from repara.jobs import HANDLERS, claim, finish, seconds_to_next
+
+log = logging.getLogger("uvicorn.error")
+
+IDLE_SECONDS = 60.0
+MAX_RETRY_SECONDS = 300.0
 
 
 async def run_once() -> bool:
-    """Procesa un job. Devuelve False si la cola está vacía."""
+    """Procesa un job. Devuelve False si no hay ninguno listo."""
     async with SessionLocal() as session:
         job = await claim(session)
     if job is None:
@@ -39,28 +50,76 @@ async def run_once() -> bool:
     return True
 
 
-async def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
+class Worker:
+    def __init__(self) -> None:
+        self._wake = asyncio.Event()
+        self._stopping = False
+        self._check_at: float | None = 0.0  # cuándo revisar la cola; None = no hace falta
+        self._close_at: float | None = None  # cuándo cerrar las conexiones; None = cerradas
+        self._task: asyncio.Task[None] | None = None
 
-    log.info("worker listo")
-    while not stop.is_set():
-        try:
-            busy = await run_once()
-        except Exception as exc:
-            # Postgres reiniciando o migraciones aún sin aplicar: se reintenta.
-            log.warning("cola no disponible: %s", type(exc).__name__)
-            busy = False
-        if not busy:
+    def start(self) -> None:
+        self._task = asyncio.create_task(self._loop())
+
+    async def stop(self, max_seconds: float = 8.0) -> None:
+        """Deja terminar el job en curso; si tarda demasiado, se recupera más tarde."""
+        self._stopping = True
+        self._wake.set()
+        if self._task:
+            with suppress(TimeoutError, asyncio.CancelledError):
+                await asyncio.wait_for(self._task, max_seconds)
+
+    def touch(self, *, may_have_jobs: bool) -> None:
+        """Avisa de que se usó la base de datos."""
+        was_closed = self._close_at is None
+        self._close_at = time.monotonic() + IDLE_SECONDS
+        if may_have_jobs:
+            self._check_at = 0.0
+        if may_have_jobs or was_closed:
+            self._wake.set()
+
+    async def _loop(self) -> None:
+        failures = 0
+        while not self._stopping:
+            self._wake.clear()
+            now = time.monotonic()
+            if self._check_at is not None and self._check_at <= now:
+                self._check_at = None
+                try:
+                    while not self._stopping and await run_once():
+                        pass
+                    async with SessionLocal() as session:
+                        due = await seconds_to_next(session)
+                    failures = 0
+                except Exception as exc:
+                    due = min(5.0 * 2**failures, MAX_RETRY_SECONDS)
+                    failures += 1
+                    log.warning("cola no disponible (%s), reintento en %ss", exc, due)
+                now = time.monotonic()
+                # Una petición pudo pedir otra revisión mientras tanto: esa va primero.
+                if due is not None and self._check_at is None:
+                    self._check_at = now + due
+                self._close_at = now + IDLE_SECONDS
+            elif self._close_at is not None and self._close_at <= now:
+                self._close_at = None
+                await engine.dispose()
+
+            pending = [t for t in (self._check_at, self._close_at) if t is not None]
+            timeout = max(0.0, min(pending) - time.monotonic()) if pending else None
             with suppress(TimeoutError):
-                await asyncio.wait_for(stop.wait(), get_settings().worker_poll_seconds)
-
-    await engine.dispose()
-    log.info("worker detenido")
+                await asyncio.wait_for(self._wake.wait(), timeout)
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
+async def wait_for_database(seconds: float = 30.0) -> None:
+    """Postgres también puede estar dormido: la primera conexión lo despierta."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            async with asyncio.timeout(10), engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+            return
+        except Exception as exc:
+            if time.monotonic() >= deadline:
+                log.warning("Postgres no responde (%s); la API arranca igual", type(exc).__name__)
+                return
+            await asyncio.sleep(1)

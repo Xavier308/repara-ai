@@ -14,7 +14,7 @@ WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev
 
-# --- Imagen final: la misma para web y worker, solo cambia el comando ---
+# --- Imagen final ---
 FROM python:3.13-slim
 ENV PATH="/app/backend/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 WORKDIR /app/backend

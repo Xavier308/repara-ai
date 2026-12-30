@@ -4,9 +4,9 @@ Reconstrucción de RepairMate (https://github.com/Xavier308/RepairMate_2025, Dja
 
 ## Stack
 - `backend/`: FastAPI, SQLAlchemy 2 async (asyncpg), Alembic, uv. Python 3.13.
-- `backend/repara/worker.py`: worker sobre la tabla `jobs` de Postgres. Entrega al menos una vez, así que los handlers deben ser idempotentes.
+- `backend/repara/worker.py`: trabajos en segundo plano, dentro del proceso web, sobre la tabla `jobs`. Entrega al menos una vez, así que los handlers deben ser idempotentes. Un trabajo pesado no debe bloquear el event loop.
 - `frontend/`: React + Vite + TypeScript + TanStack Query. FastAPI sirve el build.
-- Una sola imagen de Docker para web y worker.
+- Una sola imagen de Docker y un solo servicio.
 - Railway con `.railway/railway.ts`. No crear `railway.json` ni `railway.toml`: Railway los retiró.
 
 ## Comandos
@@ -27,6 +27,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 ## Reglas
 - Los listados van paginados y sin N+1: máximo 5 queries por request, con un test que las cuente.
 - Todo acceso a datos filtra por el usuario actual. Un recurso ajeno responde 404, y hay un test por recurso.
+- Sin uso, la app no debe generar tráfico (ni consultas periódicas, ni telemetría, ni conexiones abiertas), para que Railway la duerma y no gaste créditos.
 - Cada cambio de modelo lleva su migración.
 - GitHub Actions está desactivado (solo corre a mano). Antes de cada PR hay que correr todos los comandos de arriba; Railway valida la imagen de Docker al desplegar.
 - Trabajar en una rama por fase y abrir un PR; no hacer push directo a `main`.
@@ -53,7 +54,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `GET /api/search?q=&machine_id=`: full-text (`websearch_to_tsquery`, `ts_rank_cd`) y vectores, fusionados con RRF. `pg_trgm` de respaldo para typos y códigos parciales.
 - Los datos de ejemplo están en inglés y los usuarios pueden escribir en español.
 - Buscar solo en lo que el usuario puede ver: reutilizar `visible_issue`.
-- Los embeddings se calculan en el worker al crear o editar un issue. FastEmbed no debe engordar el proceso web más de lo necesario.
+- Los embeddings se calculan en un job al crear o editar un issue. Medir la memoria que agrega FastEmbed: ahora comparte proceso con la web.
 
 ## Pendiente
 - Los templates todavía no tienen fotos ni manuales. Al agregarlas, decidir cómo las ve la copia de un issue o paso heredado: hoy la copia no arrastra archivos.
