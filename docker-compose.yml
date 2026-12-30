@@ -22,7 +22,9 @@ services:
 
   web:
     build: .
-    environment: *env
+    environment:
+      <<: *env
+      JWT_SECRET: solo-para-desarrollo-local-no-usar-en-produccion
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }

@@ -5,6 +5,7 @@ import logging
 import signal
 from contextlib import suppress
 
+import repara.files  # noqa: F401  registra los handlers de archivos
 from repara.config import get_settings
 from repara.db import SessionLocal, engine
 from repara.jobs import HANDLERS, claim, finish

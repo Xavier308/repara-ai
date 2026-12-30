@@ -1,21 +1,151 @@
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, Identity, Index, MetaData, func, text
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    MetaData,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TEXT
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+PK = Annotated[int, mapped_column(BigInteger, Identity(), primary_key=True)]
+CreatedAt = Annotated[datetime, mapped_column(DateTime(timezone=True), server_default=func.now())]
+
+
+def fk(target: str, ondelete: str = "CASCADE", **kwargs: Any) -> Any:
+    return mapped_column(BigInteger, ForeignKey(target, ondelete=ondelete), **kwargs)
 
 
 class Base(DeclarativeBase):
     metadata = MetaData(
         naming_convention={
             "ix": "ix_%(table_name)s_%(column_0_name)s",
-            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_N_name)s",
             "ck": "ck_%(table_name)s_%(constraint_name)s",
             "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
             "pk": "pk_%(table_name)s",
         }
     )
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "CASE WHEN is_guest THEN email IS NULL AND password_hash IS NULL"
+            " ELSE email IS NOT NULL AND password_hash IS NOT NULL END",
+            name="credentials",
+        ),
+        Index("uq_users_email_lower", text("lower(email)"), unique=True),
+    )
+
+    id: Mapped[PK]
+    email: Mapped[str | None]
+    password_hash: Mapped[str | None]
+    is_guest: Mapped[bool] = mapped_column(server_default=text("false"))
+    created_at: Mapped[CreatedAt]
+
+
+class Machine(Base):
+    """Máquina de un usuario, o template compartido (sin dueño y de solo lectura)."""
+
+    __tablename__ = "machines"
+    __table_args__ = (
+        CheckConstraint("is_template = (owner_id IS NULL)", name="template_owner"),
+        UniqueConstraint("owner_id", "forked_from_id"),
+        Index("ix_machines_owner_id_id", "owner_id", "id"),
+    )
+
+    id: Mapped[PK]
+    owner_id: Mapped[int | None] = fk("users.id")
+    forked_from_id: Mapped[int | None] = fk("machines.id", "SET NULL", index=True)
+    is_template: Mapped[bool] = mapped_column(server_default=text("false"))
+    name: Mapped[str]
+    model: Mapped[str]
+    series: Mapped[str | None]
+    manufacturer: Mapped[str | None]
+    category: Mapped[str | None]
+    department: Mapped[str | None]
+    machine_type: Mapped[str | None]
+    description: Mapped[str | None]
+    created_at: Mapped[CreatedAt]
+
+    issues: Mapped[list["Issue"]] = relationship(order_by="Issue.id", lazy="raise")
+
+
+class Issue(Base):
+    __tablename__ = "issues"
+    __table_args__ = (UniqueConstraint("machine_id", "overrides_issue_id"),)
+
+    id: Mapped[PK]
+    machine_id: Mapped[int] = fk("machines.id")
+    created_by: Mapped[int | None] = fk("users.id", "SET NULL", index=True)
+    overrides_issue_id: Mapped[int | None] = fk("issues.id", "SET NULL", index=True)
+    title: Mapped[str]
+    description: Mapped[str] = mapped_column(server_default="")
+    keywords: Mapped[list[str]] = mapped_column(ARRAY(TEXT), server_default=text("'{}'"))
+    created_at: Mapped[CreatedAt]
+
+    solutions: Mapped[list["Solution"]] = relationship(order_by="Solution.id", lazy="raise")
+
+
+class Solution(Base):
+    __tablename__ = "solutions"
+
+    id: Mapped[PK]
+    issue_id: Mapped[int] = fk("issues.id", index=True)
+    title: Mapped[str]
+    description: Mapped[str] = mapped_column(server_default="")
+    difficulty: Mapped[str | None]
+    est_time: Mapped[str | None]
+
+    steps: Mapped[list["Step"]] = relationship(order_by="Step.position", lazy="raise")
+
+
+class Step(Base):
+    __tablename__ = "steps"
+    __table_args__ = (
+        # Diferible: permite intercambiar posiciones dentro de una transacción.
+        UniqueConstraint("solution_id", "position", deferrable=True, initially="DEFERRED"),
+    )
+
+    id: Mapped[PK]
+    solution_id: Mapped[int] = fk("solutions.id")
+    position: Mapped[int]
+    text: Mapped[str]
+
+
+class File(Base):
+    """Archivo en el bucket, unido a una máquina, un issue o un paso.
+
+    Al borrar la fila (también en cascada), un trigger encola el borrado del objeto.
+    """
+
+    __tablename__ = "files"
+    __table_args__ = (
+        CheckConstraint("num_nonnulls(machine_id, issue_id, step_id) = 1", name="one_parent"),
+        CheckConstraint("status IN ('pending', 'ready')", name="status"),
+    )
+
+    id: Mapped[PK]
+    owner_id: Mapped[int | None] = fk("users.id", index=True)
+    machine_id: Mapped[int | None] = fk("machines.id", index=True)
+    issue_id: Mapped[int | None] = fk("issues.id", index=True)
+    step_id: Mapped[int | None] = fk("steps.id", index=True)
+    storage_key: Mapped[str] = mapped_column(unique=True)
+    filename: Mapped[str]
+    mime: Mapped[str]
+    size: Mapped[int] = mapped_column(BigInteger)
+    status: Mapped[str] = mapped_column(server_default="pending")
+    created_at: Mapped[CreatedAt]
 
 
 class Job(Base):
@@ -29,7 +159,7 @@ class Job(Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    id: Mapped[PK]
     kind: Mapped[str]
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     status: Mapped[str] = mapped_column(server_default="pending")
@@ -38,4 +168,4 @@ class Job(Base):
     error: Mapped[str | None]
     run_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[CreatedAt]

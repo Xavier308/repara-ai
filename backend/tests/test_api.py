@@ -6,7 +6,7 @@ from repara.main import app
 
 
 @pytest.fixture
-async def client(tmp_path, monkeypatch):
+async def web(tmp_path, monkeypatch):
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
     (dist / "index.html").write_text("app")
@@ -17,26 +17,26 @@ async def client(tmp_path, monkeypatch):
         yield c
 
 
-async def test_health_reports_extensions(client):
-    r = await client.get("/api/health")
+async def test_health_reports_extensions(web):
+    r = await web.get("/api/health")
     assert r.status_code == 200
     assert r.json()["extensions"] == ["pg_trgm", "vector"]
 
 
-async def test_frontend_routes_fall_back_to_index(client):
-    assert (await client.get("/")).text == "app"
-    assert (await client.get("/machines/12")).text == "app"
-    assert "immutable" in (await client.get("/assets/x.js")).headers["cache-control"]
+async def test_frontend_routes_fall_back_to_index(web):
+    assert (await web.get("/")).text == "app"
+    assert (await web.get("/machines/12")).text == "app"
+    assert "immutable" in (await web.get("/assets/x.js")).headers["cache-control"]
 
 
 @pytest.mark.parametrize("path", ["/api", "/api/nada", "/assets/viejo.js"])
-async def test_missing_api_and_assets_are_404(client, path):
-    assert (await client.get(path)).status_code == 404
+async def test_missing_api_and_assets_are_404(web, path):
+    assert (await web.get(path)).status_code == 404
 
 
-async def test_files_outside_build_are_not_served(client):
+async def test_files_outside_build_are_not_served(web):
     for path in ("/..%2Fsecreto.txt", "/assets/..%2F..%2Fsecreto.txt"):
-        assert "secreto" not in (await client.get(path)).text
+        assert "secreto" not in (await web.get(path)).text
 
 
 @pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+asyncpg"])

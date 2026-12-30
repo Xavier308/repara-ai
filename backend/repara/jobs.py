@@ -29,9 +29,16 @@ def handler(kind: str) -> Callable[[Handler], Handler]:
     return register
 
 
-def enqueue(session: AsyncSession, kind: str, payload: dict[str, Any] | None = None) -> Job:
+def enqueue(
+    session: AsyncSession,
+    kind: str,
+    payload: dict[str, Any] | None = None,
+    delay: timedelta | None = None,
+) -> Job:
     """Añade el job a la transacción actual; se encola cuando el llamador hace commit."""
     job = Job(kind=kind, payload=payload or {})
+    if delay:
+        job.run_after = func.now() + delay
     session.add(job)
     return job
 

@@ -2,7 +2,7 @@
 
 Diagnóstico de máquinas con sus propios manuales: historial de fallas, búsqueda híbrida y un asistente que cita manual y página.
 
-**Estado:** F0, la base del proyecto. Todavía no hay cuentas, máquinas ni asistente.
+**Estado:** F1. La API tiene cuentas (también de invitado), máquinas, issues, soluciones, pasos y archivos. Todavía no hay pantallas ni asistente.
 
 ## Arquitectura
 
@@ -13,6 +13,16 @@ React (estático) ──► FastAPI ──► Postgres (datos, pgvector, cola de
 ```
 
 Web y worker usan la misma imagen de Docker con distinto comando. La cola vive en Postgres, sin Redis.
+
+### Archivos
+
+El navegador sube directo al bucket, sin pasar por la API:
+
+1. `POST /api/files/presign` valida permisos, tipo, tamaño y cuota, y devuelve una firma válida 15 minutos.
+2. El navegador envía el archivo al bucket con esa firma.
+3. `POST /api/files/{id}/complete` comprueba el contenido y lo hace visible.
+
+Al borrar una máquina, un issue o un paso, el worker borra sus archivos del bucket. También limpia las subidas que nunca se confirmaron.
 
 ## Correr todo con Docker
 
@@ -52,7 +62,7 @@ Nueva migración: `uv run alembic revision --autogenerate -m "descripcion"`.
 
 ## Desplegar en Railway
 
-La infraestructura está en `.railway/railway.ts`: Postgres, web y worker. Requiere la CLI de Railway 5.42.1 o posterior.
+La infraestructura está en `.railway/railway.ts`: Postgres, bucket, web y worker. Requiere la CLI de Railway 5.42.1 o posterior.
 
 ```bash
 npm install --prefix .railway
