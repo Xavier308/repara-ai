@@ -28,6 +28,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Los listados van paginados y sin N+1: máximo 5 queries por request, con un test que las cuente.
 - Todo acceso a datos filtra por el usuario actual. Un recurso ajeno responde 404, y hay un test por recurso.
 - Cada cambio de modelo lleva su migración.
+- GitHub Actions está desactivado (solo corre a mano). Antes de cada PR hay que correr todos los comandos de arriba; Railway valida la imagen de Docker al desplegar.
 - Trabajar en una rama por fase y abrir un PR; no hacer push directo a `main`.
 
 ## Fases

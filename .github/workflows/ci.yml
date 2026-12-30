@@ -1,9 +1,11 @@
 name: CI
 
+# Desactivado: GitHub no asigna máquinas a esta cuenta y los jobs quedan en cola.
+# Solo corre a mano (pestaña Actions > CI > Run workflow). Para reactivarlo, agregar:
+#   push: { branches: [main] }
+#   pull_request:
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
