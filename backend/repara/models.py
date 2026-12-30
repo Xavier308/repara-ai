@@ -68,6 +68,7 @@ class Machine(Base):
     owner_id: Mapped[int | None] = fk("users.id")
     forked_from_id: Mapped[int | None] = fk("machines.id", "SET NULL", index=True)
     is_template: Mapped[bool] = mapped_column(server_default=text("false"))
+    seed_key: Mapped[str | None] = mapped_column(unique=True)
     name: Mapped[str]
     model: Mapped[str]
     series: Mapped[str | None]
@@ -82,6 +83,12 @@ class Machine(Base):
 
 
 class Issue(Base):
+    """Falla de una máquina.
+
+    En una máquina personalizada, `overrides_issue_id` señala el issue del template al que
+    este reemplaza. Con `hidden` solo lo oculta: es como el usuario "borra" uno heredado.
+    """
+
     __tablename__ = "issues"
     __table_args__ = (UniqueConstraint("machine_id", "overrides_issue_id"),)
 
@@ -89,6 +96,8 @@ class Issue(Base):
     machine_id: Mapped[int] = fk("machines.id")
     created_by: Mapped[int | None] = fk("users.id", "SET NULL", index=True)
     overrides_issue_id: Mapped[int | None] = fk("issues.id", "SET NULL", index=True)
+    hidden: Mapped[bool] = mapped_column(server_default=text("false"))
+    seed_key: Mapped[str | None] = mapped_column(unique=True)
     title: Mapped[str]
     description: Mapped[str] = mapped_column(server_default="")
     keywords: Mapped[list[str]] = mapped_column(ARRAY(TEXT), server_default=text("'{}'"))

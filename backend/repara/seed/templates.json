@@ -1,0 +1,838 @@
+[
+  {
+    "key": "haas",
+    "name": "Haas VF-2",
+    "model": "VF-2X",
+    "series": null,
+    "manufacturer": "Haas Automation",
+    "category": "CNC Machine",
+    "department": "Production",
+    "machine_type": "Precision Equipment",
+    "description": "The Haas VF2 is a 40 Taper 3 axis CNC mill that includes high-power and direct-drive spindles. The Haas VF2 is the most popular model of the Haas VF series.",
+    "issues": [
+      {
+        "key": "HAAS-001",
+        "title": "Machine Power Supply and Electrical Connection Problems",
+        "description": "Machine may not function properly due to improper grounding or unstable power supply, especially when using phase converters.",
+        "keywords": [
+          "HAAS-001",
+          "power",
+          "electrical",
+          "grounding",
+          "voltage",
+          "phase",
+          "converter"
+        ],
+        "solutions": [
+          {
+            "title": "Check Ground Connection",
+            "steps": [
+              "Ensure that a separate earth ground wire of the same conductor size as the input power is connected to the chassis.",
+              "Use main plant ground; avoid local cold water pipes or adjacent ground rods."
+            ]
+          },
+          {
+            "title": "Stabilize Line Voltage",
+            "steps": [
+              "Confirm that line voltage does not fluctuate more than ±10%.",
+              "Measure harmonic distortion; it should not exceed 10% of total RMS voltage."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "HAAS-002",
+        "title": "Air Pressure Insufficiency During Tool Changes",
+        "description": "During operation, air pressure may drop significantly (by over 10 psi), leading to improper function during tool or pallet changes.",
+        "keywords": [
+          "HAAS-002",
+          "air",
+          "pressure",
+          "tool",
+          "change",
+          "regulator",
+          "compressor"
+        ],
+        "solutions": [
+          {
+            "title": "Verify Air Supply",
+            "steps": [
+              "Check if air pressure is maintained at a minimum of 100 psi.",
+              "If air drops significantly, verify supply at the main air regulator input and increase compressor capacity if needed."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "HAAS-003",
+        "title": "Coolant Level Depletion",
+        "description": "Low coolant levels can result in inadequate cooling, especially with the Through-the-Spindle Coolant (TSC) system, leading to potential overheating and pump damage.",
+        "keywords": [
+          "HAAS-003",
+          "coolant",
+          "TSC",
+          "overheating",
+          "pump"
+        ],
+        "solutions": [
+          {
+            "title": "Check Coolant Tank Regularly",
+            "steps": [
+              "Monitor and refill coolant after every shift during heavy operations."
+            ]
+          },
+          {
+            "title": "Clean Coolant Tank",
+            "steps": [
+              "Monthly, empty and thoroughly clean the coolant tank to remove sediment and avoid pump clogs."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "HAAS-004",
+        "title": "Lubrication System Maintenance",
+        "description": "Insufficient lubrication can cause machine damage or wear, especially if the lubrication oil level drops below the “low” line on the reservoir.",
+        "keywords": [
+          "HAAS-004",
+          "lubrication",
+          "wear",
+          "oil",
+          "level"
+        ],
+        "solutions": [
+          {
+            "title": "Check Oil Levels Daily",
+            "steps": [
+              "Ensure the lubrication oil level is maintained between the “low” and “high” marks on the reservoir."
+            ]
+          },
+          {
+            "title": "Replace Oil Filter Annually",
+            "steps": [
+              "Change the way lube oil filter every 2000 hours or once per year to prevent blockages and ensure proper lubrication flow."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "HAAS-005",
+        "title": "Excessive Oil or Water in Air Supply",
+        "description": "Excess oil or water can lead to machine malfunctions.",
+        "keywords": [
+          "HAAS-005",
+          "air",
+          "supply",
+          "oil",
+          "water",
+          "contamination"
+        ],
+        "solutions": [
+          {
+            "title": "Check Air Supply Monthly",
+            "steps": [
+              "Inspect the air filter/regulator and empty the auto-drain bowl before starting the machine."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "HAAS-006",
+        "title": "Transmission Oil Check and Refill (Vertical Mill 40-Taper)",
+        "description": "Transmission oil may be low, affecting the spindle operation.",
+        "keywords": [
+          "HAAS-006",
+          "transmission",
+          "oil",
+          "spindle",
+          "refill"
+        ],
+        "solutions": [
+          {
+            "title": "Transmission Oil Fill Procedure",
+            "steps": [
+              "Access the transmission oil fill cup, pour Mobil DTE 25 until overflow indicates full, and close."
+            ]
+          },
+          {
+            "title": "Annual Oil Replacement",
+            "steps": [
+              "Remove the sheet metal from the spindle head, drain and refill with 1¼ liters of Mobil DTE 25 gear oil."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "HAAS-007",
+        "title": "Scheduled Maintenance Alert",
+        "description": "“Maintenance Due” alert appears on-screen, signaling the need for scheduled maintenance.",
+        "keywords": [
+          "HAAS-007",
+          "maintenance",
+          "alert",
+          "timer",
+          "reset"
+        ],
+        "solutions": [
+          {
+            "title": "Perform Required Maintenance",
+            "steps": [
+              "Follow the suggested maintenance tasks on the screen, adjusting time intervals as needed."
+            ]
+          },
+          {
+            "title": "Reset Maintenance Timer",
+            "steps": [
+              "After completing maintenance, deactivate and reactivate the item on the “Scheduled Maintenance” screen to reset hours."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "bambu",
+    "name": "Bambu Lab X1",
+    "model": "X1",
+    "series": null,
+    "manufacturer": "Bambu Lab",
+    "category": "3D Printer",
+    "department": "Production",
+    "machine_type": "Precision Equipment",
+    "description": "The Bambu Lab X1 Series 3D Printer is a high-speed, CoreXY machine with AI-powered features like automated bed leveling, multi-color/material printing, and lidar-guided precision, making it ideal for advanced projects.",
+    "issues": [
+      {
+        "key": "BAMBU-001",
+        "title": "Video Recording Function Not Enabled",
+        "description": "Users are unable to record video of the printing process, which could be used for troubleshooting print issues.",
+        "keywords": [
+          "BAMBU-001",
+          "video",
+          "recording",
+          "SD card",
+          "card",
+          "monitoring"
+        ],
+        "solutions": [
+          {
+            "title": "Enable Video Recording Function",
+            "steps": [
+              "Insert SD card into the printer",
+              "Navigate to Setting > General > Video and enable recording"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BAMBU-002",
+        "title": "Printer Fails to Connect via Bluetooth or Wi-Fi",
+        "description": "The printer is not connecting to the app or fails to show in the Wi-Fi list, causing connectivity issues.",
+        "keywords": [
+          "BAMBU-002",
+          "Bluetooth",
+          "Wi-Fi",
+          "wifi",
+          "connectivity",
+          "connection"
+        ],
+        "solutions": [
+          {
+            "title": "Bluetooth Pairing Failures",
+            "steps": [
+              "Ensure Bluetooth permissions are granted on mobile (iOS/Android).",
+              "Clear paired device and reattempt binding.",
+              "Restart both the phone and printer."
+            ]
+          },
+          {
+            "title": "Wi-Fi Troubleshooting Steps",
+            "steps": [
+              "Verify SSID and password, and ensure 2.4GHz Wi-Fi connection.",
+              "Bring printer closer to router or try connecting to a mobile hotspot.",
+              "Check for IP conflicts, verify same LAN network, and disable isolation or firewall settings if needed."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BAMBU-003",
+        "title": "Heat Bed Not Heating",
+        "description": "The heat bed does not reach the set temperature or remains at 0, affecting print quality.",
+        "keywords": [
+          "BAMBU-003",
+          "heat",
+          "bed",
+          "temperature",
+          "heating",
+          "issue"
+        ],
+        "solutions": [
+          {
+            "title": "If Temperature Shows 0°C",
+            "steps": [
+              "Check the connection of the NTC thermistor to the heat bed and MC board.",
+              "Inspect for loose or damaged connectors."
+            ]
+          },
+          {
+            "title": "If Temperature Shows Above 0°C But Bed Still Cold",
+            "steps": [
+              "Measure the heat bed resistance; abnormal values indicate replacement is needed.",
+              "Verify power and signal connections from the heat bed to AC power board and MC board."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BAMBU-004",
+        "title": "LED Light Failure",
+        "description": "The LED light is dim or fails to turn on, affecting visibility within the printer chamber.",
+        "keywords": [
+          "BAMBU-004",
+          "LED",
+          "light",
+          "visibility"
+        ],
+        "solutions": [
+          {
+            "title": "Check LED Components",
+            "steps": [
+              "Inspect the AP board for short circuits and replace any damaged resistors.",
+              "Ensure continuity in the MC-AP cable connection; if disrupted, replace the cable."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BAMBU-005",
+        "title": "Circuit Board Power Issues",
+        "description": "After powering on, the screen remains off or circuit indicator lights are abnormal, signaling a potential short circuit.",
+        "keywords": [
+          "BAMBU-005",
+          "circuit",
+          "power supply",
+          "short",
+          "short circuit",
+          "board"
+        ],
+        "solutions": [
+          {
+            "title": "24V Power Supply Check",
+            "steps": [
+              "Ensure consistent green light on the power supply indicator. If flashing, disconnect components to isolate the faulty board or module."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BAMBU-006",
+        "title": "Tool Head Failure on X/Y Axis and Temperature Issues",
+        "description": "The tool head does not move, or temperature displays zero due to communication failure.",
+        "keywords": [
+          "BAMBU-006",
+          "tool head",
+          "head",
+          "axis",
+          "temperature",
+          "communication",
+          "failure"
+        ],
+        "solutions": [
+          {
+            "title": "AP or MC Board Fault Check",
+            "steps": [
+              "Inspect for visible damage on the MC board; replace if components are faulty.",
+              "Disconnect MC-AP cable, shake cable, and observe temperature changes on screen to confirm connectivity."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "cobas",
+    "name": "Cobas 6000",
+    "model": "6000",
+    "series": null,
+    "manufacturer": "Roche Diagnostics",
+    "category": "Clinical Laboratory",
+    "department": "Chemistry",
+    "machine_type": "Clinical Analyzer",
+    "description": "The Cobas 6000 is a high-end chemistry analyzer that can perform immunoassay and photometric analyses for qualitative and quantitative determinations.",
+    "issues": [
+      {
+        "key": "COBAS-001",
+        "title": "Instrument Fails to Power Up",
+        "description": "The instrument does not turn on when the power switch on the left side of the rack sampler unit is activated.",
+        "keywords": [
+          "COBAS-001",
+          "power",
+          "startup",
+          "circuit",
+          "breaker",
+          "switch"
+        ],
+        "solutions": [
+          {
+            "title": "Power Source Check",
+            "steps": [
+              "Ensure the instrument is plugged into a power socket",
+              "Verify the main circuit breaker is in the ON position",
+              "Verify the power switches for modules c 501 and e 601 are on",
+              "Request a facility electrician to check the instrument’s circuit breaker",
+              "Ensure the control unit’s power cable is securely plugged in"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "COBAS-002",
+        "title": "Touchscreen Malfunctioning (No Display)",
+        "description": "The touchscreen does not turn on or respond.",
+        "keywords": [
+          "COBAS-002",
+          "touchscreen",
+          "display",
+          "power"
+        ],
+        "solutions": [
+          {
+            "title": "Touchscreen Check",
+            "steps": [
+              "Verify that the touchscreen’s operation switch is on",
+              "Ensure the cable between the touchscreen and the instrument is securely connected",
+              "Power cycle the analyzer by turning off the circuit breaker and then turning it on"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "COBAS-003",
+        "title": "Probes Do Not Descend to Liquid Surface",
+        "description": "Sample probes fail to descend properly to the liquid surface.",
+        "keywords": [
+          "COBAS-003",
+          "probe",
+          "sample",
+          "liquid",
+          "surface"
+        ],
+        "solutions": [
+          {
+            "title": "Bubble and Obstruction Check",
+            "steps": [
+              "If bubbles are present on the liquid surface, use an applicator stick to eliminate them",
+              "Ensure there is no obstacle in the probe’s path"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "COBAS-004",
+        "title": "Erratic ISE Results Due to Air in Sipper Syringe",
+        "description": "ISE results are unstable or show excessive air in the sipper syringe.",
+        "keywords": [
+          "COBAS-004",
+          "ISE",
+          "air",
+          "syringe",
+          "results"
+        ],
+        "solutions": [
+          {
+            "title": "Reagent and Leak Check",
+            "steps": [
+              "Ensure the reagent bottles contain enough liquid and the ISE reference reagent line is fully immersed",
+              "Inspect tubing and connections for leaks and tighten any loose fittings",
+              "Check measuring cartridges are correctly positioned",
+              "Verify that the reference cartridge is properly placed and perform a reagent prime if needed"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "COBAS-005",
+        "title": "High or Low ISE Internal Standard Values",
+        "description": "ISE internal standard values are abnormal, showing high or low readings.",
+        "keywords": [
+          "COBAS-005",
+          "ISE",
+          "standard",
+          "values",
+          "high",
+          "low"
+        ],
+        "solutions": [
+          {
+            "title": "EMF and Leak Check",
+            "steps": [
+              "Confirm EMF deviation is within ±2 mV from the mean value between Standard Low and High",
+              "Ensure ISE reagents and calibrators are correctly positioned",
+              "Inspect sipper syringe assembly for leaks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "ars",
+    "name": "ARS S6",
+    "model": "S6",
+    "series": null,
+    "manufacturer": "ARS Recycling Systems",
+    "category": "Abrasive Blasting",
+    "department": "Recycling",
+    "machine_type": "Surface Preparation",
+    "description": "The ARS S6 is a high-capacity abrasive blasting and recycling machine, designed for large-scale surface preparation projects. It uses a multi-nozzle system to clean surfaces while efficiently recycling abrasive materials and controlling dust.",
+    "issues": [
+      {
+        "key": "ARS-001",
+        "title": "Motor Starter Shuts Off, No Breaker Triggered",
+        "description": "Low voltage due to a dirty fuel filter, which restricts fuel flow to the generator.",
+        "keywords": [
+          "ARS-001",
+          "motor",
+          "starter",
+          "fuel filter",
+          "generator"
+        ],
+        "solutions": [
+          {
+            "title": "Replace the Fuel Filter",
+            "steps": [
+              "Shut down the generator",
+              "Locate and replace the fuel filter to ensure adequate fuel flow. Refer to section 8.06 in the manual."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ARS-002",
+        "title": "#1 Bucket Elevator Will Not Start or Shuts Off When Bypass Start Switch Is Released",
+        "description": "One or more motors in the cleaning system are overloaded or have stopped.",
+        "keywords": [
+          "ARS-002",
+          "bucket",
+          "elevator",
+          "motor",
+          "bypass",
+          "start",
+          "switch"
+        ],
+        "solutions": [
+          {
+            "title": "Restart Sequence for #1 Bucket Elevator",
+            "steps": [
+              "Shut down the entire system.",
+              "Restart the system, ensuring #1 Elevator is the last motor to start.",
+              "Switch the bypass to start mode and hold it while pressing the start switch for #1 Elevator."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ARS-003",
+        "title": "#1 or #2 Bucket Elevators Run Briefly, Then Shut Off",
+        "description": "The bucket elevator shuts off shortly after starting, caused by various sensor or belt issues.",
+        "keywords": [
+          "ARS-003",
+          "bucket",
+          "elevator",
+          "sensor",
+          "belt",
+          "slipping",
+          "zero-speed",
+          "speed"
+        ],
+        "solutions": [
+          {
+            "title": "Adjust Belt Tension and Tracking",
+            "steps": [
+              "Check belt tension and adjust if necessary.",
+              "Ensure the belt is properly aligned to avoid slippage. Refer to section 8.02 for detailed instructions."
+            ]
+          },
+          {
+            "title": "Clean Sensor Lens",
+            "steps": [
+              "Clean the sensor lens to remove any dirt or grease.",
+              "Ensure it has a clear view of the rod."
+            ]
+          },
+          {
+            "title": "Realign Sensor Above Rod",
+            "steps": [
+              "Adjust the sensor to be directly above the rod, within ¼” distance.",
+              "Confirm sensor alignment by checking for a red flash each time the rod passes."
+            ]
+          },
+          {
+            "title": "Check Sensor Light and Replace if Needed",
+            "steps": [
+              "Open the main control panel and locate breaker #13CB.",
+              "Switch off the breaker and observe the diagnostic screen. If all motors start correctly without the diagnostic screen, replace the faulty sensor on the affected elevator. Refer to section 8.02 for replacement parts and further information."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ARS-004",
+        "title": "Elevators Trigger Breaker on Motor Starter",
+        "description": "Hardened grit obstructs the elevator belt, causing motor overheating and tripping the breaker.",
+        "keywords": [
+          "ARS-004",
+          "elevator",
+          "breaker",
+          "motor",
+          "starter",
+          "grit",
+          "obstruction"
+        ],
+        "solutions": [
+          {
+            "title": "Clear Obstructions from Elevator Belt",
+            "steps": [
+              "Open the elevator and inspect for any jammed grit or debris.",
+              "Remove obstructions and check for bent or loosened buckets.",
+              "If no obstructions are found, inspect for loose wires or connections in the main control panel.",
+              "Establish a monthly maintenance program to inspect and secure screws and connections."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "breville",
+    "name": "Breville BES870XL",
+    "model": "BES870XL",
+    "series": null,
+    "manufacturer": "Breville",
+    "category": "Food",
+    "department": "Kitchen",
+    "machine_type": "Espresso Machine",
+    "description": "The Breville BES870XL Barista Express is a brushed stainless steel espresso machine with an integrated burr grinder, PID temperature control, and manual steam wand, delivering barista-quality espresso at home in under one minute.",
+    "issues": [
+      {
+        "key": "BRV-001",
+        "title": "Machine Does Not Heat Up",
+        "description": "STEAM/HOT WATER Light Flashes When Turned On",
+        "keywords": [
+          "BRV-001",
+          "Heat up",
+          "Heat",
+          "light",
+          "flashes",
+          "hot water",
+          "water"
+        ],
+        "solutions": [
+          {
+            "title": "Check Steam Dial Position",
+            "steps": [
+              "Turn the STEAM/HOT WATER dial to the STANDBY position",
+              "Wait for the machine to commence the normal heat-up procedure"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BRV-002",
+        "title": "Water Does Not Flow from Group Head",
+        "description": "No hot water flowing during operation",
+        "keywords": [
+          "BRV-002",
+          "water",
+          "flow",
+          "group",
+          "head",
+          "hot water",
+          "blocked"
+        ],
+        "solutions": [
+          {
+            "title": "Check Operating Temperature",
+            "steps": [
+              "Allow machine to reach operating temperature - POWER light should stop flashing",
+              "Verify all control panel lights are illuminated when ready"
+            ]
+          },
+          {
+            "title": "Check Water Tank",
+            "steps": [
+              "Verify water tank is filled",
+              "Ensure water tank is fully inserted and locked into place"
+            ]
+          },
+          {
+            "title": "Descale Machine",
+            "steps": [
+              "Refer to \"Descaling\" section on page 25 of the user manual."
+            ]
+          },
+          {
+            "title": "Check Coffee Grounds",
+            "steps": [
+              "If coffee only drips from portafilter, refer to “Espresso only drips” section."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BRV-003",
+        "title": "Espresso Only Drips from Portafilter",
+        "description": "Espresso flow is very slow or only drips.",
+        "keywords": [
+          "BRV-003",
+          "Espresso",
+          "drips",
+          "portafilter",
+          "coffee",
+          "grounds",
+          "grind",
+          "size"
+        ],
+        "solutions": [
+          {
+            "title": "Adjust Grind Size",
+            "steps": [
+              "Use a slightly coarser grind. Refer to \"Setting the Grind Size\" on page 13."
+            ]
+          },
+          {
+            "title": "Adjust Coffee Dose and Tamp",
+            "steps": [
+              "Reduce coffee dose. Trim using the Razor™ tool after tamping.",
+              "Tamp with 30–40 lbs of pressure."
+            ]
+          },
+          {
+            "title": "Check Water Tank",
+            "steps": [
+              "Fill the water tank and ensure it is fully locked into place."
+            ]
+          },
+          {
+            "title": "Unblock Filter Basket",
+            "steps": [
+              "Use the cleaning tool to unblock filter basket holes.",
+              "If still blocked, soak in a cleaning tablet solution for 20 minutes and rinse."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BRV-004",
+        "title": "No Steam",
+        "description": "Machine produces no steam.",
+        "keywords": [
+          "BRV-004",
+          "steam",
+          "steam wand",
+          "wand",
+          "no steam"
+        ],
+        "solutions": [
+          {
+            "title": "Check Operating Temperature",
+            "steps": [
+              "Allow machine to reach operating temperature. Wait until STEAM/HOT WATER light stops flashing."
+            ]
+          },
+          {
+            "title": "Check Water Tank",
+            "steps": [
+              "Fill tank and ensure it is locked into place."
+            ]
+          },
+          {
+            "title": "Descale Machine",
+            "steps": [
+              "Refer to \"Descaling\" on page 25 of the user manual."
+            ]
+          },
+          {
+            "title": "Clear Blocked Steam Wand",
+            "steps": [
+              "Refer to \"Cleaning the Steam Wand\" on page 27."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BRV-005",
+        "title": "Coffee Not Hot Enough",
+        "description": "Brewed coffee temperature is lower than expected.",
+        "keywords": [
+          "BRV-005",
+          "coffee",
+          "temperature",
+          "not hot",
+          "cups"
+        ],
+        "solutions": [
+          {
+            "title": "Pre-heat Cups and Portafilter",
+            "steps": [
+              "Rinse cups under hot water and place them on the warming tray.",
+              "Rinse portafilter under hot water and dry thoroughly."
+            ]
+          },
+          {
+            "title": "Adjust Milk Temperature",
+            "steps": [
+              "Heat milk until the jug base is hot to touch."
+            ]
+          },
+          {
+            "title": "Descale Machine",
+            "steps": [
+              "Refer to \"Descaling\" on page 25."
+            ]
+          },
+          {
+            "title": "Adjust Water Temperature",
+            "steps": [
+              "Refer to \"Advanced Temperature Mode\" on page 18."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "BRV-006",
+        "title": "No Crema on Espresso",
+        "description": "Espresso lacks crema.",
+        "keywords": [
+          "BRV-006",
+          "espresso",
+          "crema",
+          "coffee",
+          "grounds",
+          "tamping"
+        ],
+        "solutions": [
+          {
+            "title": "Adjust Tamping Pressure and Grind Size",
+            "steps": [
+              "Tamp with 30–40 lbs of pressure.",
+              "Use a finer grind. Refer to \"Setting the Grind Size\" on page 13."
+            ]
+          },
+          {
+            "title": "Use Fresh Coffee Beans",
+            "steps": [
+              "Use fresh coffee beans or pre-ground coffee within a week."
+            ]
+          },
+          {
+            "title": "Clear Blocked Filter Basket",
+            "steps": [
+              "Unblock using the cleaning tool. Soak in a cleaning tablet solution if necessary."
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

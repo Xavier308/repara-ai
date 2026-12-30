@@ -14,7 +14,7 @@ services:
 
   migrate:
     build: .
-    command: ["alembic", "upgrade", "head"]
+    command: ["sh", "release.sh"]
     environment: &env
       DATABASE_URL: postgresql://repara:repara@db:5432/repara
     depends_on:
