@@ -42,8 +42,8 @@ def jwt_secret() -> str:
     return secret.get_secret_value()
 
 
-def create_token(user_id: int) -> str:
-    claims = {"sub": str(user_id), "exp": datetime.now(UTC) + TOKEN_TTL}
+def create_token(user_id: int, version: int = 0) -> str:
+    claims = {"sub": str(user_id), "v": version, "exp": datetime.now(UTC) + TOKEN_TTL}
     return jwt.encode(claims, jwt_secret(), algorithm="HS256")
 
 
@@ -64,6 +64,8 @@ async def get_current_user(
                 options={"require": ["sub", "exp"]},
             )
             user = await session.get(User, int(claims["sub"]))
+            if user and claims.get("v", 0) != user.session_version:
+                user = None
         except (jwt.InvalidTokenError, ValueError):
             pass
     if user is None:
@@ -72,6 +74,17 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def get_optional_user(
+    session: SessionDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> User | None:
+    """Sin token es anónimo; con un token inválido responde 401, no lo ignora."""
+    return await get_current_user(session, credentials) if credentials else None
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
 
 
 def client_ip(request: Request) -> str:

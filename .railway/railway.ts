@@ -1,4 +1,4 @@
-import { bucket, defineRailway, github, postgres, project, ref, service } from "railway/iac";
+import { bucket, defineRailway, github, postgres, preserve, project, ref, service } from "railway/iac";
 
 const source = github("Xavier308/repara-ai", { branch: "main" });
 const build = { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" } as const;
@@ -26,6 +26,8 @@ export default defineRailway(() => {
       BUCKET_SECRET_ACCESS_KEY: ref(files, "SECRET_ACCESS_KEY"),
       JWT_SECRET: { generator: "${{secret(64)}}", isSealed: true },
       CLIENT_IP_HEADER: "X-Real-IP",
+      // Se pone a mano en el panel de Railway. Sin ella no se verifican los emails.
+      EMAILIT_API_KEY: preserve(),
     },
     preDeploy: "sh release.sh",
     healthcheck: "/api/health",

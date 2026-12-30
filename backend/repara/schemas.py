@@ -51,9 +51,27 @@ class Output(BaseModel):
 # --- Cuentas ---
 
 
+NewPassword = Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
 class Register(Input):
     email: EmailStr
-    password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+    password: NewPassword
+
+
+class CodeRequest(Input):
+    email: EmailStr
+    language: Literal["es", "en"] = "en"
+
+
+class Confirm(Input):
+    email: EmailStr
+    password: NewPassword
+    code: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
+
+
+class AuthOptions(BaseModel):
+    email_codes: bool
 
 
 class Login(Input):

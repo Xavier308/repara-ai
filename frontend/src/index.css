@@ -499,6 +499,24 @@ button.plate-photo {
   background: var(--paper);
 }
 
+input.code {
+  font-size: 1.5rem;
+  letter-spacing: 0.3em;
+}
+
+.account .panel {
+  max-width: 28rem;
+}
+
+.panel > .link {
+  justify-self: start;
+}
+
+.link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
 /* Páginas */
 .page {
   max-width: 76rem;
@@ -965,7 +983,12 @@ fieldset legend {
   .bar nav {
     order: 1;
     width: 100%;
-    margin-inline: -0.8rem;
+    margin-inline: -0.5rem;
+  }
+
+  .bar nav a {
+    padding-inline: 0.5rem;
+    white-space: nowrap;
   }
 
   .bar-user {

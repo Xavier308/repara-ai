@@ -44,10 +44,11 @@ export default function Layout() {
         <nav>
           <NavLink to="/maquinas">{t.mine}</NavLink>
           <NavLink to="/ejemplos">{t.examples}</NavLink>
+          {user?.is_guest && <NavLink to="/cuenta">{t.keepAccount}</NavLink>}
         </nav>
         <div className="bar-end">
           <LanguageButton />
-          <span className="bar-user">{user?.is_guest ? t.guest : user?.email}</span>
+          {user?.email && <span className="bar-user">{user.email}</span>}
           <button
             type="button"
             className="bar-button"
