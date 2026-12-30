@@ -1,0 +1,78 @@
+:root {
+  --navy: #061025;
+  --teal: #2fd4b4;
+  --text: #eef2f8;
+  --muted: #a9b4c6;
+  --bad: #ff8f7a;
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--navy);
+  color: var(--text);
+}
+
+.shell {
+  min-height: 100dvh;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 9vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.lead {
+  margin: 1rem 0 2.5rem;
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.status svg {
+  flex: none;
+}
+
+.ok {
+  color: var(--teal);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
