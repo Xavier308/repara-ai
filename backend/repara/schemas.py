@@ -181,6 +181,7 @@ class IssueOut(Output):
     id: int
     machine_id: int
     inherited: bool = False
+    overrides_issue_id: int | None
     title: str
     description: str
     keywords: list[str]

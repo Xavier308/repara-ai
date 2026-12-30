@@ -66,5 +66,4 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Los embeddings se calculan en un job al crear o editar un issue. Medir la memoria que agrega FastEmbed: ahora comparte proceso con la web.
 
 ## Pendiente
-- Fotos de los templates H2C y H3C: poner `bambu-h2c.webp` y `bambu-h3c.webp` en `seed/media/` y su nombre en `image` de `templates.json`.
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

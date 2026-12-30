@@ -7,12 +7,14 @@ import type { MachineInfo } from '@/services/api';
 export default function Nameplate({
   machine,
   photo,
+  onPhoto,
   heading: Heading = 'h2',
   full = false,
   children,
 }: {
   machine: MachineInfo;
   photo: string | null;
+  onPhoto?: () => void;
   heading?: 'h1' | 'h2';
   full?: boolean;
   children?: ReactNode;
@@ -31,9 +33,15 @@ export default function Nameplate({
         <span>{machine.manufacturer ?? '\u00a0'}</span>
         {machine.is_template && <span className="plate-tag">{t.example}</span>}
       </p>
-      <div className="plate-photo">
-        {photo ? <img src={photo} alt="" loading="lazy" /> : <Wrench aria-hidden />}
-      </div>
+      {photo && onPhoto ? (
+        <button type="button" className="plate-photo" aria-label={t.photos} onClick={onPhoto}>
+          <img src={photo} alt="" />
+        </button>
+      ) : (
+        <div className="plate-photo">
+          {photo ? <img src={photo} alt="" loading="lazy" /> : <Wrench aria-hidden />}
+        </div>
+      )}
       <Heading className="plate-name">{machine.name}</Heading>
       <dl className="plate-data">
         {rows

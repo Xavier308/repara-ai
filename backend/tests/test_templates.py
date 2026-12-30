@@ -94,6 +94,7 @@ async def test_editing_an_inherited_issue_copies_it(ana, new_user, templates):
     assert len(mine["issues"]) == 7
     changed = mine["issues"][1]  # conserva su lugar en la lista
     assert (changed["title"], changed["inherited"]) == ("Mi versión", False)
+    assert changed["overrides_issue_id"] == original[1]["id"]
     assert changed["description"] == original[1]["description"]
     texts = [[p["text"] for p in s["steps"]] for s in changed["solutions"]]
     assert texts == [[p["text"] for p in s["steps"]] for s in original[1]["solutions"]]

@@ -35,6 +35,7 @@ export interface Issue {
   id: number;
   machine_id: number;
   inherited: boolean;
+  overrides_issue_id: number | null;
   title: string;
   description: string;
   keywords: string[];

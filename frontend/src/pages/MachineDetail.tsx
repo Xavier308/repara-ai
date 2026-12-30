@@ -3,9 +3,11 @@ import { Check, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import Dialog from '@/components/Dialog';
-import Files from '@/components/Files';
+import Manuals from '@/components/Manuals';
 import Nameplate from '@/components/Nameplate';
+import Photos, { Viewer } from '@/components/Photos';
 import { Failed, Loading } from '@/components/Status';
+import Upload from '@/components/Upload';
 import { errorText, useTexts } from '@/i18n';
 import { api, type Issue, type Machine, type Solution } from '@/services/api';
 
@@ -31,10 +33,10 @@ function Detail({ machine }: { machine: Machine }) {
   const [filter, setFilter] = useState('');
   const [deleting, setDeleting] = useState(false);
   const editable = !machine.is_template;
-  // La API pone primero los archivos propios: una foto del usuario sustituye a la del ejemplo.
-  const photo = machine.files.find((file) => file.mime.startsWith('image/'));
-  // La foto del ejemplo ya se ve en la placa.
-  const files = machine.files.filter((file) => !(file.shared && file.mime.startsWith('image/')));
+  // La API pone primero los archivos propios: la placa muestra una foto del usuario si la hay.
+  const photos = machine.files.filter((file) => file.mime.startsWith('image/'));
+  const manuals = machine.files.filter((file) => file.mime === 'application/pdf');
+  const [viewing, setViewing] = useState(false);
 
   const fork = useMutation({
     mutationFn: () => api.forkMachine(machine.id),
@@ -61,7 +63,22 @@ function Detail({ machine }: { machine: Machine }) {
   return (
     <div className="page detail">
       <aside>
-        <Nameplate machine={machine} photo={photo?.url ?? null} heading="h1" full />
+        <Nameplate
+          machine={machine}
+          photo={photos[0]?.url ?? null}
+          onPhoto={() => setViewing(true)}
+          heading="h1"
+          full
+        />
+        {/* Una sola foto ya se ve en la placa. */}
+        {photos.length > 1 && <Photos photos={photos} />}
+        {viewing && <Viewer photos={photos} start={0} onClose={() => setViewing(false)} />}
+        {editable && (
+          <>
+            <Upload parent={{ machine_id: machine.id }} kind="photo" />
+            <p className="hint">{t.photoLimits}</p>
+          </>
+        )}
         {machine.description && <p className="detail-text">{machine.description}</p>}
         {editable ? (
           <>
@@ -77,9 +94,6 @@ function Detail({ machine }: { machine: Machine }) {
                 <Trash2 aria-hidden /> {t.delete}
               </button>
             </div>
-            <h2 className="aside-title">{t.files}</h2>
-            <Files files={files} parent={{ machine_id: machine.id }} />
-            <p className="hint">{t.fileLimits}</p>
           </>
         ) : (
           <>
@@ -97,12 +111,15 @@ function Detail({ machine }: { machine: Machine }) {
                 {errorText(t, fork.error)}
               </p>
             )}
-            {files.length > 0 && (
-              <>
-                <h2 className="aside-title">{t.manual}</h2>
-                <Files files={files} />
-              </>
-            )}
+
+          </>
+        )}
+        {(editable || manuals.length > 0) && <h2 className="aside-title">{t.manual}</h2>}
+        {manuals.length > 0 && <Manuals files={manuals} />}
+        {editable && (
+          <>
+            <Upload parent={{ machine_id: machine.id }} kind="manual" />
+            <p className="hint">{t.manualLimits}</p>
           </>
         )}
       </aside>
@@ -141,7 +158,8 @@ function Detail({ machine }: { machine: Machine }) {
         ) : (
           <ul className="issues">
             {shown.map((issue) => (
-              <IssueRow key={issue.id} issue={issue} machine={machine} />
+              // Al copiarse, un issue heredado cambia de id: la fila sigue siendo la misma.
+              <IssueRow key={issue.overrides_issue_id ?? issue.id} issue={issue} machine={machine} />
             ))}
           </ul>
         )}
@@ -204,13 +222,15 @@ function IssueRow({ issue, machine }: { issue: Issue; machine: Machine }) {
             </ul>
           )}
           {issue.solutions.length === 0 && <p className="muted">{t.noSolutions}</p>}
-          {issue.solutions.map((solution) => (
-            <SolutionView key={solution.id} solution={solution} />
+          {/* Por posición: los ids también cambian al copiarse, y se perderían los pasos marcados. */}
+          {issue.solutions.map((solution, index) => (
+            <SolutionView key={index} solution={solution} />
           ))}
-          {editable ? (
-            <Files files={issue.files} parent={{ issue_id: issue.id }} />
-          ) : (
-            issue.files.length > 0 && <Files files={issue.files} />
+          <Photos photos={issue.files} />
+          {editable && (
+            <div className="upload">
+              <Upload parent={{ issue_id: issue.id }} kind="photo" />
+            </div>
           )}
           {editable && (
             <div className="actions">
@@ -250,9 +270,9 @@ function IssueRow({ issue, machine }: { issue: Issue; machine: Machine }) {
 function SolutionView({ solution }: { solution: Solution }) {
   const t = useTexts();
   const [done, setDone] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (id: number) => {
+  const toggle = (index: number) => {
     const next = new Set(done);
-    if (!next.delete(id)) next.add(id);
+    if (!next.delete(index)) next.add(index);
     setDone(next);
   };
   const total = solution.steps.length;
@@ -269,19 +289,19 @@ function SolutionView({ solution }: { solution: Solution }) {
       {total > 0 && (
         <ol className="steps">
           {solution.steps.map((step, index) => (
-            <li key={step.id} className={done.has(step.id) ? 'done' : undefined}>
+            <li key={step.id} className={done.has(index) ? 'done' : undefined}>
               <label>
                 <input
                   type="checkbox"
-                  checked={done.has(step.id)}
-                  onChange={() => toggle(step.id)}
+                  checked={done.has(index)}
+                  onChange={() => toggle(index)}
                 />
                 <span className="step-mark" aria-hidden>
-                  {done.has(step.id) ? <Check /> : index + 1}
+                  {done.has(index) ? <Check /> : index + 1}
                 </span>
                 <span>{step.text}</span>
               </label>
-              {step.files.length > 0 && <Files files={step.files} />}
+              <Photos photos={step.files} />
             </li>
           ))}
         </ol>

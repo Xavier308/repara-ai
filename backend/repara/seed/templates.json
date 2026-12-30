@@ -875,7 +875,7 @@
     "department": "Production",
     "machine_type": "Precision Equipment",
     "description": "Enclosed 3D printer with the Vortek system: the right extruder swaps between six induction hotends, so each color or material keeps its own nozzle and very little filament is purged. Build volume of 330 x 320 x 325 mm across both nozzles, nozzle up to 350 °C and chamber up to 65 °C.",
-    "image": null,
+    "image": "bambu-h2c.webp",
     "manual": {
       "filename": "Bambu Lab H2C - User manual.pdf",
       "url": "https://csm.bblcdn.com/hub/eff78da43720461787dc8bbe5fa0372d.pdf",
@@ -1117,7 +1117,7 @@
     "department": "Production",
     "machine_type": "Precision Equipment",
     "description": "Enclosed 3D printer with a true tool changer: the Swaptek rack holds nine PrintTools, each loaded with its own filament. It comes with the AMS 3H, which stores, dries and feeds nine spools. Build volume of 330 x 320 x 325 mm, nozzle up to 350 °C, heatbed up to 120 °C and chamber up to 65 °C.",
-    "image": null,
+    "image": "bambu-h3c.webp",
     "manual": {
       "filename": "Bambu Lab H3C - Quick start guide.pdf",
       "url": "https://csm.bblcdn.com/hub/aed4f42798bf4e098536cc14c2db81f6.pdf",
