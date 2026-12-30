@@ -1,0 +1,92 @@
+"""Copia al bucket los manuales de los templates.
+
+Pesan demasiado para ir en el repositorio: el seed encola un job que los descarga de su
+origen la primera vez. Si falla, el siguiente deploy lo vuelve a encolar.
+"""
+
+import asyncio
+import hashlib
+import logging
+import tempfile
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from repara import storage
+from repara.db import SessionLocal
+from repara.jobs import enqueue, handler
+from repara.models import File, Job, Machine
+
+log = logging.getLogger("uvicorn.error")
+
+MAX_BYTES = 80 * 1024 * 1024
+TIMEOUT = 60
+
+
+def manual_key(url: str) -> str:
+    return f"manuals/{hashlib.sha256(url.encode()).hexdigest()[:32]}.pdf"
+
+
+async def enqueue_manual(session: AsyncSession, machine: Machine, manual: dict[str, Any]) -> None:
+    """Encola la copia salvo que ya esté hecha o en camino."""
+    if not storage.is_configured():
+        return
+    payload = {"machine_id": machine.id, **manual}
+    done = select(File.id).where(File.storage_key == manual_key(manual["url"]))
+    queued = select(Job.id).where(
+        Job.kind == "import_manual",
+        Job.status.in_(["pending", "running"]),
+        Job.payload == payload,
+    )
+    if await session.scalar(done) is None and await session.scalar(queued) is None:
+        enqueue(session, "import_manual", payload)
+
+
+def _download(url: str, target: Path, sha256: str | None) -> int:
+    request = urllib.request.Request(url, headers={"User-Agent": "repara-ai"})
+    digest, size, head = hashlib.sha256(), 0, b""
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as response, target.open("wb") as out:
+        while chunk := response.read(1024 * 1024):
+            head = head or chunk[:5]
+            size += len(chunk)
+            if size > MAX_BYTES:
+                raise ValueError("El manual pesa demasiado")
+            digest.update(chunk)
+            out.write(chunk)
+    if head != b"%PDF-":
+        raise ValueError("La descarga no es un PDF")
+    if sha256 and digest.hexdigest() != sha256:
+        raise ValueError("El manual descargado no es el esperado")
+    return size
+
+
+@handler("import_manual")
+async def import_manual(payload: dict[str, Any]) -> None:
+    key = manual_key(payload["url"])
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "manual.pdf"
+        size = await asyncio.to_thread(_download, payload["url"], path, payload["sha256"])
+        await storage.upload(path, key, "application/pdf")
+    async with SessionLocal() as session:
+        machine = await session.get(Machine, payload["machine_id"])
+        if machine is None:
+            await storage.delete(key)
+            return
+        await session.execute(
+            insert(File)
+            .values(
+                machine_id=machine.id,
+                storage_key=key,
+                filename=payload["filename"],
+                mime="application/pdf",
+                size=size,
+                status="ready",
+            )
+            .on_conflict_do_nothing(index_elements=["storage_key"])
+        )
+        await session.commit()
+    log.info("manual listo: %s", payload["filename"])

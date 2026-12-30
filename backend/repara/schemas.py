@@ -104,6 +104,7 @@ class FileOut(BaseModel):
     mime: str
     size: int
     url: str | None
+    shared: bool  # viene del template: el usuario no puede borrarlo
 
 
 # --- Pasos, soluciones, issues y máquinas ---
@@ -155,8 +156,21 @@ class IssueBase(Input):
     keywords: Annotated[list[Keyword], Field(max_length=30)] = []
 
 
-class IssueCreate(IssueBase):
+class StepSave(StepIn):
+    id: BodyId | None = None
+
+
+class SolutionSave(SolutionBase):
+    id: BodyId | None = None
     title: Title
+    steps: Annotated[list[StepSave], Field(max_length=100)] = []
+
+
+class IssueSave(IssueBase):
+    """El issue completo. Lo que no venga en `solutions` o `steps` se borra."""
+
+    title: Title
+    solutions: Annotated[list[SolutionSave], Field(max_length=30)] = []
 
 
 class IssuePatch(IssueBase):
@@ -167,6 +181,7 @@ class IssueOut(Output):
     id: int
     machine_id: int
     inherited: bool = False
+    overrides_issue_id: int | None
     title: str
     description: str
     keywords: list[str]

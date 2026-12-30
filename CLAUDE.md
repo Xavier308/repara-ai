@@ -37,7 +37,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F1 auth, modelo de datos, CRUD y archivos (hecha)
 - F2 templates copy-on-write y seed (hecha)
 - **F3 búsqueda híbrida (siguiente)**
-- F4 frontend portado
+- F4 pantallas (hecha, antes que la F3)
 - F5 ingesta de PDFs con OCR
 - F6 asistente con citas
 - F7 evaluación y README
@@ -47,7 +47,16 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `access.py`: permisos y herencia. Para escribir, siempre `get_writable`, y seguir con la fila que devuelve: si era heredada, es una copia con otro id. Para leer issues de una máquina, `machine_issues` o `visible_issue`.
 - `seed/`: templates de ejemplo. Editar `templates.json`; las `key` no se cambian, porque identifican la fila entre deploys.
 - `machines.py`, `files.py`, `auth.py`: endpoints. `schemas.py`: entradas y salidas.
-- `storage.py`: bucket. Borrar una fila de `files` encola el borrado del objeto con un trigger (migración 0002), así que nunca hay que borrar objetos a mano.
+- `manuals.py`: job que copia al bucket los manuales de los templates, desde la `url` de `templates.json`.
+- `storage.py`: bucket. Las claves `static/` son fotos que vienen en el código. Borrar una fila de `files` encola el borrado del objeto con un trigger (migración 0002), así que nunca hay que borrar objetos a mano.
+
+## Cómo está organizado `frontend/src/`
+- `services/api.ts`: cliente tipado. Reintenta los 502, que es lo que responde Railway mientras la app despierta.
+- `i18n.tsx`: todos los textos, en español e inglés. TypeScript falla si falta uno. Nunca mostrar el `detail` de la API: traducir según el status con `errorText`.
+- `session.tsx`: sesión y token. `pages/` y `components/`: pantallas y piezas compartidas.
+- `index.css`: un solo archivo, con los colores en variables. La placa metálica (`Nameplate`) es la seña de identidad; lo demás se mantiene sobrio.
+- Sin sondeos (`refetchInterval`): impedirían que Railway duerma la app.
+- El formulario de una falla guarda todo de una vez con `PUT /api/issues/{id}`.
 
 ## F3
 - Agregar a `issues` las columnas `search tsvector GENERATED` y `embedding vector(384)`, con índices GIN y HNSW.
@@ -57,4 +66,4 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Los embeddings se calculan en un job al crear o editar un issue. Medir la memoria que agrega FastEmbed: ahora comparte proceso con la web.
 
 ## Pendiente
-- Los templates todavía no tienen fotos ni manuales. Al agregarlas, decidir cómo las ve la copia de un issue o paso heredado: hoy la copia no arrastra archivos.
+- La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

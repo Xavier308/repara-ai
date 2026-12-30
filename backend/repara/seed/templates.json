@@ -188,7 +188,13 @@
           }
         ]
       }
-    ]
+    ],
+    "image": "haas.webp",
+    "manual": {
+      "filename": "Haas VF-2 - Operator manual.pdf",
+      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Haas_VF2_CNC.pdf",
+      "sha256": "841476303ac690af946aeb858db173c40b879f3724a378313cb2ebd05ab05552"
+    }
   },
   {
     "key": "bambu",
@@ -347,7 +353,13 @@
           }
         ]
       }
-    ]
+    ],
+    "image": "bambu.webp",
+    "manual": {
+      "filename": "Bambu Lab X1 - Quick start guide.pdf",
+      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_BAMBU_LAB_X1.pdf",
+      "sha256": "34639998232281fbd8f2322de6c802c2c5a6b1aae7730abcc39284bc312a6d5a"
+    }
   },
   {
     "key": "cobas",
@@ -473,7 +485,13 @@
           }
         ]
       }
-    ]
+    ],
+    "image": "cobas.webp",
+    "manual": {
+      "filename": "Cobas 6000 - Operator manual.pdf",
+      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Cobas_6000.pdf",
+      "sha256": "64cdbba7b1253777f4d460dd26a2d89cc776cee16db638c20b74b4c1abf8a8d6"
+    }
   },
   {
     "key": "ars",
@@ -601,7 +619,13 @@
           }
         ]
       }
-    ]
+    ],
+    "image": "ars.webp",
+    "manual": {
+      "filename": "ARS S6 - Operation and maintenance.pdf",
+      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_ARS_Recycling_S6.pdf",
+      "sha256": "76ae75432d273e50e8e9e4e0f677e26e5e71f77b6e4405465215303d6f145d06"
+    }
   },
   {
     "key": "breville",
@@ -829,6 +853,467 @@
             "title": "Clear Blocked Filter Basket",
             "steps": [
               "Unblock using the cleaning tool. Soak in a cleaning tablet solution if necessary."
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "breville.webp",
+    "manual": {
+      "filename": "Breville BES870XL - Instruction book.pdf",
+      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Breville_BES870.pdf",
+      "sha256": "6130e72facd0e03ebca01cce3d2226f2ef8dc2d25df5ca5906f421ff3a3ccf3f"
+    }
+  },
+  {
+    "key": "bambu-h2c",
+    "name": "Bambu Lab H2C",
+    "model": "H2C",
+    "series": "H2",
+    "manufacturer": "Bambu Lab",
+    "category": "3D Printer",
+    "department": "Production",
+    "machine_type": "Precision Equipment",
+    "description": "Enclosed 3D printer with the Vortek system: the right extruder swaps between six induction hotends, so each color or material keeps its own nozzle and very little filament is purged. Build volume of 330 x 320 x 325 mm across both nozzles, nozzle up to 350 °C and chamber up to 65 °C.",
+    "image": "bambu-h2c.webp",
+    "manual": {
+      "filename": "Bambu Lab H2C - User manual.pdf",
+      "url": "https://csm.bblcdn.com/hub/eff78da43720461787dc8bbe5fa0372d.pdf",
+      "sha256": null
+    },
+    "issues": [
+      {
+        "key": "H2C-001",
+        "title": "Induction hotend not detected on the toolhead",
+        "description": "The printer reports HMS_1A00-1200-0002-0011 before locking the hotend. The hotend is missing or badly seated, its position magnet has come off, or the Hall sensor that detects it is faulty.",
+        "keywords": [
+          "1A00-1200-0002-0011",
+          "hotend",
+          "Vortek",
+          "magnet",
+          "Hall sensor",
+          "toolhead"
+        ],
+        "solutions": [
+          {
+            "title": "Reseat the hotend",
+            "steps": [
+              "Wait until the nozzle is at room temperature, then switch the printer off and unplug it.",
+              "Open the latch on the right side of the toolhead and take the hotend out.",
+              "Check that the position magnet is still on the hotend.",
+              "Seat the hotend fully, close the latch and shake it gently to confirm it does not move.",
+              "Plug the printer in, switch it on and check whether the message is gone."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h2c/troubleshooting/hmscode/1A00_1200_0002_0011"
+          },
+          {
+            "title": "Rule out the sensor",
+            "steps": [
+              "Place the hotend on the rack and use Fetch on the printer screen to pick it up automatically.",
+              "Repeat with a different hotend.",
+              "If no hotend is detected, the sensor on the toolhead is the likely cause: open a support ticket with Bambu Lab."
+            ]
+          }
+        ]
+      },
+      {
+        "key": "H2C-002",
+        "title": "Abnormal temperature on the right nozzle",
+        "description": "HMS_0300-0200-0001-000B: the toolhead cannot read the hotend temperature, which is sent wirelessly by a small board on the hotend. The hotend may be badly seated or that board may be damaged.",
+        "keywords": [
+          "0300-0200-0001-000B",
+          "temperature",
+          "nozzle",
+          "right extruder",
+          "wireless sensor",
+          "heating"
+        ],
+        "solutions": [
+          {
+            "title": "Check the hotend and its latch",
+            "steps": [
+              "Wait until the nozzle is at room temperature, then switch the printer off and unplug it.",
+              "Confirm that the hotend is fully seated and the latch is locked.",
+              "Remove the hotend and look for damage on its temperature sensor board.",
+              "Put it on the rack and have the printer pick it up from the screen.",
+              "Try another hotend: if the error disappears, replace the first one."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h2c/troubleshooting/hmscode/0300_0200_0001_000B"
+          }
+        ]
+      },
+      {
+        "key": "H2C-003",
+        "title": "Hotend rack calibration out of range",
+        "description": "HMS_1A00-1200-0002-0003 or error 1A004007: calibration stops because a dock is not where the printer expects it. One dock or the whole rack is misaligned.",
+        "keywords": [
+          "1A00-1200-0002-0003",
+          "1A004007",
+          "rack",
+          "calibration",
+          "dock",
+          "alignment"
+        ],
+        "solutions": [
+          {
+            "title": "Find out what is misaligned",
+            "steps": [
+              "Move the toolhead all the way to the right.",
+              "On each dock, check where the nozzle sits above the parking square. It should be to the right of the square.",
+              "If only one dock is off, that dock assembly needs to be realigned.",
+              "If all of them are off, the whole rack needs to be realigned.",
+              "Follow the official guide for the adjustment and run the calibration again."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h2c/troubleshooting/hmscode/1A00_1200_0002_0003"
+          }
+        ]
+      },
+      {
+        "key": "H2C-004",
+        "title": "Worn hotend latch",
+        "description": "HMS_0501-0400-0003-0006: the latch that holds the induction hotend may be worn, or the rack is hard to move, so hotend changes become unreliable.",
+        "keywords": [
+          "0501-0400-0003-0006",
+          "latch",
+          "rack",
+          "rods",
+          "wear",
+          "hotend change"
+        ],
+        "solutions": [
+          {
+            "title": "Check the rack and the latch",
+            "steps": [
+              "Switch the printer off, unplug it and let it cool down.",
+              "Move the hotend rack up and down by hand. It should slide freely.",
+              "Clean the rods of the rack.",
+              "Open and close the latch on the toolhead and look for wear.",
+              "Replace the latch if it is worn, following the official guide."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h2c/troubleshooting/hmscode/0501_0400_0003_0006"
+          }
+        ]
+      },
+      {
+        "key": "H2C-005",
+        "title": "Clogged nozzle",
+        "description": "Filament comes out thin, irregular or not at all. Try these solutions in order, from the simplest to the most thorough.",
+        "keywords": [
+          "clog",
+          "nozzle",
+          "extrusion",
+          "cold pull",
+          "filament",
+          "jam"
+        ],
+        "solutions": [
+          {
+            "title": "Extrude by hand",
+            "steps": [
+              "On the touchscreen, open Nozzle & Extruder and heat the nozzle slightly above printing temperature. For PLA, 220 °C.",
+              "Once it is hot, tap extrude. With TPU, no more than three times.",
+              "If a continuous strand comes out, the nozzle is clear."
+            ],
+            "description": "Source: H2C user manual, section 10"
+          },
+          {
+            "title": "Use the unclogging pin",
+            "steps": [
+              "Only for nozzles of 0.4 mm or larger. Put on heat-resistant gloves: the nozzle is hot enough to burn.",
+              "Heat the nozzle to the same temperature.",
+              "Insert the pin into the nozzle and move it up and down several times.",
+              "Extrude by hand again and repeat until the filament flows."
+            ],
+            "description": "Source: H2C user manual, section 10"
+          },
+          {
+            "title": "Do a cold pull",
+            "steps": [
+              "On the touchscreen, open Toolbox > Nozzle Cold Pull Maintenance.",
+              "Select the hotend and the filament.",
+              "Follow the on-screen steps to remove the PTFE tube and insert the filament.",
+              "Let the printer heat, purge and cool down by itself.",
+              "Pull the filament out and reconnect the PTFE tube."
+            ],
+            "description": "Source: H2C user manual, section 10"
+          }
+        ]
+      },
+      {
+        "key": "H2C-006",
+        "title": "First layer does not stick",
+        "description": "The print comes loose from the plate or its corners lift.",
+        "keywords": [
+          "adhesion",
+          "first layer",
+          "warping",
+          "build plate",
+          "leveling"
+        ],
+        "solutions": [
+          {
+            "title": "Prepare the plate",
+            "steps": [
+              "Confirm that the plate suits the filament and is the one selected in Bambu Studio.",
+              "Wash the plate with warm water and a neutral detergent, and dry it.",
+              "Do not touch the printing surface with your fingers: skin oil reduces adhesion."
+            ],
+            "description": "Source: H2C user manual, section 9"
+          },
+          {
+            "title": "Calibrate and adjust",
+            "steps": [
+              "Run Auto Bed Leveling and High-temperature Bed Leveling from the calibration menu.",
+              "If it still comes loose, enable a brim or apply glue.",
+              "Raise the heatbed temperature slightly."
+            ],
+            "description": "Source: H2C user manual, section 9"
+          }
+        ]
+      },
+      {
+        "key": "H2C-007",
+        "title": "Nozzle offset calibration fails",
+        "description": "The printer cannot measure the distance between nozzles, or colors are printed out of place.",
+        "keywords": [
+          "calibration",
+          "offset",
+          "nozzle",
+          "camera",
+          "alignment"
+        ],
+        "solutions": [
+          {
+            "title": "Standard calibration",
+            "steps": [
+              "Check whether there are other HMS messages and solve those first.",
+              "Confirm that the hotend is an official one.",
+              "Check that the hotend clip is fully closed."
+            ],
+            "description": "Source: H2C user manual, section 10"
+          },
+          {
+            "title": "High-precision calibration",
+            "steps": [
+              "Clear the plate, clean it and run bed leveling again.",
+              "Clean or replace the nozzle if it is clogged or oozing.",
+              "Use two filaments with high contrast between them.",
+              "Turn both LED lights on and keep them on throughout the calibration.",
+              "Clean the lens of the toolhead camera with an alcohol wipe."
+            ],
+            "description": "Source: H2C user manual, section 10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "bambu-h3c",
+    "name": "Bambu Lab H3C",
+    "model": "H3C",
+    "series": "H3",
+    "manufacturer": "Bambu Lab",
+    "category": "3D Printer",
+    "department": "Production",
+    "machine_type": "Precision Equipment",
+    "description": "Enclosed 3D printer with a true tool changer: the Swaptek rack holds nine PrintTools, each loaded with its own filament. It comes with the AMS 3H, which stores, dries and feeds nine spools. Build volume of 330 x 320 x 325 mm, nozzle up to 350 °C, heatbed up to 120 °C and chamber up to 65 °C.",
+    "image": "bambu-h3c.webp",
+    "manual": {
+      "filename": "Bambu Lab H3C - Quick start guide.pdf",
+      "url": "https://csm.bblcdn.com/hub/aed4f42798bf4e098536cc14c2db81f6.pdf",
+      "sha256": null
+    },
+    "issues": [
+      {
+        "key": "H3C-001",
+        "title": "A PrintTool falls off its dock during a tool change",
+        "description": "Error 2A008046: while the printer picks up the new tool, the previous one comes off its dock. It was not fully seated, or a tube pulled it.",
+        "keywords": [
+          "2A008046",
+          "PrintTool",
+          "Swaptek",
+          "dock",
+          "PTFE tube",
+          "magnet"
+        ],
+        "solutions": [
+          {
+            "title": "Check the tube, the magnets and the alignment",
+            "steps": [
+              "Stop the print and wait until no dock light is orange: orange means the hotend is hot.",
+              "Check whether the PTFE tube is deformed or crooked, or pulls on the tool.",
+              "Remove any debris from the magnets on the tool and on the dock.",
+              "Put the tool back in its dock.",
+              "Run the hanger alignment calibration again."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h3c/troubleshooting/fetch-tool-drop-detected"
+          }
+        ]
+      },
+      {
+        "key": "H3C-002",
+        "title": "A PrintTool is missing or not seated",
+        "description": "Error 03008032: the printer cannot find a tool on the toolhead or on the rack. It has fallen off or is badly placed.",
+        "keywords": [
+          "03008032",
+          "PrintTool",
+          "rack",
+          "indicator",
+          "detached",
+          "installation"
+        ],
+        "solutions": [
+          {
+            "title": "Put the tool back",
+            "steps": [
+              "Wait for the hotend to cool down before touching it.",
+              "Find the tool named in the error and check whether it has fallen off. If it has, return it to its own dock.",
+              "If its indicator light is off, take the tool back into the chamber and align it with the orange guide.",
+              "Let the magnet pull it into place and set it on the rack.",
+              "Confirm that all the white lights on the rack are on."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h3c/troubleshooting/print-preprint-printtool-drop-detected"
+          }
+        ]
+      },
+      {
+        "key": "H3C-003",
+        "title": "A PrintTool gets stuck on the toolhead",
+        "description": "The tool does not release, often because melted filament has wrapped around it.",
+        "keywords": [
+          "PrintTool",
+          "unlock",
+          "stuck",
+          "toolhead",
+          "filament"
+        ],
+        "solutions": [
+          {
+            "title": "Unlock it from the screen",
+            "steps": [
+              "If filament is wrapped around the tool, preheat it to the temperature for that filament. Keep your hands off the nozzle.",
+              "Open PrintTool & Rack Maintenance and tap Unlock Tool.",
+              "Remove the tool and clean off the filament."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h3c/troubleshooting/how-to-place-printtool"
+          },
+          {
+            "title": "Unlock it by hand",
+            "steps": [
+              "Only if the screen option does not work. Have an H2.0 and an H1.5 hex key and the motor release socket ready.",
+              "Follow the official guide to remove the toolhead cover and release the motors.",
+              "Remove the tool, clean it and put it back in its dock."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h3c/troubleshooting/how-to-place-printtool"
+          }
+        ]
+      },
+      {
+        "key": "H3C-004",
+        "title": "No filament comes out or there is too much resistance",
+        "description": "The printer reports abnormal extrusion resistance or an air print, or moves without printing. The spool may be tangled, the extruder gear may be slipping or the hotend may be clogged.",
+        "keywords": [
+          "air print",
+          "extrusion",
+          "clog",
+          "resistance",
+          "spool",
+          "AMS 3H"
+        ],
+        "solutions": [
+          {
+            "title": "Check the spool",
+            "steps": [
+              "Look for crossed or tangled filament on the spool and free it.",
+              "Confirm that the spool is 50 to 68 mm wide and 197 to 202 mm in diameter.",
+              "If it is cardboard, move the filament to a plastic spool: cardboard turns with more resistance.",
+              "Put the spool back and resume the print."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h3c/troubleshooting/clogging"
+          },
+          {
+            "title": "Check the extruder and the hotend",
+            "steps": [
+              "Check whether a piece of filament is trapped inside the extruder.",
+              "If the spool and the extruder are fine and filament still comes out thin or not at all, the hotend is clogged.",
+              "Clear the clog by following the official guide, and resume the print."
+            ],
+            "description": "Source: wiki.bambulab.com/en/h3c/troubleshooting/clogging"
+          }
+        ]
+      },
+      {
+        "key": "H3C-005",
+        "title": "The AMS 3H does not load the filament",
+        "description": "The filament is in the slot, but the unit does not pull it in.",
+        "keywords": [
+          "AMS 3H",
+          "loading",
+          "feeding",
+          "filament",
+          "TPU",
+          "funnel"
+        ],
+        "solutions": [
+          {
+            "title": "Insert it again",
+            "steps": [
+              "Push at least 70 mm of filament into the feeding funnel.",
+              "Wait until the light for that slot turns on."
+            ],
+            "description": "Source: H3C quick start guide"
+          },
+          {
+            "title": "Use the right path for the material",
+            "steps": [
+              "For TPU 95A or softer, use the bypass feed instead of the automatic loader.",
+              "Load PLA Glow, PPA-CF and carbon or glass fiber filaments from an external spool at the back of the printer."
+            ],
+            "description": "Source: H3C quick start guide"
+          }
+        ]
+      },
+      {
+        "key": "H3C-006",
+        "title": "First layer does not stick",
+        "description": "The print comes loose from the textured PEI plate.",
+        "keywords": [
+          "adhesion",
+          "first layer",
+          "build plate",
+          "PEI"
+        ],
+        "solutions": [
+          {
+            "title": "Wash the plate",
+            "steps": [
+              "Wait for the plate to cool down and take it out.",
+              "Wash it with hot water and dish soap, then rinse and dry it.",
+              "Hold it by the edges: skin oil reduces adhesion."
+            ],
+            "description": "Source: H3C quick start guide"
+          }
+        ]
+      },
+      {
+        "key": "H3C-007",
+        "title": "The printer does not turn on",
+        "description": "The screen stays off when you flip the switch.",
+        "keywords": [
+          "power",
+          "voltage",
+          "switch",
+          "electrical",
+          "startup"
+        ],
+        "solutions": [
+          {
+            "title": "Check the power supply",
+            "steps": [
+              "Check that the voltage of the outlet matches the label next to the power socket.",
+              "Confirm that the cable is fully plugged in at both ends.",
+              "Try an outlet that you know works, without an extension cord.",
+              "If it still does not start, unplug it. Opening the panels exposes electrical parts: leave that to a qualified technician or to Bambu Lab support."
             ]
           }
         ]

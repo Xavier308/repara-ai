@@ -49,7 +49,7 @@ async def test_seed_twice_changes_nothing(session, templates):
     await seed(session, TEMPLATES)
     session.expire_all()
     assert await snapshot(session) == before
-    assert len(before[0]) == 5
+    assert len(before[0]) == len(TEMPLATES)
     assert len(before[1]) == sum(len(t["issues"]) for t in TEMPLATES)
 
 
@@ -68,7 +68,9 @@ async def test_forked_template_is_never_listed_twice(ana, templates):
     mine, available = await listing(ana), await listing(ana, "templates")
     assert [m["name"] for m in mine] == ["Haas VF-2"]
     assert mine[0]["issue_count"] == 7
-    assert "Haas VF-2" not in [m["name"] for m in available] and len(available) == 4
+    assert (
+        "Haas VF-2" not in [m["name"] for m in available] and len(available) == len(TEMPLATES) - 1
+    )
 
 
 async def test_fork_inherits_without_copying(ana, templates, session):
@@ -92,6 +94,7 @@ async def test_editing_an_inherited_issue_copies_it(ana, new_user, templates):
     assert len(mine["issues"]) == 7
     changed = mine["issues"][1]  # conserva su lugar en la lista
     assert (changed["title"], changed["inherited"]) == ("Mi versión", False)
+    assert changed["overrides_issue_id"] == original[1]["id"]
     assert changed["description"] == original[1]["description"]
     texts = [[p["text"] for p in s["steps"]] for s in changed["solutions"]]
     assert texts == [[p["text"] for p in s["steps"]] for s in original[1]["solutions"]]
@@ -183,6 +186,7 @@ async def test_templates_are_read_only(ana, templates, session):
         ("DELETE", machine_url, None),
         ("POST", f"{machine_url}/issues", {"title": "x"}),
         ("PATCH", f"/api/issues/{issue['id']}", {"title": "x"}),
+        ("PUT", f"/api/issues/{issue['id']}", {"title": "x"}),
         ("DELETE", f"/api/issues/{issue['id']}", None),
         ("POST", f"/api/issues/{issue['id']}/solutions", {"title": "x"}),
         ("PATCH", f"/api/solutions/{solution['id']}", {"title": "x"}),

@@ -127,6 +127,7 @@ def bucket(s3_server, monkeypatch):
         "bucket_access_key_id": "test",
         "bucket_secret_access_key": SecretStr("test"),
         "bucket_url_style": "path",
+        "bucket_public_endpoint": s3_server.replace("127.0.0.1", "localhost"),
     }
     for name, value in values.items():
         monkeypatch.setattr(get_settings(), name, value)

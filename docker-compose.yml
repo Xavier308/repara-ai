@@ -12,13 +12,32 @@ services:
       interval: 2s
       retries: 20
 
+  # Fotos y manuales en local. En Railway lo reemplaza un Storage Bucket.
+  storage:
+    image: versity/versitygw:v1.12.0
+    command: ["--port", ":7070", "--region", "us-east-1", "posix", "/data"]
+    environment:
+      ROOT_ACCESS_KEY: local
+      ROOT_SECRET_KEY: solo-para-desarrollo-local
+    ports: ["127.0.0.1:7070:7070"]
+    volumes: ["files:/data"]
+
   migrate:
     build: .
     command: ["sh", "release.sh"]
     environment: &env
       DATABASE_URL: postgresql://repara:repara@db:5432/repara
+      BUCKET_NAME: repara
+      BUCKET_CREATE: "true"
+      BUCKET_ENDPOINT: http://storage:7070
+      BUCKET_PUBLIC_ENDPOINT: http://localhost:7070
+      BUCKET_REGION: us-east-1
+      BUCKET_URL_STYLE: path
+      BUCKET_ACCESS_KEY_ID: local
+      BUCKET_SECRET_ACCESS_KEY: solo-para-desarrollo-local
     depends_on:
       db: { condition: service_healthy }
+      storage: { condition: service_started }
 
   web:
     build: .
@@ -30,4 +49,5 @@ services:
       migrate: { condition: service_completed_successfully }
 
 volumes:
+  files:
   pgdata:
