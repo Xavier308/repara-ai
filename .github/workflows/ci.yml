@@ -49,6 +49,12 @@ jobs:
         run: |
           curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/api/health
           curl --fail --silent http://localhost:8000/ | grep -q '<div id="root">'
+      - name: Un invitado puede entrar y crear una máquina
+        run: |
+          api=http://localhost:8000/api
+          token=$(curl --fail --silent -X POST $api/auth/guest | jq -r .token)
+          curl --fail --silent -X POST $api/machines -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" -d '{"name": "Fresadora", "model": "VF-2"}'
       - name: El worker procesa un job
         run: |
           sql() { docker compose exec -T db psql -U repara -tAc "$1"; }

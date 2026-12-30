@@ -2,30 +2,43 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from repara import auth, files, machines
 from repara.config import get_settings
 from repara.db import SessionDep, engine
+from repara.security import jwt_secret
+from repara.storage import StorageNotConfigured
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    jwt_secret()  # falla al arrancar, no en el primer login
     yield
     await engine.dispose()
 
 
 app = FastAPI(
     title="Repara AI",
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
     docs_url="/api/docs",
     redoc_url=None,
     openapi_url="/api/openapi.json",
 )
+
+
+for module in (auth, machines, files):
+    app.include_router(module.router)
+
+
+@app.exception_handler(StorageNotConfigured)
+async def storage_not_configured(request: Request, exc: StorageNotConfigured) -> JSONResponse:
+    return JSONResponse({"detail": "El almacenamiento de archivos no está configurado"}, 503)
 
 
 class Health(BaseModel):

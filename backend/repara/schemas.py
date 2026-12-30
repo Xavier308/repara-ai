@@ -1,0 +1,223 @@
+from datetime import datetime
+from typing import Annotated, Literal
+
+from fastapi import Path
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    model_validator,
+)
+
+BIGINT_MAX = 2**63 - 1
+
+
+def no_nul(value: str) -> str:
+    if "\x00" in value:  # Postgres no admite este carácter en texto
+        raise ValueError("Contiene un carácter no permitido")
+    return value
+
+
+def text_type(max_length: int, min_length: int = 0):
+    return Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length),
+        AfterValidator(no_nul),
+    ]
+
+
+Name = text_type(100, 1)
+Title = text_type(200, 1)
+Short = text_type(100)
+Long = text_type(10_000)
+StepText = text_type(5_000, 1)
+Keyword = text_type(50, 1)
+Difficulty = Literal["easy", "medium", "hard"]
+Id = Annotated[int, Path(ge=1, le=BIGINT_MAX)]
+BodyId = Annotated[int, Field(ge=1, le=BIGINT_MAX)]
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Output(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# --- Cuentas ---
+
+
+class Register(Input):
+    email: EmailStr
+    password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+class Login(Input):
+    email: Annotated[str, StringConstraints(max_length=320), AfterValidator(no_nul)]
+    password: Annotated[str, StringConstraints(max_length=128)]
+
+
+class UserOut(Output):
+    id: int
+    email: str | None
+    is_guest: bool
+
+
+class Session(BaseModel):
+    token: str
+    user: UserOut
+
+
+# --- Archivos ---
+
+
+class FileCreate(Input):
+    machine_id: BodyId | None = None
+    issue_id: BodyId | None = None
+    step_id: BodyId | None = None
+    filename: text_type(255, 1)
+    mime: Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]
+    size: Annotated[int, Field(ge=1)]
+
+    @model_validator(mode="after")
+    def one_parent(self) -> "FileCreate":
+        if sum(v is not None for v in (self.machine_id, self.issue_id, self.step_id)) != 1:
+            raise ValueError("Indica exactamente uno: machine_id, issue_id o step_id")
+        return self
+
+
+class Upload(BaseModel):
+    """El navegador envía `fields` y luego el archivo en un POST multipart a `url`."""
+
+    file_id: int
+    url: str
+    fields: dict[str, str]
+
+
+class FileOut(BaseModel):
+    id: int
+    filename: str
+    mime: str
+    size: int
+    url: str | None
+
+
+# --- Pasos, soluciones, issues y máquinas ---
+# En los modelos *Patch los campos obligatorios usan default None solo para detectar
+# que no se enviaron: un null explícito se rechaza.
+
+
+class StepIn(Input):
+    text: StepText
+
+
+class StepOrder(Input):
+    step_ids: Annotated[list[BodyId], Field(max_length=500)]
+
+
+class StepOut(Output):
+    id: int
+    position: int
+    text: str
+    files: list[FileOut] = []
+
+
+class SolutionBase(Input):
+    description: Long = ""
+    difficulty: Difficulty | None = None
+    est_time: Short | None = None
+
+
+class SolutionCreate(SolutionBase):
+    title: Title
+    steps: Annotated[list[StepText], Field(max_length=100)] = []
+
+
+class SolutionPatch(SolutionBase):
+    title: Title = None
+
+
+class SolutionOut(Output):
+    id: int
+    title: str
+    description: str
+    difficulty: str | None
+    est_time: str | None
+    steps: list[StepOut]
+
+
+class IssueBase(Input):
+    description: Long = ""
+    keywords: Annotated[list[Keyword], Field(max_length=30)] = []
+
+
+class IssueCreate(IssueBase):
+    title: Title
+
+
+class IssuePatch(IssueBase):
+    title: Title = None
+
+
+class IssueOut(Output):
+    id: int
+    machine_id: int
+    title: str
+    description: str
+    keywords: list[str]
+    created_at: datetime
+    solutions: list[SolutionOut]
+    files: list[FileOut] = []
+
+
+class MachineBase(Input):
+    series: Short | None = None
+    manufacturer: Short | None = None
+    category: Short | None = None
+    department: Short | None = None
+    machine_type: Short | None = None
+    description: Long | None = None
+
+
+class MachineCreate(MachineBase):
+    name: Name
+    model: Name
+
+
+class MachinePatch(MachineBase):
+    name: Name = None
+    model: Name = None
+
+
+class MachineInfo(Output):
+    id: int
+    name: str
+    model: str
+    series: str | None
+    manufacturer: str | None
+    category: str | None
+    department: str | None
+    machine_type: str | None
+    created_at: datetime
+
+
+class MachineItem(MachineInfo):
+    issue_count: int
+    thumbnail_url: str | None
+
+
+class MachinePage(BaseModel):
+    items: list[MachineItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class MachineOut(MachineInfo):
+    description: str | None
+    issues: list[IssueOut]
+    files: list[FileOut] = []

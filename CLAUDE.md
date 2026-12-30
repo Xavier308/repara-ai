@@ -32,33 +32,23 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 
 ## Fases
 - F0 base (hecha)
-- **F1 auth, modelo de datos, CRUD y archivos (siguiente)**
-- F2 templates copy-on-write y seed
+- F1 auth, modelo de datos, CRUD y archivos (hecha)
+- **F2 templates copy-on-write y seed (siguiente)**
 - F3 búsqueda híbrida
 - F4 frontend portado
 - F5 ingesta de PDFs con OCR
 - F6 asistente con citas
 - F7 evaluación y README
 
-## F1
-**Modelo**
-- `users`: email único sin distinguir mayúsculas (NULL en invitados), password_hash (NULL en invitados), is_guest, created_at.
-- `machines`: owner_id (NULL solo en templates), forked_from_id NULL, is_template, name, model, series, manufacturer, category, department, machine_type, description, created_at. `UNIQUE (owner_id, forked_from_id)`.
-- `issues`: machine_id, created_by, title, description, keywords text[], overrides_issue_id NULL.
-- `solutions`: issue_id, title, description, difficulty, est_time.
-- `steps`: solution_id, position, text.
-- `files`: owner_id, storage_key, mime, size y tres FK reales NULL (machine_id, issue_id, step_id) con un CHECK de que exactamente una tiene valor.
-- `search` y `embedding` se agregan en F3, no antes.
+## Cómo está organizado `backend/repara/`
+- `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
+- `access.py`: `get_owned` y `owned`. Usarlos en todo endpoint que toque datos de una máquina.
+- `machines.py`, `files.py`, `auth.py`: endpoints. `schemas.py`: entradas y salidas.
+- `storage.py`: bucket. Borrar una fila de `files` encola el borrado del objeto con un trigger (migración 0002), así que nunca hay que borrar objetos a mano.
 
-**API**
-- `POST /api/auth/register`, `/api/auth/login`, `/api/auth/guest` y `GET /api/auth/me`. JWT con `JWT_SECRET` (obligatorio, sin valor por defecto) y contraseñas con Argon2. Límite por IP en registro e invitado.
-- `GET /api/machines?q=&page=`: ligero, con `issue_count` y `thumbnail_url`, sin issues anidados.
-- `GET /api/machines/{id}`: detalle con issues, soluciones y pasos usando `selectinload`.
-- CRUD de máquinas, issues, soluciones y pasos.
-- `POST /api/files/presign`: subida directa al bucket. Validar tipo y tamaño, y confirmar el objeto antes de guardarlo como disponible.
-
-**Infraestructura:** agregar el bucket y `JWT_SECRET` a `.railway/railway.ts`. Verificar en la documentación de Railway cómo se referencian las credenciales del bucket.
-
-**Terminado cuando:** pasan los tests (aislamiento entre usuarios y conteo de queries incluidos), `alembic check` está limpio y el CI está en verde.
-
-El fork de templates es F2; las pantallas son F4.
+## F2
+- `POST /api/machines/{template_id}/fork`: idempotente; crea solo una fila en `machines` con `forked_from_id`. No copia issues.
+- Un fork hereda por query los issues del template. Editar uno heredado crea un issue propio con `overrides_issue_id`.
+- `GET /api/machines?tab=templates` excluye los que el usuario ya personalizó.
+- Los templates son de solo lectura para los usuarios.
+- Seed idempotente a partir de `repairmate_backend/api/management/commands/machine_data/` del repo viejo (Haas, Bambu, Cobas, ARS, Breville).

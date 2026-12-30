@@ -1,7 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +12,22 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://repara:repara@localhost:5432/repara"
     static_dir: Path = Path(__file__).resolve().parents[2] / "frontend" / "dist"
     worker_poll_seconds: float = 2.0
+
+    # Obligatorio para la API (se valida al arrancar); el worker no lo necesita.
+    jwt_secret: SecretStr | None = Field(default=None, min_length=32)
+    # Cabecera con la IP real detrás del proxy de Railway (X-Real-IP). Vacía en local.
+    client_ip_header: str | None = None
+
+    bucket_name: str | None = None
+    bucket_endpoint: str | None = None
+    bucket_region: str = "auto"
+    bucket_access_key_id: str | None = None
+    bucket_secret_access_key: SecretStr | None = None
+    bucket_url_style: Literal["virtual", "path"] = "virtual"
+
+    max_image_bytes: int = 5 * 1024 * 1024
+    max_pdf_bytes: int = 20 * 1024 * 1024
+    max_user_bytes: int = 200 * 1024 * 1024
 
     @field_validator("database_url")
     @classmethod
