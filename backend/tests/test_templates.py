@@ -183,6 +183,7 @@ async def test_templates_are_read_only(ana, templates, session):
         ("DELETE", machine_url, None),
         ("POST", f"{machine_url}/issues", {"title": "x"}),
         ("PATCH", f"/api/issues/{issue['id']}", {"title": "x"}),
+        ("PUT", f"/api/issues/{issue['id']}", {"title": "x"}),
         ("DELETE", f"/api/issues/{issue['id']}", None),
         ("POST", f"/api/issues/{issue['id']}/solutions", {"title": "x"}),
         ("PATCH", f"/api/solutions/{solution['id']}", {"title": "x"}),

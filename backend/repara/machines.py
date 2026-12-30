@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, selectinload
 
 from repara import storage
 from repara.access import (
@@ -24,9 +24,9 @@ from repara.files import files_by_parent
 from repara.models import File, Issue, Machine, Solution, Step
 from repara.schemas import (
     Id,
-    IssueCreate,
     IssueOut,
     IssuePatch,
+    IssueSave,
     MachineCreate,
     MachineInfo,
     MachineItem,
@@ -36,6 +36,7 @@ from repara.schemas import (
     SolutionCreate,
     SolutionOut,
     SolutionPatch,
+    SolutionSave,
     StepIn,
     StepOrder,
     StepOut,
@@ -215,12 +216,14 @@ async def issue_detail(session: AsyncSession, id: int, user: CurrentUser) -> Iss
 
 
 @router.post("/machines/{id}/issues", status_code=201)
-async def create_issue(
-    id: Id, data: IssueCreate, session: SessionDep, user: CurrentUser
-) -> IssueOut:
+async def create_issue(id: Id, data: IssueSave, session: SessionDep, user: CurrentUser) -> IssueOut:
     machine = await get_writable(session, Machine, id, user)
-    issue = Issue(machine_id=machine.id, created_by=user.id, **data.model_dump())
+    issue = Issue(
+        machine_id=machine.id, created_by=user.id, **data.model_dump(exclude={"solutions"})
+    )
     session.add(issue)
+    await session.flush()
+    await save_solutions(session, issue.id, data.solutions)
     await session.commit()
     return await issue_detail(session, issue.id, user)
 
@@ -228,6 +231,73 @@ async def create_issue(
 @router.get("/issues/{id}")
 async def get_issue(id: Id, session: SessionDep, user: CurrentUser) -> IssueOut:
     return await issue_detail(session, id, user)
+
+
+def stale() -> HTTPException:
+    return HTTPException(409, "Este issue cambió. Recarga la página")
+
+
+async def save_solutions(
+    session: AsyncSession, issue_id: int, wanted: Sequence[SolutionSave]
+) -> None:
+    """Deja las soluciones y pasos tal como vienen, conservando las filas que traen id."""
+    rows = await session.scalars(
+        select(Solution).where(Solution.issue_id == issue_id).options(selectinload(Solution.steps))
+    )
+    solutions = {s.id: s for s in rows}
+    for item in wanted:
+        fields = item.model_dump(exclude={"id", "steps"})
+        if item.id is None:
+            solution = Solution(issue_id=issue_id, **fields)
+            session.add(solution)
+            await session.flush()  # el orden de las soluciones es el de sus ids
+            steps: dict[int, Step] = {}
+        else:
+            found = solutions.pop(item.id, None)
+            if found is None:
+                raise stale()
+            solution = found
+            apply(solution, fields)
+            steps = {s.id: s for s in solution.steps}
+        for position, entry in enumerate(item.steps, 1):
+            if entry.id is None:
+                session.add(Step(solution_id=solution.id, position=position, text=entry.text))
+                continue
+            step = steps.pop(entry.id, None)
+            if step is None:
+                raise stale()
+            apply(step, {"position": position, "text": entry.text})
+        if steps:
+            await session.execute(delete(Step).where(Step.id.in_(steps)))
+    if solutions:
+        await session.execute(delete(Solution).where(Solution.id.in_(solutions)))
+
+
+@router.put("/issues/{id}")
+async def save_issue(id: Id, data: IssueSave, session: SessionDep, user: CurrentUser) -> IssueOut:
+    """Guarda el issue entero en una transacción. Si es heredado, crea la copia."""
+    copied_before = await session.scalar(
+        select(Issue.id)
+        .join(Machine, Issue.machine_id == Machine.id)
+        .where(Machine.owner_id == user.id, Issue.overrides_issue_id == id, ~Issue.hidden)
+    )
+    if copied_before is not None:  # partió del original, pero su copia pudo cambiar después
+        raise stale()
+    issue = await get_writable(session, Issue, id, user)
+    solutions = data.solutions
+    if issue.id != id:
+        # Los ids recibidos son del original: la copia se llena con filas nuevas.
+        await session.execute(delete(Solution).where(Solution.issue_id == issue.id))
+        solutions = [
+            s.model_copy(
+                update={"id": None, "steps": [p.model_copy(update={"id": None}) for p in s.steps]}
+            )
+            for s in data.solutions
+        ]
+    apply(issue, data.model_dump(exclude={"solutions"}))
+    await save_solutions(session, issue.id, solutions)
+    await session.commit()
+    return await issue_detail(session, issue.id, user)
 
 
 @router.patch("/issues/{id}")

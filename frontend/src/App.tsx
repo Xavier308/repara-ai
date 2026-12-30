@@ -1,32 +1,38 @@
-import { useQuery } from '@tanstack/react-query';
-import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
-import { api } from '@/services/api';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import Layout from '@/components/Layout';
+import { useTexts } from '@/i18n';
+import IssueForm from '@/pages/IssueForm';
+import MachineDetail from '@/pages/MachineDetail';
+import { EditMachine, NewMachine } from '@/pages/MachineForm';
+import Machines from '@/pages/Machines';
+import Welcome from '@/pages/Welcome';
+import { useSession } from '@/session';
+
+function NotFound() {
+  return <p className="notice">{useTexts().notFound}</p>;
+}
 
 export default function App() {
-  const health = useQuery({ queryKey: ['health'], queryFn: api.health });
-
+  const { signedIn, home } = useSession();
   return (
-    <main className="shell">
-      <h1>Repara AI</h1>
-      <p className="lead">Diagnóstico de máquinas con sus propios manuales.</p>
-      <p className="status" role="status">
-        {health.isPending && (
-          <>
-            <LoaderCircle className="spin" aria-hidden /> Conectando con la API
-          </>
-        )}
-        {health.isError && (
-          <>
-            <CircleAlert className="bad" aria-hidden /> {health.error.message}
-          </>
-        )}
-        {health.data && (
-          <>
-            <CircleCheck className="ok" aria-hidden /> API y base de datos conectadas, versión{' '}
-            {health.data.version}
-          </>
-        )}
-      </p>
-    </main>
+    <BrowserRouter>
+      {signedIn ? (
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Navigate to={home} replace />} />
+            <Route path="maquinas" element={<Machines key="mine" tab="mine" />} />
+            <Route path="ejemplos" element={<Machines key="templates" tab="templates" />} />
+            <Route path="maquinas/nueva" element={<NewMachine />} />
+            <Route path="maquinas/:id" element={<MachineDetail />} />
+            <Route path="maquinas/:id/editar" element={<EditMachine />} />
+            <Route path="maquinas/:id/fallas/nueva" element={<IssueForm />} />
+            <Route path="maquinas/:id/fallas/:issueId/editar" element={<IssueForm />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      ) : (
+        <Welcome />
+      )}
+    </BrowserRouter>
   );
 }

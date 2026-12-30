@@ -1,28 +1,203 @@
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export interface User {
+  id: number;
+  email: string | null;
+  is_guest: boolean;
+}
+
+export interface FileInfo {
+  id: number;
+  filename: string;
+  mime: string;
+  size: number;
+  url: string | null;
+}
+
+export interface Step {
+  id: number;
+  position: number;
+  text: string;
+  files: FileInfo[];
+}
+
+export interface Solution {
+  id: number;
+  title: string;
+  description: string;
+  difficulty: Difficulty | null;
+  est_time: string | null;
+  steps: Step[];
+}
+
+export interface Issue {
+  id: number;
+  machine_id: number;
+  inherited: boolean;
+  title: string;
+  description: string;
+  keywords: string[];
+  solutions: Solution[];
+  files: FileInfo[];
+}
+
+export interface MachineInfo {
+  id: number;
+  name: string;
+  model: string;
+  series: string | null;
+  manufacturer: string | null;
+  category: string | null;
+  department: string | null;
+  machine_type: string | null;
+  is_template: boolean;
+  forked_from_id: number | null;
+}
+
+export interface MachineItem extends MachineInfo {
+  issue_count: number;
+  thumbnail_url: string | null;
+}
+
+export interface Machine extends MachineInfo {
+  description: string | null;
+  issues: Issue[];
+  files: FileInfo[];
+}
+
+export interface MachinePage {
+  items: MachineItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export type Tab = 'mine' | 'templates';
+export type MachineInput = Pick<
+  Machine,
+  | 'name'
+  | 'model'
+  | 'series'
+  | 'manufacturer'
+  | 'category'
+  | 'department'
+  | 'machine_type'
+  | 'description'
+>;
+
+export interface IssueInput {
+  title: string;
+  description: string;
+  keywords: string[];
+  solutions: {
+    id?: number;
+    title: string;
+    description: string;
+    difficulty: Difficulty | null;
+    est_time: string | null;
+    steps: { id?: number; text: string }[];
+  }[];
+}
+
+/** status 0: no hubo respuesta del servidor. */
 export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, init);
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    const detail = typeof body?.detail === 'string' ? body.detail : `Error ${res.status}`;
-    throw new ApiError(res.status, detail);
-  }
-  return res.json() as Promise<T>;
+const TOKEN_KEY = 'repara.token';
+let token: string | null = null;
+try {
+  token = localStorage.getItem(TOKEN_KEY);
+} catch {
+  // Navegación privada estricta: la sesión dura lo que dure la pestaña.
 }
 
-export interface Health {
-  status: string;
-  version: string;
-  extensions: string[];
+export const hasToken = () => token !== null;
+
+export function setToken(value: string | null) {
+  token = value;
+  try {
+    if (value) localStorage.setItem(TOKEN_KEY, value);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Igual que arriba.
+  }
 }
+
+let onSessionExpired = () => {};
+export const setSessionExpiredHandler = (fn: () => void) => {
+  onSessionExpired = fn;
+};
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const init = { method, headers, body: body === undefined ? undefined : JSON.stringify(body) };
+
+  let res: Response;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(`/api${path}`, init);
+    } catch {
+      throw new ApiError(0);
+    }
+    // Si la app estaba dormida, el proxy responde 502 sin que la petición haya llegado.
+    if (res.status !== 502 || attempt === 5) break;
+    await wait(2000);
+  }
+  if (res.status === 401 && token) {
+    setToken(null);
+    onSessionExpired();
+  }
+  if (!res.ok) throw new ApiError(res.status);
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+type Session = { token: string; user: User };
+type Parent = { machine_id: number } | { issue_id: number };
 
 export const api = {
-  health: () => request<Health>('/health'),
+  register: (email: string, password: string) =>
+    request<Session>('POST', '/auth/register', { email, password }),
+  login: (email: string, password: string) =>
+    request<Session>('POST', '/auth/login', { email, password }),
+  guest: () => request<Session>('POST', '/auth/guest'),
+  me: () => request<User>('GET', '/auth/me'),
+
+  machines: (tab: Tab, q: string, page: number) =>
+    request<MachinePage>(
+      'GET',
+      `/machines?${new URLSearchParams({ tab, q, page: String(page), page_size: '12' })}`,
+    ),
+  machine: (id: number) => request<Machine>('GET', `/machines/${id}`),
+  createMachine: (data: MachineInput) => request<MachineInfo>('POST', '/machines', data),
+  updateMachine: (id: number, data: MachineInput) =>
+    request<MachineInfo>('PATCH', `/machines/${id}`, data),
+  deleteMachine: (id: number) => request<void>('DELETE', `/machines/${id}`),
+  forkMachine: (id: number) => request<MachineInfo>('POST', `/machines/${id}/fork`),
+
+  createIssue: (machineId: number, data: IssueInput) =>
+    request<Issue>('POST', `/machines/${machineId}/issues`, data),
+  saveIssue: (id: number, data: IssueInput) => request<Issue>('PUT', `/issues/${id}`, data),
+  deleteIssue: (id: number) => request<void>('DELETE', `/issues/${id}`),
+
+  async upload(parent: Parent, file: File) {
+    const target = await request<{ file_id: number; url: string; fields: Record<string, string> }>(
+      'POST',
+      '/files/presign',
+      { ...parent, filename: file.name.slice(-255), mime: file.type, size: file.size },
+    );
+    const form = new FormData();
+    for (const [name, value] of Object.entries(target.fields)) form.append(name, value);
+    form.append('file', file);
+    const res = await fetch(target.url, { method: 'POST', body: form }).catch(() => null);
+    if (!res?.ok) throw new ApiError(res?.status ?? 0);
+    return request<FileInfo>('POST', `/files/${target.file_id}/complete`);
+  },
+  deleteFile: (id: number) => request<void>('DELETE', `/files/${id}`),
 };

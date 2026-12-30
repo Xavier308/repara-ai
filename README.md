@@ -2,7 +2,7 @@
 
 Diagnóstico de máquinas con sus propios manuales: historial de fallas, búsqueda híbrida y un asistente que cita manual y página.
 
-**Estado:** F2. La API tiene cuentas (también de invitado), máquinas, issues, soluciones, pasos, archivos y cinco máquinas de ejemplo que cada usuario puede personalizar. Todavía no hay pantallas ni asistente.
+**Estado:** se puede entrar como invitado, personalizar cinco máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Faltan la búsqueda inteligente, la lectura de manuales y el asistente.
 
 ## Arquitectura
 

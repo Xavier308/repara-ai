@@ -104,6 +104,7 @@ async def test_another_user_gets_404_everywhere(ana, new_user):
         ("POST", f"{m}/issues", {"title": "x"}),
         ("GET", i, None),
         ("PATCH", i, {"title": "x"}),
+        ("PUT", i, {"title": "x"}),
         ("DELETE", i, None),
         ("POST", f"{i}/solutions", {"title": "x"}),
         ("PATCH", s, {"title": "x"}),
