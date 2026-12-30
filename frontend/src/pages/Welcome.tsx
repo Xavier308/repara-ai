@@ -75,7 +75,7 @@ export default function Welcome() {
             </p>
           )}
           <div className="welcome-plate" aria-hidden>
-            <Nameplate machine={SAMPLE} />
+            <Nameplate machine={SAMPLE} photo="/media/haas.webp" />
           </div>
         </section>
         <form className="panel" onSubmit={submit}>

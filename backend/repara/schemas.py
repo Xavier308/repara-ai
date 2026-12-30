@@ -104,6 +104,7 @@ class FileOut(BaseModel):
     mime: str
     size: int
     url: str | None
+    shared: bool  # viene del template: el usuario no puede borrarlo
 
 
 # --- Pasos, soluciones, issues y máquinas ---

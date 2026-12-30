@@ -31,6 +31,10 @@ function Detail({ machine }: { machine: Machine }) {
   const [filter, setFilter] = useState('');
   const [deleting, setDeleting] = useState(false);
   const editable = !machine.is_template;
+  // La API pone primero los archivos propios: una foto del usuario sustituye a la del ejemplo.
+  const photo = machine.files.find((file) => file.mime.startsWith('image/'));
+  // La foto del ejemplo ya se ve en la placa.
+  const files = machine.files.filter((file) => !(file.shared && file.mime.startsWith('image/')));
 
   const fork = useMutation({
     mutationFn: () => api.forkMachine(machine.id),
@@ -57,7 +61,7 @@ function Detail({ machine }: { machine: Machine }) {
   return (
     <div className="page detail">
       <aside>
-        <Nameplate machine={machine} heading="h1" full />
+        <Nameplate machine={machine} photo={photo?.url ?? null} heading="h1" full />
         {machine.description && <p className="detail-text">{machine.description}</p>}
         {editable ? (
           <>
@@ -74,7 +78,7 @@ function Detail({ machine }: { machine: Machine }) {
               </button>
             </div>
             <h2 className="aside-title">{t.files}</h2>
-            <Files files={machine.files} parent={{ machine_id: machine.id }} />
+            <Files files={files} parent={{ machine_id: machine.id }} />
             <p className="hint">{t.fileLimits}</p>
           </>
         ) : (
@@ -93,7 +97,12 @@ function Detail({ machine }: { machine: Machine }) {
                 {errorText(t, fork.error)}
               </p>
             )}
-            {machine.files.length > 0 && <Files files={machine.files} />}
+            {files.length > 0 && (
+              <>
+                <h2 className="aside-title">{t.manual}</h2>
+                <Files files={files} />
+              </>
+            )}
           </>
         )}
       </aside>

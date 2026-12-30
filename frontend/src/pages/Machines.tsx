@@ -71,7 +71,7 @@ export default function Machines({ tab }: { tab: Tab }) {
             {list.data.items.map((machine) => (
               <li key={machine.id}>
                 <Link to={`/maquinas/${machine.id}`}>
-                  <Nameplate machine={machine}>
+                  <Nameplate machine={machine} photo={machine.thumbnail_url}>
                     <p className="plate-foot">{t.issueCount(machine.issue_count)}</p>
                   </Nameplate>
                 </Link>

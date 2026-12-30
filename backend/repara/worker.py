@@ -15,6 +15,7 @@ from contextlib import suppress
 from sqlalchemy import text
 
 import repara.files  # noqa: F401  registra los handlers de archivos
+import repara.manuals  # noqa: F401  registra el que importa manuales
 from repara.db import SessionLocal, engine
 from repara.jobs import HANDLERS, claim, finish, seconds_to_next
 

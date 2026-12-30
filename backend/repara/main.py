@@ -12,7 +12,7 @@ from repara import auth, files, machines
 from repara.config import get_settings
 from repara.db import SessionDep, engine
 from repara.security import jwt_secret
-from repara.storage import StorageNotConfigured
+from repara.storage import MEDIA_DIR, StorageNotConfigured
 from repara.worker import Worker, wait_for_database
 
 
@@ -79,11 +79,23 @@ async def health(session: SessionDep) -> Health:
     return Health(status="ok", version=app.version, extensions=extensions)
 
 
+@app.get("/media/{name}", include_in_schema=False)
+async def template_photo(name: str) -> FileResponse:
+    path = MEDIA_DIR / name
+    if path.parent != MEDIA_DIR or not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/{path:path}", include_in_schema=False)
 async def frontend(path: str) -> FileResponse:
     """Sirve el build de React; las rutas del router caen en index.html."""
     root: Path = get_settings().static_dir.resolve()
-    if path == "api" or path.startswith(("api/", "assets/")) and not (root / path).is_file():
+    if (
+        path == "api"
+        or path.startswith(("api/", "assets/", "media/"))
+        and not (root / path).is_file()
+    ):
         raise HTTPException(404)
     target = (root / path).resolve()
     if path and target.is_relative_to(root) and target.is_file():

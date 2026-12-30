@@ -47,7 +47,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `access.py`: permisos y herencia. Para escribir, siempre `get_writable`, y seguir con la fila que devuelve: si era heredada, es una copia con otro id. Para leer issues de una máquina, `machine_issues` o `visible_issue`.
 - `seed/`: templates de ejemplo. Editar `templates.json`; las `key` no se cambian, porque identifican la fila entre deploys.
 - `machines.py`, `files.py`, `auth.py`: endpoints. `schemas.py`: entradas y salidas.
-- `storage.py`: bucket. Borrar una fila de `files` encola el borrado del objeto con un trigger (migración 0002), así que nunca hay que borrar objetos a mano.
+- `manuals.py`: job que copia al bucket los manuales de los templates, desde la `url` de `templates.json`.
+- `storage.py`: bucket. Las claves `static/` son fotos que vienen en el código. Borrar una fila de `files` encola el borrado del objeto con un trigger (migración 0002), así que nunca hay que borrar objetos a mano.
 
 ## Cómo está organizado `frontend/src/`
 - `services/api.ts`: cliente tipado. Reintenta los 502, que es lo que responde Railway mientras la app despierta.
@@ -65,4 +66,5 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Los embeddings se calculan en un job al crear o editar un issue. Medir la memoria que agrega FastEmbed: ahora comparte proceso con la web.
 
 ## Pendiente
-- Los templates todavía no tienen fotos ni manuales. Al agregarlas, decidir cómo las ve la copia de un issue o paso heredado: hoy la copia no arrastra archivos.
+- Fotos de los templates H2C y H3C: poner `bambu-h2c.webp` y `bambu-h3c.webp` en `seed/media/` y su nombre en `image` de `templates.json`.
+- La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

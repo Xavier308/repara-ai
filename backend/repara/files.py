@@ -43,6 +43,7 @@ def file_out(file: File) -> FileOut:
         mime=file.mime,
         size=file.size,
         url=storage.download_url(file.storage_key),
+        shared=file.owner_id is None,
     )
 
 

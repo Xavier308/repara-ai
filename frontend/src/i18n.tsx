@@ -4,7 +4,7 @@ import { ApiError } from '@/services/api';
 const es = {
   tagline: 'Cuando una máquina falla, los pasos para arreglarla.',
   intro:
-    'Guarda cada máquina con sus fallas conocidas y sigue la reparación paso a paso. Cinco máquinas de ejemplo te esperan dentro.',
+    'Guarda cada máquina con sus fallas conocidas y sigue la reparación paso a paso. Dentro te esperan máquinas de ejemplo con su manual.',
   tryGuest: 'Probar como invitado',
   guestNote: 'Sin registro. Entras directo.',
   opening: 'Abriendo…',
@@ -77,6 +77,7 @@ const es = {
   hard: 'Difícil',
   time: 'Tiempo',
 
+  manual: 'Manual',
   files: 'Manual y fotos',
   photos: 'Fotos',
   addFile: 'Añadir archivo',
@@ -140,7 +141,7 @@ export type Texts = typeof es;
 const en: Texts = {
   tagline: 'When a machine fails, the steps to fix it.',
   intro:
-    'Keep every machine with its known issues and follow the repair step by step. Five example machines are waiting inside.',
+    'Keep every machine with its known issues and follow the repair step by step. Example machines with their manuals are waiting inside.',
   tryGuest: 'Try it as a guest',
   guestNote: 'No sign-up. You go straight in.',
   opening: 'Opening…',
@@ -212,6 +213,7 @@ const en: Texts = {
   hard: 'Hard',
   time: 'Time',
 
+  manual: 'Manual',
   files: 'Manual and photos',
   photos: 'Photos',
   addFile: 'Add file',

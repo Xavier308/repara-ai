@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     bucket_region: str = "auto"
     bucket_access_key_id: str | None = None
     bucket_secret_access_key: SecretStr | None = None
+    # Dirección que ve el navegador, si es distinta de la que usa la API (Docker local).
+    bucket_public_endpoint: str | None = None
+    # Solo en local: crea el bucket al arrancar. En Railway ya existe.
+    bucket_create: bool = False
     bucket_url_style: Literal["virtual", "path"] = "virtual"
 
     max_image_bytes: int = 5 * 1024 * 1024

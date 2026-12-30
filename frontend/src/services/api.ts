@@ -12,6 +12,7 @@ export interface FileInfo {
   mime: string;
   size: number;
   url: string | null;
+  shared: boolean;
 }
 
 export interface Step {

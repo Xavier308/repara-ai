@@ -49,7 +49,7 @@ async def test_seed_twice_changes_nothing(session, templates):
     await seed(session, TEMPLATES)
     session.expire_all()
     assert await snapshot(session) == before
-    assert len(before[0]) == 5
+    assert len(before[0]) == len(TEMPLATES)
     assert len(before[1]) == sum(len(t["issues"]) for t in TEMPLATES)
 
 
@@ -68,7 +68,9 @@ async def test_forked_template_is_never_listed_twice(ana, templates):
     mine, available = await listing(ana), await listing(ana, "templates")
     assert [m["name"] for m in mine] == ["Haas VF-2"]
     assert mine[0]["issue_count"] == 7
-    assert "Haas VF-2" not in [m["name"] for m in available] and len(available) == 4
+    assert (
+        "Haas VF-2" not in [m["name"] for m in available] and len(available) == len(TEMPLATES) - 1
+    )
 
 
 async def test_fork_inherits_without_copying(ana, templates, session):

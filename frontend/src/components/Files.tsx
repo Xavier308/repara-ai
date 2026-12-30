@@ -69,7 +69,7 @@ export default function Files({ files, parent }: Props) {
                 )}
                 <span>{file.filename}</span>
               </a>
-              {parent && (
+              {parent && !file.shared && (
                 <button
                   type="button"
                   className="icon"

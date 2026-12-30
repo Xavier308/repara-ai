@@ -20,7 +20,7 @@ Las máquinas de ejemplo son templates compartidos y de solo lectura. Al persona
 - Nunca aparece la misma máquina dos veces.
 - Las mejoras a un template llegan a todos, sin pisar lo que cada uno editó.
 
-Los datos están en `backend/repara/seed/templates.json` y se aplican en cada deploy.
+Los datos están en `backend/repara/seed/templates.json` y las fotos en `backend/repara/seed/media/`. Se aplican en cada deploy. Los manuales se descargan de su origen al bucket una sola vez.
 
 ### Archivos
 
@@ -42,14 +42,14 @@ docker compose up --build
 
 La app queda en http://localhost:8000 y la documentación de la API en http://localhost:8000/api/docs. Se detiene con `Ctrl + C`; los datos se conservan.
 
-En local no hay bucket, así que todo funciona menos subir archivos.
+Las fotos y los manuales se guardan en un servidor S3 local que arranca con lo demás. La primera vez se descargan los manuales de ejemplo, que aparecen en cuanto terminan.
 
 ## Desarrollo
 
 Requiere [uv](https://docs.astral.sh/uv/) y Node 22.
 
 ```bash
-docker compose up -d db
+docker compose up -d db storage
 cp .env.example backend/.env
 
 cd backend
