@@ -1,8 +1,10 @@
 import { LogOut, Search } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import Dialog from '@/components/Dialog';
 import { useLanguage } from '@/i18n';
+import { api } from '@/services/api';
 import { useSession } from '@/session';
 
 export function Logo() {
@@ -31,6 +33,8 @@ export default function Layout() {
   const { user, close } = useSession();
   const [leaving, setLeaving] = useState(false);
   const navigate = useNavigate();
+  const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs });
+  const invitations = teams.data?.invitations.length ?? 0;
   const leave = () => {
     navigate('/', { replace: true });
     close();
@@ -43,6 +47,14 @@ export default function Layout() {
         </Link>
         <nav>
           <NavLink to="/maquinas">{t.mine}</NavLink>
+          <NavLink to="/equipos">
+            {t.teams}
+            {invitations > 0 && (
+              <span className="count" aria-label={t.invitationCount(invitations)}>
+                {invitations}
+              </span>
+            )}
+          </NavLink>
           <NavLink to="/ejemplos">{t.examples}</NavLink>
           {user?.is_guest && <NavLink to="/cuenta">{t.keepAccount}</NavLink>}
         </nav>

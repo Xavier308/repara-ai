@@ -17,6 +17,7 @@ const SAMPLE: MachineInfo = {
   machine_type: 'Precision Equipment',
   is_template: false,
   forked_from_id: null,
+  org_id: null,
 };
 
 export default function Welcome() {

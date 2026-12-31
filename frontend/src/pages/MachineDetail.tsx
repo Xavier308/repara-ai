@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import Assistant from '@/components/Assistant';
 import Dialog from '@/components/Dialog';
+import { AddToTeam } from '@/components/AddToTeam';
 import Manuals from '@/components/Manuals';
 import Nameplate from '@/components/Nameplate';
 import Photos, { Viewer } from '@/components/Photos';
@@ -35,11 +36,12 @@ function Detail({ machine }: { machine: Machine }) {
   const [params] = useSearchParams();
   const wanted = Number(params.get('falla')); // la que se eligió en la búsqueda
   const [deleting, setDeleting] = useState(false);
-  const editable = !machine.is_template;
+  const editable = machine.can_edit;
   // La API pone primero los archivos propios: la placa muestra una foto del usuario si la hay.
   const photos = machine.files.filter((file) => file.mime.startsWith('image/'));
   const manuals = machine.files.filter((file) => file.mime === 'application/pdf');
   const [viewing, setViewing] = useState(false);
+  const home = machine.org_id ? `/equipos/${machine.org_id}` : '/maquinas';
 
   const fork = useMutation({
     mutationFn: () => api.forkMachine(machine.id),
@@ -51,7 +53,7 @@ function Detail({ machine }: { machine: Machine }) {
   const remove = useMutation({
     mutationFn: () => api.deleteMachine(machine.id),
     onSuccess: () => {
-      navigate('/maquinas', { replace: true });
+      navigate(home, { replace: true });
       client.removeQueries({ queryKey: ['machine', machine.id] });
       client.invalidateQueries({ queryKey: ['machines'] });
     },
@@ -84,6 +86,13 @@ function Detail({ machine }: { machine: Machine }) {
   return (
     <div className="page detail">
       <aside>
+        {machine.org_id && (
+          <p className="first">
+            <Link to={home} className="team-link">
+              <Users aria-hidden /> {machine.org_name}
+            </Link>
+          </p>
+        )}
         <Nameplate
           machine={machine}
           photo={photos[0]?.url ?? null}
@@ -107,15 +116,20 @@ function Detail({ machine }: { machine: Machine }) {
               <Link to={`/maquinas/${machine.id}/editar`} className="button quiet small">
                 <Pencil aria-hidden /> {t.edit}
               </Link>
-              <button
-                type="button"
-                className="button quiet small"
-                onClick={() => setDeleting(true)}
-              >
-                <Trash2 aria-hidden /> {t.delete}
-              </button>
+              {machine.can_delete && (
+                <button
+                  type="button"
+                  className="button quiet small"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 aria-hidden /> {t.delete}
+                </button>
+              )}
             </div>
+            {!machine.org_id && <AddToTeam machine={machine} />}
           </>
+        ) : !machine.is_template ? (
+          <p className="hint first">{t.learnerNote}</p>
         ) : (
           <>
             <button
@@ -132,7 +146,7 @@ function Detail({ machine }: { machine: Machine }) {
                 {errorText(t, fork.error)}
               </p>
             )}
-
+            <AddToTeam machine={machine} />
           </>
         )}
         {(editable || manuals.length > 0) && <h2 className="aside-title">{t.manual}</h2>}
@@ -241,9 +255,9 @@ function IssueRow({
     if (wanted) row.current?.scrollIntoView({ block: 'start' });
   }, [wanted]);
   const [deleting, setDeleting] = useState(false);
-  const editable = !machine.is_template;
+  const editable = machine.can_edit;
   const remove = useMutation({
-    mutationFn: () => api.deleteIssue(issue.id),
+    mutationFn: () => api.deleteIssue(issue.id, machine.id),
     onSuccess: () => client.invalidateQueries(),
   });
   const panel = `issue-${issue.id}`;
@@ -279,7 +293,7 @@ function IssueRow({
           <Photos photos={issue.files} />
           {editable && (
             <div className="upload">
-              <Upload parent={{ issue_id: issue.id }} kind="photo" />
+              <Upload parent={{ issue_id: issue.id, on_machine_id: machine.id }} kind="photo" />
             </div>
           )}
           {editable && (

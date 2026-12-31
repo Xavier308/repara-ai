@@ -379,6 +379,7 @@ function SaveDraft({ draft, machine }: { draft: IssueDraft; machine: Machine }) 
       navigate(`/maquinas/${id}/fallas/nueva`, { state: { draft } });
     },
   });
+  if (!machine.can_edit && !machine.is_template) return null; // un aprendiz no puede guardarla
   if (machine.issues.some((issue) => issue.title === draft.title)) return null; // ya la guardó
   return (
     <div className="save-draft">

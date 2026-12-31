@@ -72,18 +72,65 @@ class EmailCode(Base):
     created_at: Mapped[CreatedAt]
 
 
+class Organization(Base):
+    """Equipo que comparte máquinas."""
+
+    __tablename__ = "organizations"
+
+    id: Mapped[PK]
+    name: Mapped[str]
+    created_at: Mapped[CreatedAt]
+
+
+class Membership(Base):
+    """Rol de una persona en un equipo. Lo que puede cada rol está en repara/access.py."""
+
+    __tablename__ = "memberships"
+    __table_args__ = (CheckConstraint("role IN ('admin', 'technician', 'learner')", name="role"),)
+
+    org_id: Mapped[int] = fk("organizations.id", primary_key=True, autoincrement=False)
+    user_id: Mapped[int] = fk("users.id", primary_key=True, autoincrement=False, index=True)
+    role: Mapped[str]
+    created_at: Mapped[CreatedAt]
+
+
+class Invitation(Base):
+    """Invitación pendiente. La acepta quien entre con ese email; al aceptarla se borra."""
+
+    __tablename__ = "invitations"
+    __table_args__ = (
+        CheckConstraint("role IN ('admin', 'technician', 'learner')", name="role"),
+        CheckConstraint("email = lower(email)", name="email"),
+        UniqueConstraint("org_id", "email"),
+        Index("ix_invitations_email", "email"),
+    )
+
+    id: Mapped[PK]
+    org_id: Mapped[int] = fk("organizations.id")
+    email: Mapped[str]
+    role: Mapped[str]
+    invited_by: Mapped[int | None] = fk("users.id", "SET NULL", index=True)
+    created_at: Mapped[CreatedAt]
+
+
 class Machine(Base):
-    """Máquina de un usuario, o template compartido (sin dueño y de solo lectura)."""
+    """Máquina de un usuario o de un equipo, o template (sin dueño y de solo lectura)."""
 
     __tablename__ = "machines"
     __table_args__ = (
-        CheckConstraint("is_template = (owner_id IS NULL)", name="template_owner"),
+        CheckConstraint(
+            "num_nonnulls(owner_id, org_id) = CASE WHEN is_template THEN 0 ELSE 1 END",
+            name="template_owner",
+        ),
         UniqueConstraint("owner_id", "forked_from_id"),
+        UniqueConstraint("org_id", "forked_from_id"),
+        Index("ix_machines_org_id_id", "org_id", "id"),
         Index("ix_machines_owner_id_id", "owner_id", "id"),
     )
 
     id: Mapped[PK]
     owner_id: Mapped[int | None] = fk("users.id")
+    org_id: Mapped[int | None] = fk("organizations.id")
     forked_from_id: Mapped[int | None] = fk("machines.id", "SET NULL", index=True)
     is_template: Mapped[bool] = mapped_column(server_default=text("false"))
     seed_key: Mapped[str | None] = mapped_column(unique=True)

@@ -75,6 +75,8 @@ export interface MachineInfo {
   machine_type: string | null;
   is_template: boolean;
   forked_from_id: number | null;
+  /** Equipo al que pertenece; null si es personal o un ejemplo. */
+  org_id: number | null;
 }
 
 export interface MachineItem extends MachineInfo {
@@ -83,6 +85,9 @@ export interface MachineItem extends MachineInfo {
 }
 
 export interface Machine extends MachineInfo {
+  org_name: string | null;
+  can_edit: boolean;
+  can_delete: boolean;
   description: string | null;
   issues: Issue[];
   files: FileInfo[];
@@ -147,7 +152,29 @@ type ChatEvent =
   | { type: 'answer'; remaining: number; messages: ChatMessage[] }
   | { type: 'error' };
 
-export type Tab = 'mine' | 'templates';
+export type Role = 'admin' | 'technician' | 'learner';
+
+export interface Org {
+  id: number;
+  name: string;
+  role: Role;
+  members: number;
+}
+
+export interface Orgs {
+  orgs: Org[];
+  invitations: { id: number; org_name: string; role: Role; invited_by: string | null }[];
+}
+
+export interface OrgDetail {
+  id: number;
+  name: string;
+  role: Role;
+  members: { user_id: number; email: string | null; role: Role; is_me: boolean }[];
+  invitations: { id: number; email: string; role: Role }[];
+}
+
+export type Tab = 'mine' | 'templates' | 'team';
 export type MachineInput = Pick<
   Machine,
   | 'name'
@@ -266,7 +293,7 @@ async function ask(machineId: number, question: string, onStep: (step: ChatStep)
 }
 
 type Session = { token: string; user: User };
-type Parent = { machine_id: number } | { issue_id: number };
+type Parent = { machine_id: number } | { issue_id: number; on_machine_id: number };
 
 export const api = {
   register: (email: string, password: string) =>
@@ -281,17 +308,39 @@ export const api = {
   guest: () => request<Session>('POST', '/auth/guest'),
   me: () => request<User>('GET', '/auth/me'),
 
-  machines: (tab: Tab, q: string, page: number) =>
+  orgs: () => request<Orgs>('GET', '/orgs'),
+  org: (id: number) => request<OrgDetail>('GET', `/orgs/${id}`),
+  createOrg: (name: string) => request<Org>('POST', '/orgs', { name }),
+  renameOrg: (id: number, name: string) => request<void>('PATCH', `/orgs/${id}`, { name }),
+  deleteOrg: (id: number) => request<void>('DELETE', `/orgs/${id}`),
+  invite: (id: number, email: string, role: Role, language: 'es' | 'en') =>
+    request<void>('POST', `/orgs/${id}/invitations`, { email, role, language }),
+  cancelInvitation: (id: number, invitationId: number) =>
+    request<void>('DELETE', `/orgs/${id}/invitations/${invitationId}`),
+  changeRole: (id: number, userId: number, role: Role) =>
+    request<void>('PATCH', `/orgs/${id}/members/${userId}`, { role }),
+  removeMember: (id: number, userId: number) =>
+    request<void>('DELETE', `/orgs/${id}/members/${userId}`),
+  answerInvitation: (id: number, accept: boolean) =>
+    accept
+      ? request<void>('POST', `/invitations/${id}/accept`)
+      : request<void>('DELETE', `/invitations/${id}`),
+
+  machines: (tab: Tab, q: string, page: number, orgId?: number) =>
     request<MachinePage>(
       'GET',
-      `/machines?${new URLSearchParams({ tab, q, page: String(page), page_size: '12' })}`,
+      `/machines?${new URLSearchParams({ tab, q, page: String(page), page_size: '12', ...(orgId && { org_id: String(orgId) }) })}`,
     ),
   machine: (id: number) => request<Machine>('GET', `/machines/${id}`),
-  createMachine: (data: MachineInput) => request<MachineInfo>('POST', '/machines', data),
+  createMachine: (data: MachineInput, orgId?: number) =>
+    request<MachineInfo>('POST', `/machines${orgId ? `?org_id=${orgId}` : ''}`, data),
+  moveMachine: (id: number, orgId: number) =>
+    request<MachineInfo>('POST', `/machines/${id}/move`, { org_id: orgId }),
   updateMachine: (id: number, data: MachineInput) =>
     request<MachineInfo>('PATCH', `/machines/${id}`, data),
   deleteMachine: (id: number) => request<void>('DELETE', `/machines/${id}`),
-  forkMachine: (id: number) => request<MachineInfo>('POST', `/machines/${id}/fork`),
+  forkMachine: (id: number, orgId?: number) =>
+    request<MachineInfo>('POST', `/machines/${id}/fork${orgId ? `?org_id=${orgId}` : ''}`),
 
   search: (q: string, machineId?: number) =>
     request<{ items: SearchHit[] }>(
@@ -309,8 +358,11 @@ export const api = {
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),
-  saveIssue: (id: number, data: IssueInput) => request<Issue>('PUT', `/issues/${id}`, data),
-  deleteIssue: (id: number) => request<void>('DELETE', `/issues/${id}`),
+  // La misma falla heredada puede verse en dos máquinas: hay que decir en cuál se edita.
+  saveIssue: (id: number, machineId: number, data: IssueInput) =>
+    request<Issue>('PUT', `/issues/${id}?machine_id=${machineId}`, data),
+  deleteIssue: (id: number, machineId: number) =>
+    request<void>('DELETE', `/issues/${id}?machine_id=${machineId}`),
 
   async upload(parent: Parent, file: File, language: 'es' | 'en') {
     const target = await request<{ file_id: number; url: string; fields: Record<string, string> }>(

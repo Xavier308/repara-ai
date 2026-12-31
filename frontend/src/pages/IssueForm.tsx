@@ -95,7 +95,7 @@ export default function IssueForm() {
   if (query.isPending) return <Loading />;
   if (query.isError) return <Failed error={query.error} retry={query.refetch} />;
   const issue = query.data.issues.find((i) => i.id === issueId);
-  if (query.data.is_template || (issueId !== undefined && !issue)) {
+  if (!query.data.can_edit || (issueId !== undefined && !issue)) {
     return <Navigate to={`/maquinas/${machineId}`} replace />;
   }
   return <Form key={issueId ?? 'new'} machineId={machineId} issue={issue} />;
@@ -115,7 +115,7 @@ function Form({ machineId, issue }: { machineId: number; issue?: Issue }) {
   const save = useMutation({
     mutationFn: () => {
       const data = toInput(draft);
-      return issue ? api.saveIssue(issue.id, data) : api.createIssue(machineId, data);
+      return issue ? api.saveIssue(issue.id, machineId, data) : api.createIssue(machineId, data);
     },
     onSuccess: () => {
       // El formulario se cierra antes de refrescar: el issue editado puede cambiar de id.

@@ -34,7 +34,7 @@ async def session(migrated):
     from repara.db import SessionLocal
 
     async with SessionLocal() as s:
-        await s.execute(text("TRUNCATE users, machines, jobs, email_codes CASCADE"))
+        await s.execute(text("TRUNCATE users, organizations, machines, jobs, email_codes CASCADE"))
         await s.commit()
         yield s
 
@@ -43,7 +43,7 @@ async def session(migrated):
 async def client(session, monkeypatch):
     from httpx import ASGITransport, AsyncClient
 
-    from repara import auth
+    from repara import auth, orgs
     from repara.main import app
 
     for limit in (
@@ -52,6 +52,7 @@ async def client(session, monkeypatch):
         auth.login_limit,
         auth.code_limit,
         auth.confirm_limit,
+        orgs.invite_limit,
     ):
         monkeypatch.setattr(limit, "hits", {})
     async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as c:
