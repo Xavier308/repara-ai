@@ -205,3 +205,45 @@ def test_codes_and_snippets():
     assert find_codes("alarma E-10 en 0300-0200, 102 y sv102") == ["e10", "03000200", "sv102"]
     page = "relleno " * 200 + "The coolant pump is noisy. " + "relleno " * 200
     assert "coolant pump" in cut(page, ["coolant", "pump"])
+
+
+DRAFT = {
+    "title": "Nivel de aceite bajo",
+    "description": "Sale la alarma E-10 [M1 p2].",
+    "keywords": ["E-10", "aceite"],
+    "solution": "Rellenar",
+    "steps": ["Apaga la máquina [M1 p1].", "Rellena el tanque [M1 p2] [M1 p9]"],
+}
+
+
+async def test_proposes_an_issue_without_saving_it(ana, session, bucket, key, model):
+    machine, *_ = await manual(ana, session, ["Portada"], ["ALARM E-10 low oil"])
+    before = len((await ana.get(f"/api/machines/{machine}")).json()["issues"])
+    _, replies = model
+    replies += [
+        tools(use("read_pages", manual=1, first=1, last=2)),
+        tools(use("propose_issue", **DRAFT)),
+        say("Rellena el tanque [M1 p2]."),
+    ]
+    *steps, answer = await ask(ana, machine)
+    assert steps[-1] == {"type": "step", "step": "draft"}
+    question, reply = answer["messages"]
+    assert question["draft"] is None
+    assert reply["draft"] == {
+        **DRAFT,
+        "description": "Sale la alarma E-10 (manual, p. 2).",
+        # La página 9 no existe: su cita desaparece también aquí.
+        "steps": ["Apaga la máquina (manual, p. 1).", "Rellena el tanque (manual, p. 2)"],
+    }
+    after = (await ana.get(f"/api/machines/{machine}")).json()["issues"]
+    assert len(after) == before
+    assert (await ana.get(f"/api/machines/{machine}/chat")).json()["messages"][1] == reply
+
+
+async def test_incomplete_proposal_is_dropped(ana, session, key, model):
+    machine, *_ = await make_tree(ana)
+    calls, replies = model
+    replies += [tools(use("propose_issue", **{**DRAFT, "steps": []})), say("Listo")]
+    events = await ask(ana, machine)
+    assert events[-1]["messages"][1]["draft"] is None
+    assert calls[1][0][-1]["content"].startswith("Error")

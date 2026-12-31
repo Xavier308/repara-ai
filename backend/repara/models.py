@@ -262,6 +262,8 @@ class ChatMessage(Base):
     citations: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default=text("'[]'::jsonb")
     )
+    # Falla que propone guardar. No se guarda sola: el usuario la revisa en el formulario.
+    draft: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[CreatedAt]
 
 

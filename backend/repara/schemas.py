@@ -292,11 +292,22 @@ class Citation(BaseModel):
     issue_id: int | None = None
 
 
+class IssueDraft(BaseModel):
+    """Falla propuesta por el asistente, con los mismos límites que el formulario."""
+
+    title: Title
+    description: Long = ""
+    keywords: Annotated[list[Keyword], Field(max_length=10)] = []
+    solution: Title
+    steps: Annotated[list[StepText], Field(min_length=1, max_length=30)]
+
+
 class MessageOut(Output):
     id: int
     role: Literal["user", "assistant"]
     content: str
     citations: list[Citation]
+    draft: IssueDraft | None = None
 
 
 class Chat(BaseModel):
