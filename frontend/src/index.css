@@ -751,12 +751,6 @@ input.code {
   .assistant form > .button {
     flex: 1;
   }
-
-  .reader .button.primary {
-    width: 100%;
-    min-height: 3.5rem;
-    font-size: 1.2rem;
-  }
 }
 
 .listen {

@@ -16,33 +16,3 @@ export function blocks(content: string): Block[] {
   }
   return result;
 }
-
-const plain = (text: string) =>
-  text
-    .replace(/\[\[\d+\]\]/g, '')
-    .replaceAll('**', '')
-    .replace(/→/g, ', ')
-    .replace(/\s+/g, ' ')
-    .replace(/\s+([.,;:])/g, '$1')
-    .trim();
-
-const MIN_STEPS = 3;
-
-/** Lo que se lee de un tirón. Con varios pasos numerados, cada uno va aparte y se espera. */
-export function spokenParts(content: string): { text: string; step: boolean }[] {
-  const all = blocks(content);
-  const steps = all.reduce((n, b) => n + (b.kind === 'numbers' ? b.lines.length : 0), 0);
-  const parts: { text: string; step: boolean }[] = [];
-  for (const block of all) {
-    block.lines.forEach((line, index) => {
-      const step = block.kind === 'numbers' && steps >= MIN_STEPS;
-      const said = /[.!?:;]$/.test(plain(line)) ? plain(line) : `${plain(line)}.`;
-      const text = block.kind === 'numbers' ? `${block.start + index}. ${said}` : said;
-      const last = parts.at(-1);
-      // Una advertencia entre dos pasos se lee con el anterior.
-      if (step || !last) parts.push({ text, step });
-      else last.text += ` ${text}`;
-    });
-  }
-  return parts;
-}

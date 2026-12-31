@@ -136,12 +136,14 @@ async def test_stops_asking_for_tools(ana, session, key, model):
 async def test_remembers_the_conversation(ana, session, key, model):
     machine, *_ = await make_tree(ana)
     calls, replies = model
-    replies.append(say("Primera respuesta"))
-    await ask(ana, machine, "Primera pregunta")
+    replies.append(say("Primera respuesta\n\nSPOKEN: Resumen"))
+    *_, answer = await ask(ana, machine, "Primera pregunta")
+    assert answer["messages"][1]["content"] == "Primera respuesta"
+    assert answer["messages"][1]["spoken"] == "Resumen"
     await ask(ana, machine, "Segunda pregunta")
     assert [m["content"] for m in calls[1][0][1:]] == [
         "Primera pregunta",
-        "Primera respuesta",
+        "Primera respuesta\n\nSPOKEN: Resumen",  # para que lo siga escribiendo
         "Segunda pregunta",
     ]
     assert (await ana.delete(f"/api/machines/{machine}/chat")).status_code == 204

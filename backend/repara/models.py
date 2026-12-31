@@ -264,6 +264,8 @@ class ChatMessage(Base):
     )
     # Falla que propone guardar. No se guarda sola: el usuario la revisa en el formulario.
     draft: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # Resumen para leer en voz alta. Vacío en las preguntas.
+    spoken: Mapped[str] = mapped_column(server_default="")
     created_at: Mapped[CreatedAt]
 
 
@@ -276,6 +278,7 @@ class ChatUsage(Base):
     day: Mapped[date] = mapped_column(primary_key=True, index=True)
     questions: Mapped[int]
     recordings: Mapped[int] = mapped_column(server_default="0")  # ver repara/voice.py
+    speeches: Mapped[int] = mapped_column(server_default="0")
 
 
 class Job(Base):

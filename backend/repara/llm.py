@@ -2,10 +2,13 @@
 
 import asyncio
 import base64
+import io
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
+import wave
 from typing import Any
 
 from repara.config import get_settings
@@ -15,6 +18,12 @@ log = logging.getLogger("uvicorn.error")
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 SPEECH_URL = "https://openrouter.ai/api/v1/audio/transcriptions"
 SPEECH_TIMEOUT = 25  # por modelo
+VOICE_URL = "https://openrouter.ai/api/v1/audio/speech"
+# Modelo, voz y formato, por orden de preferencia. Los dos detectan el idioma del texto.
+VOICES = [
+    ("google/gemini-3.8-flash-lite-tts", "Kore", "pcm"),  # solo da PCM de 24 kHz
+    ("x-ai/grok-voice-tts-1.0", "ara", "mp3"),
+]
 TIMEOUT = 180
 MAX_TOKENS = 16_000
 CHAT_TIMEOUT = 60  # hay alguien esperando
@@ -33,10 +42,10 @@ def is_configured() -> bool:
     return bool(get_settings().openrouter_api_key)
 
 
-def _post(body: dict[str, Any], seconds: float, url: str | None = None) -> dict[str, Any]:
+def _send(body: dict[str, Any], seconds: float, url: str) -> bytes:
     settings = get_settings()
     request = urllib.request.Request(
-        url or API_URL,
+        url,
         data=json.dumps(body).encode(),
         headers={
             "Authorization": f"Bearer {settings.openrouter_api_key.get_secret_value()}",
@@ -47,7 +56,7 @@ def _post(body: dict[str, Any], seconds: float, url: str | None = None) -> dict[
     )
     try:
         with urllib.request.urlopen(request, timeout=seconds) as response:
-            return json.load(response)
+            return response.read()
     except urllib.error.HTTPError as exc:
         detail = exc.read(300).decode(errors="replace")
         raise LLMError(f"OpenRouter respondió {exc.code}: {detail}") from exc
@@ -55,6 +64,13 @@ def _post(body: dict[str, Any], seconds: float, url: str | None = None) -> dict[
         raise TooLong(f"OpenRouter no terminó en {seconds} s") from exc
     except (OSError, ValueError) as exc:
         raise LLMError(f"Falló la llamada a OpenRouter: {exc}") from exc
+
+
+def _post(body: dict[str, Any], seconds: float, url: str | None = None) -> dict[str, Any]:
+    try:
+        return json.loads(_send(body, seconds, url or API_URL))
+    except ValueError as exc:
+        raise LLMError("OpenRouter no respondió JSON") from exc
 
 
 async def _call(name: str, body: dict[str, Any], seconds: float) -> dict[str, Any]:
@@ -133,14 +149,26 @@ async def chat(
     )
 
 
-async def transcribe(wav: bytes, names: str) -> str:
-    """Texto de una grabación. El idioma se detecta solo: puede no ser el de la pantalla."""
+def _keyterms(names: list[str]) -> list[str]:
+    """Nombres propios que ayudan a transcribir. Scribe acepta hasta 5 palabras y 50 letras."""
+    clean = (" ".join(re.sub(r"[<>{}\[\]\\]", " ", name).split()[:5])[:50] for name in names)
+    return [term for term in dict.fromkeys(clean) if term]
+
+
+async def transcribe(wav: bytes, names: list[str]) -> str:
+    """Texto de una grabación, que puede mezclar idiomas en la misma frase."""
     settings = get_settings()
     body = {
         "input_audio": {"data": base64.b64encode(wav).decode(), "format": "wav"},
-        "temperature": 0,
-        # Solo lo usa ese proveedor; los demás lo ignoran.
-        "provider": {"options": {"groq": {"prompt": f"Vocabulary: {names}."}}},
+        "provider": {
+            "options": {
+                "elevenlabs": {
+                    "keyterms": _keyterms(names),
+                    "tag_audio_events": False,  # sin "(ruido)" ni "(risas)"
+                    "no_verbatim": True,  # sin muletillas
+                }
+            }
+        },
     }
     # Este servicio no prueba otro modelo por su cuenta, como sí hace el de chat.
     for model in (settings.speech_model, settings.speech_fallback_model):
@@ -157,3 +185,33 @@ async def transcribe(wav: bytes, names: str) -> str:
             return answer["text"]
         log.warning("transcripción con %s: respuesta sin texto", model)
     raise LLMError("Ningún modelo pudo transcribir")
+
+
+async def speak(text: str) -> tuple[bytes, str]:
+    """Audio de un texto y su tipo."""
+    for model, voice, kind in VOICES:
+        body = {"model": model, "voice": voice, "input": text, "response_format": kind}
+        try:
+            audio = await asyncio.to_thread(_send, body, SPEECH_TIMEOUT, VOICE_URL)
+        except LLMError as exc:
+            log.warning("lectura con %s: %s", model, exc)
+            continue
+        if len(audio) < 1000 or audio[:1] == b"{":
+            log.warning("lectura con %s: respuesta sin audio", model)
+            continue
+        log.info("lectura: %s, %s letras", model, len(text))
+        if kind == "mp3":
+            return audio, "audio/mpeg"
+        return audio if audio[:4] == b"RIFF" else _wav(audio), "audio/wav"
+    raise LLMError("Ningún modelo pudo leer el texto")
+
+
+def _wav(pcm: bytes) -> bytes:
+    """El navegador no reproduce PCM suelto: le pone la cabecera de un WAV de 24 kHz."""
+    out = io.BytesIO()
+    with wave.open(out, "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(24_000)
+        audio.writeframes(pcm[: len(pcm) // 2 * 2])
+    return out.getvalue()

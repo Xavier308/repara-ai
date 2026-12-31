@@ -1,18 +1,23 @@
-"""Preguntas habladas: convierte una grabación en texto. No guarda el audio."""
+"""Voz: convierte una pregunta grabada en texto y lee el resumen de una respuesta.
+
+No guarda ningún audio.
+"""
 
 import io
 import logging
 import wave
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from repara import llm
-from repara.assistant import daily_limit, remaining, visible_machine
+from repara.access import not_found
+from repara.assistant import brief, daily_limit, remaining, visible_machine
 from repara.db import SessionDep
-from repara.models import ChatUsage
+from repara.models import ChatMessage, ChatUsage
 from repara.schemas import Id
 from repara.security import CurrentUser
 
@@ -21,7 +26,7 @@ router = APIRouter(prefix="/api/machines", tags=["asistente"])
 
 MAX_SECONDS = 65  # el navegador corta a los 60
 MAX_BYTES = MAX_SECONDS * 16_000 * 2 + 1024  # WAV de 16 kHz, mono, 16 bits
-PER_QUESTION = 3  # grabaciones por cada pregunta del día: a veces hay que repetir
+PER_QUESTION = 3  # grabaciones, y también lecturas, por cada pregunta del día
 MAX_TEXT = 1000
 
 
@@ -68,7 +73,7 @@ async def transcribe(
             .returning(ChatUsage.recordings)
         )
     # Ayuda a escribir bien los nombres propios.
-    names = ", ".join(filter(None, [machine.name, machine.model, machine.manufacturer]))
+    names = [n for n in (machine.name, machine.model, machine.manufacturer) if n]
     await session.commit()  # sin conexión ocupada mientras se transcribe
     if counted is None:
         raise HTTPException(429, "Llegaste al límite de hoy")
@@ -78,3 +83,41 @@ async def transcribe(
         log.error("no se pudo transcribir: %s", exc)
         raise HTTPException(504, "No se pudo transcribir") from exc
     return Transcript(text=" ".join(text.replace("\x00", "").split())[:MAX_TEXT])
+
+
+@router.post("/{id}/chat/{message_id}/speech")
+async def speech(id: Id, message_id: Id, session: SessionDep, user: CurrentUser) -> Response:
+    """Lee solo respuestas ya guardadas: así nadie usa la app para leer cualquier texto."""
+    await visible_machine(session, id, user)
+    message = await session.scalar(
+        select(ChatMessage).where(
+            ChatMessage.id == message_id,
+            ChatMessage.machine_id == id,
+            ChatMessage.user_id == user.id,
+            ChatMessage.role == "assistant",
+        )
+    )
+    if message is None:
+        raise not_found()
+    if not llm.is_configured():
+        raise HTTPException(503, "El asistente no está configurado")
+    text = message.spoken or brief(message.content)  # las de antes no tienen resumen
+    counted = await session.scalar(
+        insert(ChatUsage)
+        .values(user_id=user.id, day=datetime.now(UTC).date(), questions=0, speeches=1)
+        .on_conflict_do_update(
+            index_elements=["user_id", "day"],
+            set_={"speeches": ChatUsage.speeches + 1},
+            where=ChatUsage.speeches < daily_limit(user) * PER_QUESTION,
+        )
+        .returning(ChatUsage.speeches)
+    )
+    await session.commit()
+    if counted is None:
+        raise HTTPException(429, "Llegaste al límite de hoy")
+    try:
+        audio, kind = await llm.speak(text)
+    except llm.LLMError as exc:
+        log.error("no se pudo leer la respuesta: %s", exc)
+        raise HTTPException(504, "No se pudo leer la respuesta") from exc
+    return Response(audio, media_type=kind, headers={"Cache-Control": "no-store"})
