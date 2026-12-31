@@ -24,6 +24,7 @@ from repara.access import not_found, readable
 from repara.db import SessionDep, SessionLocal
 from repara.jobs import enqueue, handler
 from repara.models import Document, DocumentPage, DocumentSection, File, Machine
+from repara.notices import can_notify, enqueue_notice, takes_long
 from repara.schemas import Id, Reading
 from repara.sections import start_index
 from repara.security import CurrentUser
@@ -39,11 +40,11 @@ MAX_OUTLINE_GAP = 40  # páginas por marcador, de promedio
 MAX_OCR_PAGES = 150  # por manual: cada una cuesta uno o dos segundos de CPU
 
 
-async def enqueue_reading(session: AsyncSession, file_id: int) -> None:
+async def enqueue_reading(session: AsyncSession, file_id: int, language: str | None = None) -> None:
     """Encola la lectura si el manual no la tiene."""
     created = await session.scalar(
         insert(Document)
-        .values(file_id=file_id)
+        .values(file_id=file_id, language=language)
         .on_conflict_do_nothing()
         .returning(Document.file_id)
     )
@@ -102,7 +103,7 @@ async def read_document(payload: dict[str, Any]) -> None:
             try:
                 await save_text(file_id, await pdf.read_text(path))
             except pdf.Unreadable as exc:
-                await close(file_id, status="failed", error=exc.code)
+                await close(file_id, status="failed", error=exc.code)  # rápido: sin aviso
                 return
         finished = await read_scans(file_id, path, deadline)
     if finished:
@@ -110,7 +111,8 @@ async def read_document(payload: dict[str, Any]) -> None:
             await session.execute(
                 update(Document).where(Document.file_id == file_id).values(status="ready")
             )
-            await start_index(session, file_id)
+            if not await start_index(session, file_id):
+                await enqueue_notice(session, file_id)
             await session.commit()
         log.info("manual leído: %s", row.filename)
 
@@ -208,7 +210,10 @@ async def save_text(file_id: int, contents: pdf.Contents) -> None:
             source = "scan" if ocr_left > 0 else "skipped"
             ocr_left -= 1
         rows.append({"file_id": file_id, "page_no": number, "text": text, "source": source})
+    scans = sum(r["source"] == "scan" for r in rows)
+    long = takes_long(len(rows), sum(map(len, pages)), scans)
     async with SessionLocal() as session:
+        notify = long and await can_notify(session, file_id)
         await session.execute(insert(DocumentPage).on_conflict_do_nothing(), rows)
         await session.execute(
             update(Document)
@@ -217,6 +222,7 @@ async def save_text(file_id: int, contents: pdf.Contents) -> None:
                 page_count=len(rows),
                 pages_read=sum(r["source"] == "text" for r in rows),
                 has_outline=useful,
+                notify=notify,
             )
         )
         if useful:

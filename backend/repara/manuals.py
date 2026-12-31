@@ -2,6 +2,8 @@
 
 Pesan demasiado para ir en el repositorio: el seed encola un job que los descarga de su
 origen la primera vez. Si falla, el siguiente deploy lo vuelve a encolar.
+
+Uno sin `url` sale de un archivo ya subido a la app, reconocido por su `sha256`.
 """
 
 import asyncio
@@ -20,7 +22,7 @@ from repara import storage
 from repara.db import SessionLocal
 from repara.documents import enqueue_reading
 from repara.jobs import enqueue, handler
-from repara.models import File, Job, Machine
+from repara.models import Document, File, Job, Machine
 
 log = logging.getLogger("uvicorn.error")
 
@@ -28,8 +30,10 @@ MAX_BYTES = 80 * 1024 * 1024
 TIMEOUT = 60
 
 
-def manual_key(url: str) -> str:
-    return f"manuals/{hashlib.sha256(url.encode()).hexdigest()[:32]}.pdf"
+def manual_key(manual: dict[str, Any]) -> str:
+    if manual["url"] is None:
+        return f"manuals/{manual['sha256'][:32]}.pdf"
+    return f"manuals/{hashlib.sha256(manual['url'].encode()).hexdigest()[:32]}.pdf"
 
 
 async def enqueue_manual(session: AsyncSession, machine: Machine, manual: dict[str, Any]) -> None:
@@ -37,7 +41,7 @@ async def enqueue_manual(session: AsyncSession, machine: Machine, manual: dict[s
     if not storage.is_configured():
         return
     payload = {"machine_id": machine.id, **manual}
-    done = select(File.id).where(File.storage_key == manual_key(manual["url"]))
+    done = select(File.id).where(File.storage_key == manual_key(manual))
     queued = select(Job.id).where(
         Job.kind == "import_manual",
         Job.status.in_(["pending", "running"]),
@@ -65,13 +69,42 @@ def _download(url: str, target: Path, sha256: str | None) -> int:
     return size
 
 
-@handler("import_manual")
-async def import_manual(payload: dict[str, Any]) -> None:
-    key = manual_key(payload["url"])
+async def _from_origin(payload: dict[str, Any], key: str) -> int:
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "manual.pdf"
         size = await asyncio.to_thread(_download, payload["url"], path, payload["sha256"])
         await storage.upload(path, key, "application/pdf")
+    return size
+
+
+async def _from_uploads(sha256: str, key: str) -> int | None:
+    """Copia dentro del bucket el archivo que subió un usuario. Devuelve su tamaño."""
+    async with SessionLocal() as session:
+        found = (
+            await session.execute(
+                select(File.storage_key, File.size)
+                .join(Document, Document.file_id == File.id)
+                .where(Document.sha256 == sha256, File.status == "ready")
+                .order_by(File.id)
+                .limit(1)
+            )
+        ).first()
+    if found is None:
+        return None
+    await storage.copy(found.storage_key, key)
+    return found.size
+
+
+@handler("import_manual")
+async def import_manual(payload: dict[str, Any]) -> None:
+    key = manual_key(payload)
+    if payload["url"] is None:
+        size = await _from_uploads(payload["sha256"], key)
+        if size is None:
+            log.warning("nadie ha subido el manual %s", payload["filename"])
+            return
+    else:
+        size = await _from_origin(payload, key)
     async with SessionLocal() as session:
         machine = await session.get(Machine, payload["machine_id"])
         if machine is None:

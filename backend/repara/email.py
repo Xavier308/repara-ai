@@ -47,14 +47,14 @@ def _post(message: dict[str, str], idempotency_key: str | None = None) -> None:
         raise EmailError(f"No se pudo contactar a Emailit: {exc}") from exc
 
 
-async def _send(to: str, content: Content, idempotency_key: str | None = None) -> None:
+async def send(to: str, content: Content, idempotency_key: str | None = None) -> None:
     message = {"from": get_settings().email_from, "to": to, **content._asdict()}
     await asyncio.to_thread(_post, message, idempotency_key)
 
 
 async def send_code(to: str, code: str, minutes: int, language: Language) -> None:
     try:
-        await _send(to, email_templates.code(code, minutes, language))
+        await send(to, email_templates.code(code, minutes, language))
     except EmailError as exc:
         log.error("no se envió el código: %s", exc)
         raise
@@ -70,4 +70,4 @@ async def welcome_email(payload: dict[str, Any]) -> None:
     if user is None or user.email is None:
         return
     content = email_templates.welcome(user.email, get_settings().public_url, payload["language"])
-    await _send(user.email, content, f"welcome-{user.id}-{int(user.created_at.timestamp())}")
+    await send(user.email, content, f"welcome-{user.id}-{int(user.created_at.timestamp())}")

@@ -49,6 +49,29 @@ def clean(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()[:MAX_CHARS]
 
 
+# Un PDF puede declarar mal su codificación: se ve bien, pero su texto dice "lÌquido". Son letras
+# guardadas en Windows-1252 y leídas como Mac Roman; se deshace al revés.
+MANGLED = re.compile(r"[A-Za-z][ÛÌÈÒ˙][a-z]|[a-z][ÛÌÈÒ˙]|[a-km-z]·|·[a-km-z]")
+FINE = re.compile(r"[a-z][áéíóúüñ]|[áéíóúüñ][a-z]")
+
+
+def fix_accents(text: str) -> str:
+    """Arregla solo las palabras dañadas: una página puede mezclar letras buenas y malas."""
+    words = re.split(r"(\s+)", text)
+    whole_page = sum(bool(MANGLED.search(word)) for word in words) >= 3
+    for i, word in enumerate(words):
+        if word.isascii():
+            continue
+        # En una página dañada también lo están las viñetas, comillas y guiones.
+        if not MANGLED.search(word) and (not whole_page or FINE.search(word)):
+            continue
+        try:
+            words[i] = word.encode("mac_roman").decode("cp1252")
+        except UnicodeError:
+            pass
+    return "".join(words)
+
+
 async def run(command: str, path: Path, *args: str, seconds: float) -> bytes:
     """Ejecuta este módulo aparte, sin las claves de la app en su entorno."""
     env = {k: os.environ[k] for k in ("PATH", "LANG", "TESSDATA_PREFIX") if k in os.environ}
@@ -113,7 +136,7 @@ def _text(path: str) -> dict[str, Any]:
         try:
             page = document[number]
             text = page.get_textpage()
-            pages.append(clean(text.get_text_bounded()))
+            pages.append(fix_accents(clean(text.get_text_bounded())))
             text.close()
             page.close()
         except pdfium.PdfiumError:  # una página dañada no impide leer las demás
@@ -129,7 +152,7 @@ def _outline(document: Any, total: int) -> list[tuple[int, str, int]]:
         for mark in document.get_toc(max_depth=OUTLINE_LEVELS):
             target = mark.get_dest()
             page = target.get_index() if target else None
-            title = " ".join(clean(mark.get_title()).split())[:200]
+            title = " ".join(fix_accents(clean(mark.get_title())).split())[:200]
             if title and page is not None and 0 <= page < total:
                 found.append((mark.level + 1, title, page + 1))
             if len(found) == MAX_OUTLINE:

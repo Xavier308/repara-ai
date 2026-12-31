@@ -25,6 +25,7 @@ from repara.access import not_found, readable
 from repara.db import SessionDep, SessionLocal
 from repara.jobs import enqueue, handler
 from repara.models import Document, DocumentPage, DocumentSection, File, Machine
+from repara.notices import enqueue_notice
 from repara.pdf import clean
 from repara.schemas import Id, SectionOut
 from repara.security import CurrentUser
@@ -116,10 +117,10 @@ class SummaryList(BaseModel):
     sections: list[Summary]
 
 
-async def start_index(session: AsyncSession, file_id: int) -> None:
+async def start_index(session: AsyncSession, file_id: int) -> bool:
     """Encola el índice de un manual ya leído, si hay clave y el usuario no pasó su límite."""
     if not llm.is_configured():
-        return
+        return False
     owner = await session.scalar(select(File.owner_id).where(File.id == file_id))
     if owner is not None:
         today = await session.scalar(
@@ -134,7 +135,7 @@ async def start_index(session: AsyncSession, file_id: int) -> None:
             )
         )
         if today >= MAX_DAILY:
-            return
+            return False
     started = await session.scalar(
         update(Document)
         .where(
@@ -147,6 +148,7 @@ async def start_index(session: AsyncSession, file_id: int) -> None:
     )
     if started is not None:
         enqueue(session, "index_document", {"file_id": file_id}, priority=started)
+    return started is not None
 
 
 async def index_missing(session: AsyncSession) -> None:
@@ -375,5 +377,6 @@ async def finish_index(session: AsyncSession, file_id: int, total: int) -> None:
     await session.execute(
         update(Document).where(Document.file_id == file_id).values(index_status="ready")
     )
+    await enqueue_notice(session, file_id)
     await session.commit()
     log.info("índice listo: archivo %s, %s secciones", file_id, len(sections))

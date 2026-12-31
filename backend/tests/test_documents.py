@@ -95,6 +95,7 @@ async def test_reads_the_text_of_each_page(ana, session, bucket):
         "error": None,
         "index_status": "none",  # sin clave de OpenRouter
         "indexed_pages": 0,
+        "notify": False,
     }
     first, second = await pages(session, id)
     assert first.source == "text" and first.text.split("\n") == LINES

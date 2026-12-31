@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload as UploadIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { errorText, type Texts, useTexts } from '@/i18n';
+import { errorText, type Texts, useLanguage, useTexts } from '@/i18n';
 import { ApiError, api } from '@/services/api';
 
 export type Parent = { machine_id: number } | { issue_id: number };
@@ -51,6 +51,7 @@ async function shrink(file: File): Promise<File> {
 /** Botón que sube uno o varios archivos, uno tras otro. */
 export default function Upload({ parent, kind }: { parent: Parent; kind: keyof typeof KINDS }) {
   const t = useTexts();
+  const { language } = useLanguage();
   const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -71,7 +72,7 @@ export default function Upload({ parent, kind }: { parent: Parent; kind: keyof t
         if (ready.size > max) failed.push(`${file.name}: ${t.fileTooBig}`);
         else {
           try {
-            await api.upload(parent, ready);
+            await api.upload(parent, ready, language);
           } catch (error) {
             failed.push(`${file.name}: ${uploadError(t, error)}`);
           }

@@ -123,6 +123,15 @@ async def upload(path: Path, key: str, mime: str) -> None:
     )
 
 
+async def copy(source: str, key: str) -> None:
+    bucket = get_settings().bucket_name
+    await asyncio.to_thread(
+        lambda: _client().copy_object(
+            Bucket=bucket, Key=key, CopySource={"Bucket": bucket, "Key": source}
+        )
+    )
+
+
 async def download(key: str, path: Path) -> None:
     await asyncio.to_thread(
         lambda: _client().download_file(get_settings().bucket_name, key, str(path))

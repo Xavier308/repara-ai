@@ -41,6 +41,7 @@ export default function Manuals({ files }: { files: FileInfo[] }) {
 
 const busy = (r: Reading) => r.status === 'processing' || r.index_status === 'processing';
 
+const LONG_PAGES = 300;
 const EVERY = 4000;
 const MAX_CHECKS = 300; // unos 20 minutos: una pestaña olvidada no mantiene despierta la app
 
@@ -62,6 +63,9 @@ function Progress({ file, initial }: { file: FileInfo; initial: Reading }) {
       <p className={reading.status === 'failed' ? 'reading failed' : 'reading'} role="status">
         {describe(t, reading, file.shared)}
       </p>
+      {busy(reading) && (reading.notify || (reading.page_count ?? 0) >= LONG_PAGES) && (
+        <p className="reading">{reading.notify ? t.willEmail : t.keepsGoing}</p>
+      )}
       {reading.index_status === 'ready' && <Contents file={file} />}
     </>
   );

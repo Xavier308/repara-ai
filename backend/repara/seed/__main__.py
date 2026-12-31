@@ -71,7 +71,7 @@ async def seed_files(session: AsyncSession, machine: Machine, data: dict[str, An
             .on_conflict_do_nothing(index_elements=["storage_key"])
         )
     if manual:
-        keep.append(manual_key(manual["url"]))
+        keep.append(manual_key(manual))
         await enqueue_manual(session, machine, manual)
     # Los que ya no están en templates.json; el trigger limpia el bucket.
     await session.execute(

@@ -2,7 +2,7 @@
 
 Diagnóstico de máquinas con sus propios manuales: historial de fallas, búsqueda híbrida y un asistente que cita manual y página.
 
-**Estado:** se puede entrar como invitado, personalizar siete máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Los manuales se leen al subirlos, también los escaneados. El asistente contesta preguntas sobre cada máquina citando el manual y la página.
+**Estado:** se puede entrar como invitado, personalizar ocho máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Los manuales se leen al subirlos, también los escaneados. El asistente contesta preguntas sobre cada máquina citando el manual y la página.
 
 ## Arquitectura
 

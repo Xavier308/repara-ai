@@ -4,7 +4,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete, func, select
@@ -127,7 +127,9 @@ async def presign(data: FileCreate, session: SessionDep, user: CurrentUser) -> U
 
 
 @router.post("/{id}/complete")
-async def complete(id: Id, session: SessionDep, user: CurrentUser) -> FileOut:
+async def complete(
+    id: Id, session: SessionDep, user: CurrentUser, language: Literal["es", "en"] = "en"
+) -> FileOut:
     """Confirma la subida: el archivo debe existir en el bucket y ser del tipo declarado."""
     file = await own_file(session, id, user)
     if file.status == "pending":
@@ -140,7 +142,7 @@ async def complete(id: Id, session: SessionDep, user: CurrentUser) -> FileOut:
             raise HTTPException(422, "El contenido no corresponde al tipo de archivo")
         file.status = "ready"
         if file.mime == "application/pdf":
-            await enqueue_reading(session, file.id)
+            await enqueue_reading(session, file.id, language)
         await session.commit()
     return file_out(file, await session.get(Document, file.id))
 

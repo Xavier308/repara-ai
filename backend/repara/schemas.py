@@ -124,6 +124,7 @@ class Reading(Output):
     error: str | None
     index_status: Literal["none", "processing", "ready", "failed"]
     indexed_pages: int
+    notify: bool  # se avisará por email al terminar
 
 
 class SectionOut(Output):
