@@ -405,6 +405,44 @@ class DocumentSection(Base):
     summary: Mapped[str] = mapped_column(server_default="")
 
 
+class QuizQuestion(Base):
+    """Pregunta de repaso sacada de una página de un manual. Ver repara/quiz.py.
+
+    Es del manual y no de la persona: las de los ejemplos se crean una vez y sirven para todos.
+    """
+
+    __tablename__ = "quiz_questions"
+    __table_args__ = (
+        CheckConstraint("correct BETWEEN 0 AND 3", name="correct"),
+        Index("ix_quiz_questions_file_id", "file_id", "language", "page"),
+    )
+
+    id: Mapped[PK]
+    file_id: Mapped[int] = fk("documents.file_id")
+    language: Mapped[str]
+    page: Mapped[int]
+    question: Mapped[str]
+    options: Mapped[list[str]] = mapped_column(ARRAY(TEXT))
+    correct: Mapped[int]
+    explanation: Mapped[str]
+    quote: Mapped[str]  # la frase del manual que la sostiene
+    created_at: Mapped[CreatedAt]
+
+
+class QuizMemory(Base):
+    """Cómo lleva una persona cada pregunta, y cuándo le toca otra vez."""
+
+    __tablename__ = "quiz_memory"
+
+    user_id: Mapped[int] = fk("users.id", primary_key=True, autoincrement=False)
+    question_id: Mapped[int] = fk(
+        "quiz_questions.id", primary_key=True, autoincrement=False, index=True
+    )
+    streak: Mapped[int] = mapped_column(server_default="0")  # aciertos seguidos
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    hidden: Mapped[bool] = mapped_column(server_default=text("false"))  # dijo que está mal
+
+
 class ChatMessage(Base):
     """Conversación de un usuario con el asistente sobre una máquina. Ver repara/assistant.py."""
 
