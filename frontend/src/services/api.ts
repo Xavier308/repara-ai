@@ -170,6 +170,8 @@ export type Role = 'admin' | 'technician' | 'learner';
 export interface Org {
   id: number;
   name: string;
+  /** Con datos inventados, para ver el panel lleno. */
+  is_demo: boolean;
   role: Role;
   members: number;
 }
@@ -286,6 +288,44 @@ export interface QuizResult {
   file_id: number;
   page: number;
   due_at: string;
+}
+
+export interface Dashboard {
+  machines: number;
+  /** Registros de los últimos 30 días, y de los 30 anteriores. */
+  entries: number;
+  entries_before: number;
+  minutes: number;
+  open_total: number;
+  open: { id: number; machine_id: number; machine_name: string; title: string; done_at: string }[];
+  training: {
+    machine_id: number;
+    machine_name: string;
+    user_id: number;
+    person: string;
+    is_me: boolean;
+    expired: number;
+    soon: number;
+  }[];
+  weeks: { start: string; repairs: number; maintenance: number }[];
+  recurring: {
+    machine_id: number;
+    machine_name: string;
+    title: string;
+    times: number;
+    last_at: string;
+  }[];
+  slowest: { machine_id: number; machine_name: string; minutes: number; entries: number }[];
+  recent: {
+    id: number;
+    machine_id: number;
+    machine_name: string;
+    title: string;
+    kind: Repair['kind'];
+    resolved: boolean;
+    signed_name: string;
+    done_at: string;
+  }[];
 }
 
 type TrainingDraft = { items: { section: string; text: string }[] };
@@ -450,6 +490,18 @@ export const api = {
   guest: () => request<Session>('POST', '/auth/guest'),
   me: () => request<User>('GET', '/auth/me'),
   rename: (name: string) => request<User>('PATCH', '/auth/me', { name }),
+
+  /** `scope`: vacío para todo, 'mias' o el id de un equipo. */
+  dashboard: (scope: string) =>
+    request<Dashboard>(
+      'GET',
+      `/dashboard?${new URLSearchParams({
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...(scope === 'mias' ? { mine: 'true' } : scope && { org_id: scope }),
+      })}`,
+    ),
+  createDemo: (language: 'es' | 'en') =>
+    request<Org>('POST', `/orgs/demo?language=${language}`),
 
   orgs: () => request<Orgs>('GET', '/orgs'),
   org: (id: number) => request<OrgDetail>('GET', `/orgs/${id}`),

@@ -74,12 +74,14 @@ async def list_orgs(session: SessionDep, user: CurrentUser) -> Orgs:
         .scalar_subquery()
     )
     rows = await session.execute(
-        select(Organization.id, Organization.name, Membership.role, count)
+        select(Organization, Membership.role, count)
         .join(Membership, Membership.org_id == Organization.id)
         .where(Membership.user_id == user.id)
         .order_by(Organization.name, Organization.id)
     )
-    orgs = [OrgOut(id=id, name=name, role=role, members=n) for id, name, role, n in rows]
+    orgs = [
+        OrgOut(id=o.id, name=o.name, is_demo=o.is_demo, role=role, members=n) for o, role, n in rows
+    ]
     if not user.email:
         return Orgs(orgs=orgs, invitations=[])
     received = await session.execute(

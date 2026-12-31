@@ -45,8 +45,9 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F9 equipos, roles, permisos y actividad (hecha)
 - F10 registro de reparaciones (hecha)
 - F11 etiquetas QR (hecha)
-- **F12 entrenamiento (en curso)**: checklist firmado y repaso con preguntas del manual
-- Sigue: F13 dashboard. La F7 (evaluación y README) va al final
+- F12 entrenamiento (hecha): checklist firmado y repaso con preguntas del manual
+- **F13 panel (en curso)**
+- La F7 (evaluación y README) va al final
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
@@ -126,6 +127,11 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `import` lee un PDF o una foto (`pdf.read_photo`, en otro proceso) y `suggest` usa el índice de los manuales. Los dos gastan una pregunta del día y no guardan nada: la persona lo revisa.
 - `quiz.py`: repaso. Las preguntas son del manual (`quiz_questions.file_id`), así que las de los ejemplos se crean una vez para todos. Cada una trae una frase del manual, y `check` descarta la que no esté en esa página: no quitar esa comprobación. Funciona también en máquinas personales y ejemplos.
 - `quiz_memory` es el progreso de cada persona, y es privado: no va en la actividad ni lo ve el admin.
+
+## Panel (F13)
+- `dashboard.py` y `pages/Home.tsx` (`/inicio`). Una reparación sigue abierta hasta que se registra otra resuelta de la misma falla; si no decía cuál era, la cierra cualquier otra resuelta de esa máquina.
+- `demo.py` crea un equipo de ejemplo con datos inventados (`Organization.is_demo`), uno por persona. Las firmas dicen "(ejemplo)" y no son de ninguna cuenta: no quitar esa marca. Usa las `key` de `templates.json` y la posición de cada falla.
+- La gráfica es HTML, sin librería. Sus dos colores están validados para daltonismo; si se cambian, hay que volver a comprobarlos.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

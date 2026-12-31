@@ -80,6 +80,7 @@ class Organization(Base):
 
     id: Mapped[PK]
     name: Mapped[str]
+    is_demo: Mapped[bool] = mapped_column(server_default=text("false"))  # ver repara/demo.py
     created_at: Mapped[CreatedAt]
 
 
