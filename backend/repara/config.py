@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = None
     llm_model: str = "mistralai/mistral-5-flash"
     llm_fallback_model: str = "deepseek/deepseek-v4.1-flash-1214"
+    # Nombre de una evaluación del asistente. Uno nuevo la corre una vez, y gasta créditos.
+    evaluation: str = ""
     speech_model: str = "elevenlabs/scribe-v3"
     speech_fallback_model: str = "openai/gpt-transcribe"
 

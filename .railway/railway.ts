@@ -30,6 +30,8 @@ export default defineRailway(() => {
       EMAILIT_API_KEY: preserve(),
       // Igual. Sin ella los manuales se leen, pero sin índice ni resúmenes.
       OPENROUTER_API_KEY: preserve(),
+      // Un nombre nuevo corre una vez la evaluación del asistente. Ver backend/repara/evaluation.
+      EVALUATION: preserve(),
     },
     preDeploy: "sh release.sh",
     healthcheck: "/api/health",

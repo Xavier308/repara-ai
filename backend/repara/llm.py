@@ -9,6 +9,7 @@ import re
 import urllib.error
 import urllib.request
 import wave
+from contextvars import ContextVar
 from typing import Any
 
 from repara.config import get_settings
@@ -28,6 +29,16 @@ TIMEOUT = 180
 MAX_TOKENS = 16_000
 CHAT_TIMEOUT = 60  # hay alguien esperando
 CHAT_MAX_TOKENS = 5_000
+
+
+_costs: ContextVar[list[float] | None] = ContextVar("costs", default=None)
+
+
+def track_costs() -> list[float]:
+    """Lista donde se anota lo que cuesta cada llamada, desde aquí, de la tarea actual."""
+    costs: list[float] = []
+    _costs.set(costs)
+    return costs
 
 
 class LLMError(Exception):
@@ -100,6 +111,9 @@ async def _call(name: str, body: dict[str, Any], seconds: float) -> dict[str, An
         (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
         usage.get("cost"),
     )
+    costs = _costs.get()
+    if costs is not None:
+        costs.append(float(usage.get("cost") or 0))
     choice = answer["choices"][0]
     if choice.get("finish_reason") == "length":
         raise TooLong("Respuesta cortada: length")
@@ -110,7 +124,9 @@ async def _call(name: str, body: dict[str, Any], seconds: float) -> dict[str, An
     return choice["message"]
 
 
-async def ask_json(system: str, user: str, name: str, schema: dict[str, Any]) -> Any:
+async def ask_json(
+    system: str, user: str, name: str, schema: dict[str, Any], models: list[str] | None = None
+) -> Any:
     """Respuesta en JSON. El esquema es una petición, no una garantía: hay que validarla."""
     message = await _call(
         name,
@@ -124,6 +140,7 @@ async def ask_json(system: str, user: str, name: str, schema: dict[str, Any]) ->
                 "json_schema": {"name": name, "strict": True, "schema": schema},
             },
             "max_tokens": MAX_TOKENS,
+            **({"models": models} if models else {}),
         },
         TIMEOUT,
     )

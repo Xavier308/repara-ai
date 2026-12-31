@@ -53,6 +53,12 @@ En cada máquina se puede preguntar en español o inglés. Un modelo de lenguaje
 - Las herramientas son de solo lectura y se limitan a esa máquina.
 - Hay un máximo de preguntas por día, por cuenta y en total.
 
+### Evaluación
+
+`backend/repara/evaluation/questions.json` tiene 40 preguntas sobre seis máquinas, en español e inglés, con la respuesta y la página donde está. Seis no están en el manual: ahí lo correcto es decirlo. Se mide si la respuesta es correcta, si cita la página buena, cuánto tarda y cuánto cuesta.
+
+Para correrla se pone en `EVALUATION` un nombre que no se haya usado, y al desplegar arranca sola. El resultado queda en `/api/evaluation`. Gasta créditos de OpenRouter, con un máximo de un dólar.
+
 ### Equipos
 
 Varias personas comparten máquinas, manuales y fallas. Cada una tiene un rol:

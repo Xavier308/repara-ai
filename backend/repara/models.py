@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Integer,
     MetaData,
     UniqueConstraint,
     func,
@@ -478,6 +479,32 @@ class ChatUsage(Base):
     questions: Mapped[int]
     recordings: Mapped[int] = mapped_column(server_default="0")  # ver repara/voice.py
     speeches: Mapped[int] = mapped_column(server_default="0")
+
+
+class Evaluation(Base):
+    """Una pasada de preguntas de prueba al asistente. Ver repara/evaluation."""
+
+    __tablename__ = "evaluations"
+
+    id: Mapped[PK]
+    name: Mapped[str] = mapped_column(unique=True)
+    model: Mapped[str]
+    judge: Mapped[str]
+    created_at: Mapped[CreatedAt]
+
+
+class EvaluationAnswer(Base):
+    __tablename__ = "evaluation_answers"
+
+    evaluation_id: Mapped[int] = fk("evaluations.id", primary_key=True, autoincrement=False)
+    key: Mapped[str] = mapped_column(primary_key=True)
+    answer: Mapped[str]
+    cited: Mapped[list[int]] = mapped_column(ARRAY(Integer))  # páginas del manual esperado
+    verdict: Mapped[str]
+    reason: Mapped[str]
+    seconds: Mapped[float]
+    cost: Mapped[float]  # en dólares, sin contar al juez
+    judge_cost: Mapped[float]
 
 
 class Job(Base):

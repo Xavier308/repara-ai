@@ -15,6 +15,7 @@ from contextlib import suppress
 from sqlalchemy import text
 
 import repara.documents  # noqa: F401  registra el que lee manuales
+import repara.evaluation  # noqa: F401  registra la que mide al asistente
 import repara.files  # noqa: F401  registra los handlers de archivos
 import repara.manuals  # noqa: F401  registra el que importa manuales
 import repara.notices  # noqa: F401  registra el aviso de manual listo
