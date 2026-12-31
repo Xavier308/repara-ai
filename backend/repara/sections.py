@@ -3,11 +3,14 @@
 Es lo que usará el asistente para decidir qué páginas leer. Si el PDF trae marcadores, de ahí
 salen las secciones y el modelo solo las resume; si no, también las encuentra él.
 
-Cada job hace una sola llamada, sobre las páginas que siguen a `Document.indexed_pages`, y
-guarda el resultado junto con el avance: repetirlo no duplica nada.
+Cada job hace unas pocas llamadas a la vez, sobre las páginas que siguen a
+`Document.indexed_pages`, y guarda el resultado junto con el avance: repetirlo no duplica nada.
+Se termina un manual antes de seguir con otro, empezando por el que menos páginas le falten.
 """
 
+import asyncio
 import logging
+import re
 from collections.abc import Sequence
 from datetime import timedelta
 from typing import Any
@@ -32,6 +35,7 @@ router = APIRouter(prefix="/api/files", tags=["archivos"])
 # Por llamada.
 WINDOW_PAGES = 40
 WINDOW_CHARS = 40_000
+PARALLEL = 4  # llamadas a la vez
 # Por manual: si pasa, se recorta cada página en vez de dejar páginas fuera.
 USER_CHARS = 600_000
 TEMPLATE_CHARS = 2_000_000
@@ -50,6 +54,8 @@ FIND = (
     + """
 List the sections that START on these pages, in order. Use the number in the [page N] marker,
 never the page number printed on the page. Level 1 is a chapter, level 2 a topic inside it.
+When titles are numbered, the numbers decide the level: 1.00, 2.00 and 3 are chapters; 1.01, 2.10
+and 3.2 are topics.
 Aim for one section every 2 to 10 pages, and always give troubleshooting, alarms, maintenance
 and error code topics their own section. Copy titles from the manual. Skip covers, tables of
 contents, indexes and running headers. If a section only continues from before, don't list it.
@@ -136,10 +142,10 @@ async def start_index(session: AsyncSession, file_id: int) -> None:
             Document.index_status.in_(["none", "failed"]),
         )
         .values(index_status="processing")
-        .returning(Document.file_id)
+        .returning(Document.page_count - Document.indexed_pages)
     )
     if started is not None:
-        enqueue(session, "index_document", {"file_id": file_id})
+        enqueue(session, "index_document", {"file_id": file_id}, priority=started)
 
 
 async def index_missing(session: AsyncSession) -> None:
@@ -205,21 +211,21 @@ async def index_document(payload: dict[str, Any]) -> None:
             select(DocumentPage.page_no, DocumentPage.text)
             .where(DocumentPage.file_id == file_id, DocumentPage.page_no > done)
             .order_by(DocumentPage.page_no)
-            .limit(WINDOW_PAGES)
+            .limit(WINDOW_PAGES * PARALLEL)
         )
         budget = TEMPLATE_CHARS if owner is None else USER_CHARS
-        pages = next_window(rows.all(), max(200, budget // max(total, 1)))
-        if not pages:
+        limit = max(200, budget // max(total, 1))
+        pages, windows = rows.all(), []
+        while pages and len(windows) < PARALLEL:
+            windows.append(next_window(pages, limit))
+            pages = pages[len(windows[-1]) :]
+        if not windows:
             await finish_index(session, file_id, total)
             return
-        last = pages[-1][0]
-        starting: list[DocumentSection] = []
+        marks: list[DocumentSection] | None = None
         previous = None
         if document.has_outline:
-            here = ordered(file_id).where(
-                DocumentSection.page_start > done, DocumentSection.page_start <= last
-            )
-            starting = list(await session.scalars(here))
+            marks = list(await session.scalars(ordered(file_id)))
         else:
             previous = await session.scalar(
                 select(DocumentSection.title)
@@ -228,15 +234,25 @@ async def index_document(payload: dict[str, Any]) -> None:
                 .limit(1)
             )
 
-    # Fuera de la sesión: la llamada puede tardar un minuto.
-    material = "\n\n".join(f"[page {number}]\n{text}" for number, text in pages)
-    empty = not any(text for _, text in pages)
-    summaries: dict[int, str] = {}
-    found: list[Found] = []
-    if document.has_outline and starting and not empty:
-        summaries = await summarize(material, starting)
-    elif not document.has_outline and not empty:
-        found = await find(material, previous, pages[0][0], last)
+    # Fuera de la sesión: las llamadas pueden tardar minutos.
+    results = await asyncio.gather(
+        *(
+            read_window(window, marks, previous if number == 0 else None)
+            for number, window in enumerate(windows)
+        ),
+        return_exceptions=True,
+    )
+    # Se guarda hasta la primera que falló; el siguiente job empieza por ella.
+    last, found, summaries = done, [], {}
+    for window, result in zip(windows, results, strict=True):
+        if isinstance(result, BaseException):
+            if last == done:
+                raise result
+            log.warning("índice del archivo %s, página %s: %s", file_id, window[0][0], result)
+            break
+        found += result[0]
+        summaries |= result[1]
+        last = window[-1][0]
 
     async with SessionLocal() as session:
         moved = await session.scalar(
@@ -272,8 +288,32 @@ async def index_document(payload: dict[str, Any]) -> None:
         if last >= total:
             await finish_index(session, file_id, total)
         else:
-            enqueue(session, "index_document", {"file_id": file_id})
+            enqueue(session, "index_document", {"file_id": file_id}, priority=total - last)
             await session.commit()
+
+
+async def read_window(
+    pages: list[tuple[int, str]], marks: Sequence[DocumentSection] | None, previous: str | None
+) -> tuple[list[Found], dict[int, str]]:
+    """Secciones nuevas y resúmenes de estas páginas. Con marcadores solo hay resúmenes."""
+    first, last = pages[0][0], pages[-1][0]
+    if not any(text for _, text in pages):
+        return [], {}
+    material = "\n\n".join(f"[page {number}]\n{text}" for number, text in pages)
+    try:
+        if marks is None:
+            return await find(material, previous, first, last), {}
+        starting = [s for s in marks if first <= s.page_start <= last]
+        return [], await summarize(material, starting) if starting else {}
+    except llm.TooLong:
+        if len(pages) == 1:
+            raise
+        half = len(pages) // 2
+        log.info("índice: páginas %s a %s en dos partes", first, last)
+        found, summaries = await read_window(pages[:half], marks, previous)
+        previous = found[-1].title if found else previous
+        more, others = await read_window(pages[half:], marks, previous)
+        return found + more, summaries | others
 
 
 async def summarize(material: str, sections: Sequence[DocumentSection]) -> dict[int, str]:
@@ -311,11 +351,23 @@ async def ask[T: BaseModel](
         ) from exc
 
 
+NUMBERED = re.compile(r"(\d+)\.\d")
+
+
+def ends(section: DocumentSection, other: DocumentSection) -> bool:
+    """Si `other`, que viene después, cierra `section`."""
+    if other.level <= section.level:
+        return True
+    # "2.10" no es parte de "1.00", aunque el manual no tenga una página para el capítulo 2.
+    mine, theirs = NUMBERED.match(section.title), NUMBERED.match(other.title)
+    return bool(mine and theirs and mine[1] != theirs[1])
+
+
 async def finish_index(session: AsyncSession, file_id: int, total: int) -> None:
-    """Cada sección llega hasta donde empieza la siguiente de su nivel o de uno superior."""
+    """Cada sección llega hasta donde empieza la que la cierra."""
     sections = list(await session.scalars(ordered(file_id)))
     for position, section in enumerate(sections):
-        following = (s for s in sections[position + 1 :] if s.level <= section.level)
+        following = (s for s in sections[position + 1 :] if ends(section, s))
         after = next(following, None)
         # Incluye la página donde empieza la otra: suelen compartirla.
         section.page_end = after.page_start if after else total

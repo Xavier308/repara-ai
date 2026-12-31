@@ -35,9 +35,10 @@ def enqueue(
     kind: str,
     payload: dict[str, Any] | None = None,
     delay: timedelta | None = None,
+    priority: int = 0,
 ) -> Job:
     """Añade el job a la transacción actual; se encola cuando el llamador hace commit."""
-    job = Job(kind=kind, payload=payload or {})
+    job = Job(kind=kind, payload=payload or {}, priority=priority)
     if delay:
         job.run_after = func.now() + delay
     session.add(job)
@@ -54,7 +55,7 @@ async def claim(session: AsyncSession) -> Job | None:
     job = await session.scalar(
         select(Job)
         .where(or_(and_(Job.status == "pending", Job.run_after <= func.now()), abandoned))
-        .order_by(Job.run_after, Job.id)
+        .order_by(Job.priority, Job.run_after, Job.id)
         .limit(1)
         .with_for_update(skip_locked=True)
     )
