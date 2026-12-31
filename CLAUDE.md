@@ -11,7 +11,7 @@ Reconstrucción de RepairMate (https://github.com/Xavier308/RepairMate_2025, Dja
 
 ## Comandos
 Desde `backend/`, con `docker compose up -d db` corriendo:
-- `uv run pytest` (usa la base `repara_test`; ver README)
+- `uv run pytest` (usa la base `repara_test`; ver README.es.md)
 - `uv run ruff check . && uv run ruff format --check .`
 - `uv run alembic upgrade head` y `uv run alembic check`
 
@@ -47,7 +47,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F11 etiquetas QR (hecha)
 - F12 entrenamiento (hecha): checklist firmado y repaso con preguntas del manual
 - F13 panel (hecha)
-- **F7 evaluación y README en inglés (en curso)**
+- F7 evaluación y README en inglés (hecha). `README.md` es la portada para recruiters; el detalle y los comandos están en `README.es.md`
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
