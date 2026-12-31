@@ -21,7 +21,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Solo usuarios. Sin organizaciones ni `org_id`.
 - Se empieza con datos de ejemplo; no se migra la base vieja.
 - Todo en Railway: Postgres con pgvector y Storage Buckets (S3). Sin AWS ni Redis.
-- LLM por OpenRouter con modelos de pago baratos. Embeddings locales con FastEmbed, `multilingual-e5-small`.
+- LLM por OpenRouter con modelos de pago baratos. Embeddings locales con `multilingual-e5-small`.
 - Una sola librería de íconos: `lucide-react`.
 
 ## Reglas
@@ -36,10 +36,10 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F0 base (hecha)
 - F1 auth, modelo de datos, CRUD y archivos (hecha)
 - F2 templates copy-on-write y seed (hecha)
-- **F3 búsqueda híbrida (siguiente)**
+- F3 búsqueda híbrida (hecha)
 - F4 pantallas (hecha, antes que la F3)
 - Emails (hecha): verificar cuentas y recuperar la contraseña con un código
-- F5 ingesta de PDFs con OCR
+- **F5 ingesta de PDFs con OCR (siguiente)**
 - F6 asistente con citas
 - F7 evaluación y README
 
@@ -60,12 +60,11 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Sin sondeos (`refetchInterval`): impedirían que Railway duerma la app.
 - El formulario de una falla guarda todo de una vez con `PUT /api/issues/{id}`.
 
-## F3
-- Agregar a `issues` las columnas `search tsvector GENERATED` y `embedding vector(384)`, con índices GIN y HNSW.
-- `GET /api/search?q=&machine_id=`: full-text (`websearch_to_tsquery`, `ts_rank_cd`) y vectores, fusionados con RRF. `pg_trgm` de respaldo para typos y códigos parciales.
-- Los datos de ejemplo están en inglés y los usuarios pueden escribir en español.
-- Buscar solo en lo que el usuario puede ver: reutilizar `visible_issue`.
-- Los embeddings se calculan en un job al crear o editar un issue. Medir la memoria que agrega FastEmbed: ahora comparte proceso con la web.
+## Búsqueda (F3)
+- `search.py`: `GET /api/search?q=&machine_id=`. Tres puntajes por issue (palabras, escritura y significado) fusionados con RRF; un código exacto va primero. Los permisos salen de `visible_issue`.
+- Sin índices GIN ni HNSW a propósito: siempre se filtra por usuario (30 ms con 500 issues propios y 10,000 en total) y HNSW con ese filtro daría resultados incompletos.
+- `embeddings.py`: `multilingual-e5-small` cuantizado, con ONNX Runtime directo (FastEmbed no trae ese modelo). `python -m repara.embeddings` lo descarga; en Docker va en su propia etapa. Se carga con la primera búsqueda y se suelta tras 60 s sin uso: el proceso pasa de unos 90 MB a unos 600, y vuelve a unos 160. Sin modelo se busca solo por palabras.
+- Un trigger borra el vector al cambiar el texto y encola `embed_issues`. Si se cambia de modelo hay que vaciar `embedding` en una migración y volver a medir `MIN_COSINE` y `MARGIN`.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

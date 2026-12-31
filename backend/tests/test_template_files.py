@@ -59,7 +59,7 @@ async def test_photo_works_without_bucket(ana, client, session):
     url = (await listing(ana, "templates"))[0]["thumbnail_url"]
     r = await client.get(url)
     assert (r.status_code, r.headers["content-type"]) == (200, "image/webp")
-    assert await session.scalar(text("SELECT count(*) FROM jobs")) == 0
+    assert await session.scalar(text("SELECT count(*) FROM jobs WHERE kind = 'import_manual'")) == 0
     assert (await client.get("/media/..%2Ftemplates.json")).status_code == 404
     assert (await client.get("/media/nada.webp")).status_code == 404
 
@@ -69,7 +69,7 @@ async def test_manual_is_imported_once_and_inherited(ana, session, bucket, origi
     data = [template(f"{base}/ok.pdf", hashlib.sha256(PDF).hexdigest())]
     await seed(session, data)
     await seed(session, data)
-    assert await session.scalar(text("SELECT count(*) FROM jobs")) == 1
+    assert await session.scalar(text("SELECT count(*) FROM jobs WHERE kind = 'import_manual'")) == 1
     await run_all_jobs(session)
     await seed(session, data)
     await run_all_jobs(session)

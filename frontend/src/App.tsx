@@ -6,6 +6,7 @@ import IssueForm from '@/pages/IssueForm';
 import MachineDetail from '@/pages/MachineDetail';
 import { EditMachine, NewMachine } from '@/pages/MachineForm';
 import Machines from '@/pages/Machines';
+import Search from '@/pages/Search';
 import Welcome from '@/pages/Welcome';
 import { useSession } from '@/session';
 
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="maquinas/:id/editar" element={<EditMachine />} />
             <Route path="maquinas/:id/fallas/nueva" element={<IssueForm />} />
             <Route path="maquinas/:id/fallas/:issueId/editar" element={<IssueForm />} />
+            <Route path="buscar" element={<Search />} />
             <Route path="cuenta" element={<Account />} />
             <Route path="*" element={<NotFound />} />
           </Route>

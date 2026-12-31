@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import Dialog from '@/components/Dialog';
 import Manuals from '@/components/Manuals';
 import Nameplate from '@/components/Nameplate';
@@ -31,6 +31,8 @@ function Detail({ machine }: { machine: Machine }) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const [filter, setFilter] = useState('');
+  const [params] = useSearchParams();
+  const wanted = Number(params.get('falla')); // la que se eligió en la búsqueda
   const [deleting, setDeleting] = useState(false);
   const editable = !machine.is_template;
   // La API pone primero los archivos propios: la placa muestra una foto del usuario si la hay.
@@ -159,13 +161,21 @@ function Detail({ machine }: { machine: Machine }) {
           <ul className="issues">
             {shown.map((issue) => (
               // Al copiarse, un issue heredado cambia de id: la fila sigue siendo la misma.
-              <IssueRow key={issue.overrides_issue_id ?? issue.id} issue={issue} machine={machine} />
+              <IssueRow
+                key={issue.overrides_issue_id ?? issue.id}
+                issue={issue}
+                machine={machine}
+                wanted={issue.id === wanted}
+              />
             ))}
           </ul>
         )}
         {machine.issues.length > 0 && shown.length === 0 && (
           <p className="notice" role="status">
-            {t.noIssueMatch}
+            {t.noIssueMatch}{' '}
+            <Link to={`/buscar?${new URLSearchParams({ q: filter.trim() })}`}>
+              {t.searchEverywhere}
+            </Link>
           </p>
         )}
       </section>
@@ -186,10 +196,22 @@ function Detail({ machine }: { machine: Machine }) {
   );
 }
 
-function IssueRow({ issue, machine }: { issue: Issue; machine: Machine }) {
+function IssueRow({
+  issue,
+  machine,
+  wanted,
+}: {
+  issue: Issue;
+  machine: Machine;
+  wanted: boolean;
+}) {
   const t = useTexts();
   const client = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(wanted);
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (wanted) row.current?.scrollIntoView({ block: 'start' });
+  }, [wanted]);
   const [deleting, setDeleting] = useState(false);
   const editable = !machine.is_template;
   const remove = useMutation({
@@ -199,7 +221,7 @@ function IssueRow({ issue, machine }: { issue: Issue; machine: Machine }) {
   const panel = `issue-${issue.id}`;
 
   return (
-    <li className={open ? 'issue open' : 'issue'}>
+    <li ref={row} className={open ? 'issue open' : 'issue'}>
       <h3>
         <button
           type="button"

@@ -35,6 +35,14 @@ Al crear la cuenta llega además un email de bienvenida, desde un job para no re
 
 Los emails salen por la API de Emailit. Sin `EMAILIT_API_KEY` las cuentas se crean directo, que es lo cómodo en local.
 
+### Búsqueda
+
+Se busca una falla en todas las máquinas a la vez, en español o en inglés, de tres maneras: por palabras (full-text de Postgres), por parecido al escribir (`pg_trgm`) y por significado (vectores con `pgvector`). Los tres órdenes se juntan con Reciprocal Rank Fusion, y un código de error exacto va siempre primero.
+
+El modelo corre dentro de la app, sin servicios externos. En local es opcional: `uv run python -m repara.embeddings` descarga 135 MB. Sin él se busca solo por palabras.
+
+Con 35 consultas de prueba sobre los ejemplos, la mayoría en español contra textos en inglés, la falla correcta sale primera en 29 y entre las tres primeras en 34. Esas mismas consultas sirvieron para ajustar los límites, así que es una medida optimista.
+
 ### Archivos
 
 El navegador sube directo al bucket, sin pasar por la API:

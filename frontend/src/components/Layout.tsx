@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react';
+import { LogOut, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import Dialog from '@/components/Dialog';
@@ -47,15 +47,20 @@ export default function Layout() {
           {user?.is_guest && <NavLink to="/cuenta">{t.keepAccount}</NavLink>}
         </nav>
         <div className="bar-end">
+          <NavLink to="/buscar" className="bar-button" aria-label={t.findIssue}>
+            <Search aria-hidden />
+            <span className="wide">{t.findIssue}</span>
+          </NavLink>
           <LanguageButton />
           {user?.email && <span className="bar-user">{user.email}</span>}
           <button
             type="button"
             className="bar-button"
+            aria-label={t.logout}
             onClick={() => (user && !user.is_guest ? leave() : setLeaving(true))}
           >
             <LogOut aria-hidden />
-            <span>{t.logout}</span>
+            <span className="wide">{t.logout}</span>
           </button>
         </div>
       </header>

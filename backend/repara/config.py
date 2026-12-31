@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # Dirección de la app en los enlaces e imágenes de los emails, sin barra final.
     public_url: str = "https://repara.xavierjcruz.dev"
 
+    # Modelo de la búsqueda por significado. Si no está, se busca solo por palabras.
+    model_dir: Path = Path(__file__).resolve().parents[1] / "models" / "multilingual-e5-small"
+
     bucket_name: str | None = None
     bucket_endpoint: str | None = None
     bucket_region: str = "auto"

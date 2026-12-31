@@ -1,9 +1,11 @@
 from datetime import datetime
 from typing import Annotated, Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Identity,
@@ -13,7 +15,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TEXT
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TEXT, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 PK = Annotated[int, mapped_column(BigInteger, Identity(), primary_key=True)]
@@ -118,6 +120,14 @@ class Issue(Base):
     description: Mapped[str] = mapped_column(server_default="")
     keywords: Mapped[list[str]] = mapped_column(ARRAY(TEXT), server_default=text("'{}'"))
     created_at: Mapped[CreatedAt]
+    # Solo para buscar (repara/search.py). Un trigger borra el vector si cambia el texto y
+    # encola el job que lo calcula. `deferred`: no se cargan al leer un issue.
+    search: Mapped[Any] = mapped_column(
+        TSVECTOR,
+        Computed("issue_tsvector(title, description, keywords)", persisted=True),
+        deferred=True,
+    )
+    embedding: Mapped[Any | None] = mapped_column(Vector(384), deferred=True)
 
     solutions: Mapped[list["Solution"]] = relationship(order_by="Solution.id", lazy="raise")
 

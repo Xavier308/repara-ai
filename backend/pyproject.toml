@@ -10,9 +10,13 @@ dependencies = [
     "boto3>=1.45",
     "email-validator>=2.4",
     "fastapi>=0.170",
+    "numpy>=2.6.0",
+    "onnxruntime>=1.32.0",
+    "pgvector>=0.5.1",
     "pydantic-settings>=2.16",
     "pyjwt>=2.15",
     "sqlalchemy[asyncio]>=2.1",
+    "tokenizers>=1.0.1",
     "uvicorn>=0.58",
 ]
 

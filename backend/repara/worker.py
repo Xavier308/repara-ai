@@ -16,6 +16,8 @@ from sqlalchemy import text
 
 import repara.files  # noqa: F401  registra los handlers de archivos
 import repara.manuals  # noqa: F401  registra el que importa manuales
+import repara.search  # noqa: F401  registra el que calcula los vectores
+from repara import embeddings
 from repara.db import SessionLocal, engine
 from repara.jobs import HANDLERS, claim, finish, seconds_to_next
 
@@ -104,6 +106,7 @@ class Worker:
             elif self._close_at is not None and self._close_at <= now:
                 self._close_at = None
                 await engine.dispose()
+                embeddings.unload()  # si el servicio no se duerme, que al menos libere memoria
 
             pending = [t for t in (self._check_at, self._close_at) if t is not None]
             timeout = max(0.0, min(pending) - time.monotonic()) if pending else None

@@ -382,7 +382,8 @@
           "startup",
           "circuit",
           "breaker",
-          "switch"
+          "switch",
+          "no enciende"
         ],
         "solutions": [
           {
@@ -1304,7 +1305,8 @@
           "voltage",
           "switch",
           "electrical",
-          "startup"
+          "startup",
+          "no enciende"
         ],
         "solutions": [
           {
