@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Mic, Plus, Square, Volume2 } from 'lucide-react';
-import { type CSSProperties, type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Mic, Plus, Send, Volume2, X } from 'lucide-react';
+import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { blocks } from '@/answer';
 import Reader from '@/components/Reader';
@@ -200,7 +200,9 @@ export default function Assistant({ machine }: { machine: Machine }) {
   );
 }
 
-/** Se toca, se habla y se envía solo al callar. */
+const BARS = 48; // unos 4 segundos de voz
+
+/** Se toca, se habla y se envía con el botón, o solo al callar. La gráfica muestra que oye. */
 function Microphone({
   machine,
   disabled,
@@ -214,9 +216,10 @@ function Microphone({
 }) {
   const t = useTexts();
   const [state, setState] = useState<'idle' | 'opening' | 'recording' | 'sending'>('idle');
-  const [level, setLevel] = useState(0);
+  const [levels, setLevels] = useState<number[]>([]);
   const [problem, setProblem] = useState('');
   const current = useRef<Recording | null>(null);
+  const cancelled = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -230,14 +233,19 @@ function Microphone({
     onStart();
     unlockSpeech();
     setProblem('');
+    setLevels([]);
     setState('opening');
     try {
-      const recording = await record(setLevel);
+      const recording = await record((level) =>
+        setLevels((old) => [...old, level].slice(-BARS)),
+      );
+      cancelled.current = false;
       current.current = recording;
       if (!mounted.current) recording.cancel();
       setState('recording');
       const audio = await recording.result;
       if (!mounted.current) return;
+      if (cancelled.current) return;
       if (!audio) {
         setProblem(t.notHeard);
         return;
@@ -253,31 +261,65 @@ function Microphone({
       else setProblem(t.noMicrophone);
     } finally {
       current.current = null;
-      setLevel(0);
       setState('idle');
     }
   };
 
+  if (state === 'idle')
+    return (
+      <>
+        <button
+          type="button"
+          className="microphone"
+          aria-label={t.speakQuestion}
+          disabled={disabled}
+          onClick={() => void start()}
+        >
+          <Mic aria-hidden />
+        </button>
+        {problem && (
+          <p className="error voice-status" role="status">
+            {problem}
+          </p>
+        )}
+      </>
+    );
   const recording = state === 'recording';
   return (
-    <>
-      <button
-        type="button"
-        className={recording ? 'microphone recording' : 'microphone'}
-        style={{ '--level': level } as CSSProperties}
-        aria-label={recording ? t.stopRecording : t.speakQuestion}
-        disabled={disabled || state === 'opening' || state === 'sending'}
-        onClick={() => (recording ? current.current?.stop() : void start())}
-      >
-        {recording ? <Square aria-hidden /> : <Mic aria-hidden />}
-      </button>
-      {(state !== 'idle' || problem) && (
-        <p className={problem ? 'error voice-status' : 'voice-status'} role="status">
-          {problem ||
-            (recording ? t.listening : state === 'opening' ? t.openingMicrophone : t.understanding)}
-        </p>
+    <div className="recorder">
+      <p role="status">
+        {recording ? t.listening : state === 'opening' ? t.openingMicrophone : t.understanding}
+      </p>
+      <div className={recording ? 'wave' : 'wave still'} aria-hidden>
+        {Array.from({ length: BARS }, (_, n) => (
+          <i key={n} style={{ height: `${8 + 92 * (levels[levels.length - BARS + n] ?? 0)}%` }} />
+        ))}
+      </div>
+      {recording && (
+        <>
+          <div className="actions">
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => current.current?.stop()}
+            >
+              <Send aria-hidden /> {t.sendRecording}
+            </button>
+            <button
+              type="button"
+              className="button quiet"
+              onClick={() => {
+                cancelled.current = true;
+                current.current?.cancel();
+              }}
+            >
+              <X aria-hidden /> {t.cancel}
+            </button>
+          </div>
+          <p className="hint">{t.sendsItself}</p>
+        </>
       )}
-    </>
+    </div>
   );
 }
 

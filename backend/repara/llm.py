@@ -21,8 +21,8 @@ SPEECH_TIMEOUT = 25  # por modelo
 VOICE_URL = "https://openrouter.ai/api/v1/audio/speech"
 # Modelo, voz y formato, por orden de preferencia. Los dos detectan el idioma del texto.
 VOICES = [
-    ("google/gemini-3.8-flash-lite-tts", "Kore", "pcm"),  # solo da PCM de 24 kHz
-    ("x-ai/grok-voice-tts-1.0", "ara", "mp3"),
+    ("google/gemini-3.8-flash-lite-tts", "Charon", "pcm"),  # solo da PCM de 24 kHz
+    ("x-ai/grok-voice-tts-1.0", "rex", "mp3"),
 ]
 TIMEOUT = 180
 MAX_TOKENS = 16_000
