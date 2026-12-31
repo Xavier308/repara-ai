@@ -1,5 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import Layout from '@/components/Layout';
+import { Loading } from '@/components/Status';
 import { useTexts } from '@/i18n';
 import Account from '@/pages/Account';
 import IssueForm from '@/pages/IssueForm';
@@ -13,6 +15,8 @@ import TeamActivity from '@/pages/TeamActivity';
 import Teams from '@/pages/Teams';
 import Welcome from '@/pages/Welcome';
 import { useSession } from '@/session';
+
+const Labels = lazy(() => import('@/pages/Labels')); // trae el generador de QR
 
 function NotFound() {
   return <p className="notice">{useTexts().notFound}</p>;
@@ -39,6 +43,14 @@ export default function App() {
             <Route path="equipos/:orgId" element={<Machines key="team" tab="team" />} />
             <Route path="equipos/:orgId/miembros" element={<Team />} />
             <Route path="equipos/:orgId/actividad" element={<TeamActivity />} />
+            <Route
+              path="etiquetas"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <Labels />
+                </Suspense>
+              }
+            />
             <Route path="buscar" element={<Search />} />
             <Route path="cuenta" element={<Account />} />
             <Route path="*" element={<NotFound />} />

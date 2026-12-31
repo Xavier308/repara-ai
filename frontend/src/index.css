@@ -1798,3 +1798,142 @@ fieldset legend {
   flex: 1;
   min-width: 0;
 }
+
+/* Etiquetas con QR. En centímetros, porque se imprimen. */
+.labels-page > .no-print {
+  display: grid;
+  justify-items: start;
+  gap: 1.1rem;
+  max-width: 50rem;
+  margin-bottom: 2rem;
+}
+
+.pick {
+  display: grid;
+  gap: 0.25rem;
+  border: 0;
+}
+
+.pick legend {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.pick label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+
+.pick input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--teal);
+}
+
+.labels {
+  --wide: 9cm;
+  --code: 3.6cm;
+  --name: 15pt;
+  --text: 9pt;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5cm;
+}
+
+.labels.small {
+  --wide: 6cm;
+  --code: 2.5cm;
+  --name: 11pt;
+  --text: 7pt;
+}
+
+.labels.large {
+  --wide: 18cm;
+  --code: 7.5cm;
+  --name: 30pt;
+  --text: 16pt;
+}
+
+.labels li {
+  max-width: 100%;
+}
+
+.label-card {
+  display: grid;
+  grid-template-columns: var(--code) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--wide) / 40);
+  width: var(--wide);
+  max-width: 100%;
+  overflow: hidden;
+  padding-right: calc(var(--wide) / 30);
+  border: 1px solid #000;
+  border-radius: 0.2cm;
+  background: #fff;
+  color: #000;
+  font-size: var(--text);
+  line-height: 1.25;
+}
+
+.label-card svg {
+  width: 100%;
+  height: auto;
+}
+
+.label-card h2 {
+  font-size: var(--name);
+  overflow-wrap: anywhere;
+}
+
+.label-scan {
+  margin-top: 0.4em;
+  font-weight: 700;
+}
+
+.scanned {
+  margin-bottom: 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  font-weight: 600;
+}
+
+/* Solo en pantalla: una hoja impresa también mide menos de 52rem. */
+@media screen and (max-width: 52rem) {
+  .labels.large {
+    --name: 20pt;
+    --text: 11pt;
+  }
+
+  .labels.large .label-card {
+    grid-template-columns: 42% minmax(0, 1fr);
+  }
+}
+
+@media print {
+  @page {
+    margin: 1cm;
+  }
+
+  :root,
+  body {
+    background: #fff;
+  }
+
+  .bar,
+  .no-print {
+    display: none !important;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .labels li {
+    break-inside: avoid;
+  }
+}

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, ClipboardPen, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Check, ChevronDown, ClipboardPen, Pencil, Plus, QrCode, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import Assistant from '@/components/Assistant';
@@ -90,24 +90,25 @@ function Detail({ machine }: { machine: Machine }) {
         {viewing && <Viewer photos={photos} start={0} onClose={() => setViewing(false)} />}
         {machine.is_template && <UseExample machine={machine} />}
         {!machine.is_template && !editable && <p className="hint first">{t.learnerNote}</p>}
-        {(editable || machine.can_delete) && (
-          <div className="actions first">
-            {editable && (
-              <Link to={`/maquinas/${machine.id}/editar`} className="button quiet small">
-                <Pencil aria-hidden /> {t.edit}
-              </Link>
-            )}
-            {machine.can_delete && (
-              <button
-                type="button"
-                className="button quiet small"
-                onClick={() => setDeleting(true)}
-              >
-                <Trash2 aria-hidden /> {t.delete}
-              </button>
-            )}
-          </div>
-        )}
+        <div className="actions first">
+          <Link to={`/etiquetas?maquina=${machine.id}`} className="button quiet small">
+            <QrCode aria-hidden /> {t.qrLabel}
+          </Link>
+          {editable && (
+            <Link to={`/maquinas/${machine.id}/editar`} className="button quiet small">
+              <Pencil aria-hidden /> {t.edit}
+            </Link>
+          )}
+          {machine.can_delete && (
+            <button
+              type="button"
+              className="button quiet small"
+              onClick={() => setDeleting(true)}
+            >
+              <Trash2 aria-hidden /> {t.delete}
+            </button>
+          )}
+        </div>
         {editable && !machine.org_id && <ShareMachine machine={machine} />}
         {machine.description && <p className="detail-text">{machine.description}</p>}
         {editable && (
