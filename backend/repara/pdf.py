@@ -1,0 +1,139 @@
+"""Lee un PDF: `python -m repara.pdf text|ocr <archivo> [página]`.
+
+Corre siempre en otro proceso (ver `run`): los PDF los suben los usuarios y las librerías que
+los abren están en C. Si uno las rompe o pide demasiada memoria, la app sigue en pie, y al
+terminar toda la memoria vuelve al sistema. Por eso aquí no se importa la configuración.
+"""
+
+import asyncio
+import json
+import os
+import re
+import resource
+import shutil
+import signal
+import subprocess
+import sys
+from contextlib import suppress
+from pathlib import Path
+
+MAX_PAGES = 2000
+MAX_CHARS = 50_000  # por página
+MAX_MEMORY = 1024**3
+OCR_DPI = 300
+OCR_MAX_SIDE = 4000  # píxeles: una página puede declarar cualquier tamaño
+
+LINE_HYPHEN = re.compile(r"[\x02\ufffe]\s*")  # así marca pdfium una palabra partida
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\ufffe\uffff\ud800-\udfff]")
+
+
+class Unreadable(Exception):
+    """El PDF no se puede leer y reintentar no sirve. `code` llega a la pantalla."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def clean(text: str) -> str:
+    text = LINE_HYPHEN.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
+    lines = (" ".join(line.split()) for line in CONTROL.sub("", text).split("\n"))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()[:MAX_CHARS]
+
+
+async def run(command: str, path: Path, *args: str, seconds: float) -> bytes:
+    """Ejecuta este módulo aparte, sin las claves de la app en su entorno."""
+    env = {k: os.environ[k] for k in ("PATH", "LANG", "TESSDATA_PREFIX") if k in os.environ}
+    process = await asyncio.create_subprocess_exec(
+        *(sys.executable, "-m", "repara.pdf", command, str(path), *args),
+        cwd=Path(__file__).parents[1],
+        env=env | {"OMP_THREAD_LIMIT": "1", "OPENBLAS_NUM_THREADS": "1"},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        async with asyncio.timeout(seconds):
+            out, _ = await process.communicate()
+    finally:
+        with suppress(ProcessLookupError):  # también tesseract, si quedó corriendo
+            os.killpg(process.pid, signal.SIGKILL)
+        await process.wait()
+    if process.returncode:
+        raise subprocess.CalledProcessError(process.returncode, command)
+    return out
+
+
+async def read_text(path: Path) -> list[str]:
+    """Texto de cada página. Las escaneadas salen vacías."""
+    try:
+        result = json.loads(await run("text", path, seconds=180))
+    except (subprocess.CalledProcessError, TimeoutError) as exc:
+        raise Unreadable("damaged") from exc
+    if "error" in result:
+        raise Unreadable(result["error"])
+    return result["pages"]
+
+
+def ocr_available() -> bool:
+    return shutil.which("tesseract") is not None
+
+
+async def read_scan(path: Path, page: int) -> str:
+    """Texto de una página escaneada; vacío si no se puede, para seguir con las demás."""
+    try:
+        return (await run("ocr", path, str(page), seconds=60)).decode()
+    except (subprocess.CalledProcessError, TimeoutError):
+        return ""
+
+
+# --- Lo que sigue corre en el proceso aparte ---
+
+
+def _text(path: str) -> dict[str, object]:
+    import pypdfium2 as pdfium
+
+    try:
+        document = pdfium.PdfDocument(path)
+    except pdfium.PdfiumError as exc:
+        locked = getattr(exc, "err_code", None) == pdfium.raw.FPDF_ERR_PASSWORD
+        return {"error": "password" if locked else "damaged"}
+    if len(document) > MAX_PAGES:
+        return {"error": "too_long"}
+    pages = []
+    for number in range(len(document)):
+        try:
+            page = document[number]
+            text = page.get_textpage()
+            pages.append(clean(text.get_text_bounded()))
+            text.close()
+            page.close()
+        except pdfium.PdfiumError:  # una página dañada no impide leer las demás
+            pages.append("")
+    return {"pages": pages} if pages else {"error": "damaged"}
+
+
+def _ocr(path: str, number: int) -> str:
+    import pypdfium2 as pdfium
+
+    page = pdfium.PdfDocument(path)[number - 1]
+    scale = min(OCR_DPI / 72, OCR_MAX_SIDE / max(page.get_size()))
+    pixels = page.render(scale=scale, grayscale=True).to_numpy()
+    height, width = pixels.shape[:2]
+    result = subprocess.run(
+        ["tesseract", "-", "-", "-l", "eng+spa", "--dpi", str(OCR_DPI)],
+        input=b"P5 %d %d 255\n" % (width, height) + pixels.tobytes(),
+        stdout=subprocess.PIPE,
+        check=True,
+    )
+    return clean(result.stdout.decode(errors="replace"))
+
+
+if __name__ == "__main__":
+    os.nice(10)  # atender la web va primero
+    with suppress(ValueError, OSError):  # macOS no admite este límite
+        resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY, MAX_MEMORY))
+    if sys.argv[1] == "text":
+        json.dump(_text(sys.argv[2]), sys.stdout)
+    else:
+        sys.stdout.buffer.write(_ocr(sys.argv[2], int(sys.argv[3])).encode())

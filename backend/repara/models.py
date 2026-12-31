@@ -183,6 +183,40 @@ class File(Base):
     created_at: Mapped[CreatedAt]
 
 
+class Document(Base):
+    """Lectura de un manual. Ver repara/documents.py."""
+
+    __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint("status IN ('processing', 'ready', 'failed')", name="status"),
+    )
+
+    file_id: Mapped[int] = fk("files.id", primary_key=True, autoincrement=False)
+    status: Mapped[str] = mapped_column(server_default="processing")
+    page_count: Mapped[int | None]  # NULL: todavía no se ha abierto
+    pages_read: Mapped[int] = mapped_column(server_default="0")
+    error: Mapped[str | None]  # password, damaged, too_long o internal
+    created_at: Mapped[CreatedAt]
+
+
+class DocumentPage(Base):
+    """Texto de una página.
+
+    `source`: text (venía en el PDF), scan (espera el OCR), ocr (ya leída) o skipped
+    (escaneada, pero sin leer: pasó el límite o no hay OCR instalado).
+    """
+
+    __tablename__ = "document_pages"
+    __table_args__ = (
+        CheckConstraint("source IN ('text', 'scan', 'ocr', 'skipped')", name="source"),
+    )
+
+    file_id: Mapped[int] = fk("documents.file_id", primary_key=True, autoincrement=False)
+    page_no: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    text: Mapped[str]
+    source: Mapped[str]
+
+
 class Job(Base):
     """Cola de trabajos en Postgres. Ver repara/jobs.py."""
 

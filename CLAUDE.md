@@ -39,7 +39,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F3 búsqueda híbrida (hecha)
 - F4 pantallas (hecha, antes que la F3)
 - Emails (hecha): verificar cuentas y recuperar la contraseña con un código
-- **F5 ingesta de PDFs con OCR (siguiente)**
+- **F5 lectura de manuales (en curso)**: texto y OCR hechos; falta dividirlos en secciones con resumen (OpenRouter)
 - F6 asistente con citas
 - F7 evaluación y README
 
@@ -57,7 +57,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `i18n.tsx`: todos los textos, en español e inglés. TypeScript falla si falta uno. Nunca mostrar el `detail` de la API: traducir según el status con `errorText`.
 - `session.tsx`: sesión y token. `pages/` y `components/`: pantallas y piezas compartidas.
 - `index.css`: un solo archivo, con los colores en variables. La placa metálica (`Nameplate`) es la seña de identidad; lo demás se mantiene sobrio.
-- Sin sondeos (`refetchInterval`): impedirían que Railway duerma la app.
+- Sin sondeos (`refetchInterval`): impedirían que Railway duerma la app. La única excepción es el progreso de un manual (`Manuals.tsx`), que pregunta solo mientras se está leyendo y con un tope.
 - El formulario de una falla guarda todo de una vez con `PUT /api/issues/{id}`.
 
 ## Búsqueda (F3)
@@ -65,6 +65,12 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Sin índices GIN ni HNSW a propósito: siempre se filtra por usuario (30 ms con 500 issues propios y 10,000 en total) y HNSW con ese filtro daría resultados incompletos.
 - `embeddings.py`: `multilingual-e5-small` cuantizado, con ONNX Runtime directo (FastEmbed no trae ese modelo). `python -m repara.embeddings` lo descarga; en Docker va en su propia etapa. Se carga con la primera búsqueda y se suelta tras 60 s sin uso: el proceso pasa de unos 90 MB a unos 600, y vuelve a unos 160. Sin modelo se busca solo por palabras.
 - Un trigger borra el vector al cambiar el texto y encola `embed_issues`. Si se cambia de modelo hay que vaciar `embedding` en una migración y volver a medir `MIN_COSINE` y `MARGIN`.
+
+## Manuales (F5)
+- `documents.py`: job `read_document` y `GET /api/files/{id}/reading`. Trabaja por turnos de 60 s y se vuelve a encolar; cada página se guarda al leerla, así que se puede interrumpir. Para que un PDF nuevo se lea hay que llamar a `enqueue_reading`.
+- `pdf.py`: abre el PDF en otro proceso, sin las claves de la app, con límite de memoria y de tiempo. Nunca abrir un PDF dentro del proceso web. Usa `pypdfium2`: da el mismo texto que PyMuPDF con la mitad de memoria y sin licencia AGPL.
+- Una página con menos de 50 caracteres se considera escaneada y va a Tesseract (300 dpi, `eng+spa`, 1 o 2 s). Máximo 150 por manual y 2,000 páginas en total.
+- `Unreadable` es para lo que no se arregla reintentando (contraseña, PDF dañado, demasiado largo). Los demás errores se reintentan; si se agotan, un trigger pone `failed` con `internal` y el siguiente deploy prueba otra vez.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

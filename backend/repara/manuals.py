@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import storage
 from repara.db import SessionLocal
+from repara.documents import enqueue_reading
 from repara.jobs import enqueue, handler
 from repara.models import File, Job, Machine
 
@@ -76,7 +77,7 @@ async def import_manual(payload: dict[str, Any]) -> None:
         if machine is None:
             await storage.delete(key)
             return
-        await session.execute(
+        file_id = await session.scalar(
             insert(File)
             .values(
                 machine_id=machine.id,
@@ -87,6 +88,9 @@ async def import_manual(payload: dict[str, Any]) -> None:
                 status="ready",
             )
             .on_conflict_do_nothing(index_elements=["storage_key"])
+            .returning(File.id)
         )
+        if file_id is not None:
+            await enqueue_reading(session, file_id)
         await session.commit()
     log.info("manual listo: %s", payload["filename"])

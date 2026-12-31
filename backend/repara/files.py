@@ -14,9 +14,10 @@ from repara import storage
 from repara.access import get_writable
 from repara.config import get_settings
 from repara.db import SessionDep, SessionLocal
+from repara.documents import enqueue_reading
 from repara.jobs import enqueue, handler
-from repara.models import File, Issue, Machine, Step, User
-from repara.schemas import FileCreate, FileOut, Id, Upload
+from repara.models import Document, File, Issue, Machine, Step, User
+from repara.schemas import FileCreate, FileOut, Id, Reading, Upload
 from repara.security import CurrentUser
 
 router = APIRouter(prefix="/api/files", tags=["archivos"])
@@ -36,7 +37,7 @@ def matches_type(head: bytes, mime: str) -> bool:
     return head.startswith(b"%PDF-")
 
 
-def file_out(file: File) -> FileOut:
+def file_out(file: File, document: Document | None = None) -> FileOut:
     return FileOut(
         id=file.id,
         filename=file.filename,
@@ -44,6 +45,7 @@ def file_out(file: File) -> FileOut:
         size=file.size,
         url=storage.download_url(file.storage_key),
         shared=file.owner_id is None,
+        reading=Reading.model_validate(document) if document else None,
     )
 
 
@@ -55,8 +57,9 @@ async def files_by_parent(
     steps: Iterable[int] = (),
 ) -> dict[tuple[str, int], list[FileOut]]:
     """Archivos listos de varios padres en una sola query."""
-    rows = await session.scalars(
-        select(File)
+    rows = await session.execute(
+        select(File, Document)
+        .outerjoin(Document, Document.file_id == File.id)
         .where(
             File.status == "ready",
             File.machine_id.in_(list(machines))
@@ -66,14 +69,14 @@ async def files_by_parent(
         .order_by(File.id)
     )
     found: dict[tuple[str, int], list[FileOut]] = defaultdict(list)
-    for f in rows:
+    for f, document in rows:
         if f.machine_id:
             parent = ("machine", f.machine_id)
         elif f.issue_id:
             parent = ("issue", f.issue_id)
         else:
             parent = ("step", f.step_id)
-        found[parent].append(file_out(f))
+        found[parent].append(file_out(f, document))
     return found
 
 
@@ -136,8 +139,10 @@ async def complete(id: Id, session: SessionDep, user: CurrentUser) -> FileOut:
             await session.commit()
             raise HTTPException(422, "El contenido no corresponde al tipo de archivo")
         file.status = "ready"
+        if file.mime == "application/pdf":
+            await enqueue_reading(session, file.id)
         await session.commit()
-    return file_out(file)
+    return file_out(file, await session.get(Document, file.id))
 
 
 @router.delete("/{id}", status_code=204)
