@@ -42,8 +42,9 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F5 lectura de manuales (hecha): texto, OCR e índice de secciones
 - F6 asistente con citas (hecha): contesta, cita y propone fallas nuevas
 - F8 voz (hecha): preguntar hablando y escuchar un resumen
-- **F9 equipos y roles (en curso)**
-- Siguen: F10 registro de reparaciones, F11 QR, F12 entrenamiento, F13 dashboard. La F7 (evaluación y README) va al final
+- F9 equipos, roles, permisos y actividad (hecha)
+- **F10 registro de reparaciones (en curso)**
+- Siguen: F11 QR, F12 entrenamiento, F13 dashboard. La F7 (evaluación y README) va al final
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
@@ -106,6 +107,12 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `activity.py`: qué hizo cada quien, solo para el admin. Todo endpoint que cambie algo de un equipo llama a `record` (o `record_issue`) antes del commit, y su acción lleva un texto en `did` de `i18n.tsx`. Las visitas se anotan una vez por hora.
 - Los ejemplos salen siempre en su lista; `used_in` dice dónde los usa la persona o sus equipos.
 - El chat con el asistente es de cada persona, y en la actividad solo consta que preguntó, también en las máquinas del equipo.
+
+## Reparaciones (F10)
+- `repairs.py`: firma quien puede editar la máquina (`admin` y `technician`); un aprendiz solo las ve. Quien firmó corrige o borra lo suyo durante 24 horas (`is_open`), también las fotos. Después solo se añaden notas, que no se editan ni se borran. Regla de Xavier: no relajarla.
+- `signed_name`, `signed_email` e `issue_title` son copias a propósito: el registro no cambia aunque la persona se vaya o se edite la falla. `done_at` la elige quien firma; `created_at` no se puede tocar.
+- `User.name` es la firma. Lo escribe cada quien, así que el email va siempre al lado.
+- El asistente lee el historial con `repair_log` y cita `[R7]`. La pregunta trae la zona horaria del navegador, para decir bien las fechas.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

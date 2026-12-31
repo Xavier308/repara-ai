@@ -88,6 +88,7 @@ def writes(team):
         ("POST", "/files/presign", photo | {"machine_id": machine}),
         ("POST", "/files/presign", photo | {"issue_id": issue}),
         ("POST", "/files/presign", photo | {"step_id": step}),
+        ("POST", f"/machines/{machine}/repairs", {"summary": "X"}),
         ("DELETE", f"/machines/{machine}", None),
         ("POST", f"/machines/{machine}/move", {"org_id": team.id}),
         ("POST", f"/machines?org_id={team.id}", HAAS),

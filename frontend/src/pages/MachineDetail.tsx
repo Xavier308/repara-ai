@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Check, ChevronDown, ClipboardPen, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import Assistant from '@/components/Assistant';
@@ -9,6 +9,7 @@ import { ShareMachine, UseExample } from '@/components/Destinations';
 import Manuals from '@/components/Manuals';
 import Nameplate from '@/components/Nameplate';
 import Photos, { Viewer } from '@/components/Photos';
+import Repairs from '@/components/Repairs';
 import { Failed, Loading } from '@/components/Status';
 import Upload from '@/components/Upload';
 import { errorText, useTexts } from '@/i18n';
@@ -127,6 +128,7 @@ function Detail({ machine }: { machine: Machine }) {
 
       <section>
         <Assistant machine={machine} />
+        {!machine.is_template && <Repairs machine={machine} />}
         <div className="page-head">
           <h2>{t.issues}</h2>
           {editable && machine.issues.length > 0 && (
@@ -259,6 +261,12 @@ function IssueRow({
           )}
           {editable && (
             <div className="actions">
+              <Link
+                to={`/maquinas/${machine.id}/reparaciones/nueva?falla=${issue.id}`}
+                className="button dark small"
+              >
+                <ClipboardPen aria-hidden /> {t.logRepair}
+              </Link>
               <Link
                 to={`/maquinas/${machine.id}/fallas/${issue.id}/editar`}
                 className="button quiet small"

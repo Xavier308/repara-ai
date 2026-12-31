@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from fastapi import Path
 from pydantic import (
     AfterValidator,
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     EmailStr,
@@ -50,6 +51,7 @@ class Output(BaseModel):
 
 # --- Cuentas ---
 
+PersonName = text_type(80, 1)
 
 NewPassword = Annotated[str, StringConstraints(min_length=8, max_length=128)]
 
@@ -78,8 +80,13 @@ class Login(Input):
     password: Annotated[str, StringConstraints(max_length=128)]
 
 
+class UserPatch(Input):
+    name: PersonName
+
+
 class UserOut(Output):
     id: int
+    name: str | None
     email: str | None
     is_guest: bool
 
@@ -96,6 +103,7 @@ class FileCreate(Input):
     machine_id: BodyId | None = None
     issue_id: BodyId | None = None
     step_id: BodyId | None = None
+    repair_id: BodyId | None = None
     on_machine_id: BodyId | None = None  # si el issue o el paso es heredado, en qué máquina
     filename: text_type(255, 1)
     mime: Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]
@@ -103,8 +111,9 @@ class FileCreate(Input):
 
     @model_validator(mode="after")
     def one_parent(self) -> "FileCreate":
-        if sum(v is not None for v in (self.machine_id, self.issue_id, self.step_id)) != 1:
-            raise ValueError("Indica exactamente uno: machine_id, issue_id o step_id")
+        parents = (self.machine_id, self.issue_id, self.step_id, self.repair_id)
+        if sum(v is not None for v in parents) != 1:
+            raise ValueError("Indica exactamente uno: machine_id, issue_id, step_id o repair_id")
         return self
 
 
@@ -295,15 +304,17 @@ class SearchResult(BaseModel):
 
 class Question(Input):
     question: text_type(1000, 1)
+    timezone: text_type(64) = "UTC"  # para decir las fechas del historial en su hora
 
 
 class Citation(BaseModel):
-    """Página de un manual (`file_id` y `page`) o falla conocida (`issue_id`)."""
+    """Página de un manual (`file_id` y `page`), falla (`issue_id`) o reparación (`repair_id`)."""
 
     title: str
     file_id: int | None = None
     page: int | None = None
     issue_id: int | None = None
+    repair_id: int | None = None
 
 
 class IssueDraft(BaseModel):
@@ -402,6 +413,7 @@ class Orgs(BaseModel):
 
 class MemberOut(BaseModel):
     user_id: int
+    name: str | None
     email: str | None  # sin email es un invitado de la app
     role: Role
     can_delete: bool
@@ -438,3 +450,53 @@ class ActivityOut(Output):
 class ActivityPage(BaseModel):
     items: list[ActivityOut]
     more: bool
+
+
+# --- Reparaciones ---
+
+
+class RepairIn(Input):
+    kind: Literal["repair", "maintenance"] = "repair"
+    issue_id: BodyId | None = None
+    summary: text_type(5_000, 1)
+    resolved: bool = True
+    minutes: Annotated[int, Field(ge=1, le=100_000)] | None = None
+    done_at: AwareDatetime | None = None  # sin fecha: ahora, o la que ya tenía
+
+
+class NoteIn(Input):
+    text: text_type(5_000, 1)
+
+
+class NoteOut(Output):
+    id: int
+    signed_name: str
+    signed_email: str | None
+    text: str
+    created_at: datetime
+
+
+class RepairOut(Output):
+    id: int
+    machine_id: int
+    issue_id: int | None
+    issue_title: str | None
+    signed_name: str
+    signed_email: str | None
+    kind: Literal["repair", "maintenance"]
+    summary: str
+    resolved: bool
+    minutes: int | None
+    done_at: datetime
+    edited_at: datetime | None
+    created_at: datetime
+    notes: list[NoteOut]
+    files: list[FileOut] = []
+    can_edit: bool = False  # la firmó este usuario y no han pasado 24 horas
+
+
+class RepairPage(BaseModel):
+    items: list[RepairOut]
+    total: int
+    page: int
+    page_size: int

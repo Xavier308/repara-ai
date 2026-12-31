@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Mic, Plus, Send, Volume2, X } from 'lucide-react';
+import { Plus, Volume2 } from 'lucide-react';
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { blocks } from '@/answer';
+import Microphone from '@/components/Microphone';
 import Reader from '@/components/Reader';
 import { errorText, type Texts, useTexts } from '@/i18n';
 import {
@@ -15,7 +16,7 @@ import {
   type IssueDraft,
   type Machine,
 } from '@/services/api';
-import { canRecord, type Recording, record, unlockSpeech } from '@/voice';
+import { canRecord, unlockSpeech } from '@/voice';
 
 /** Contesta preguntas sobre la máquina con su manual y sus fallas, y cita de dónde lo sacó. */
 export default function Assistant({ machine }: { machine: Machine }) {
@@ -173,7 +174,8 @@ export default function Assistant({ machine }: { machine: Machine }) {
           </button>
           {canRecord() && (
             <Microphone
-              machine={machine}
+              machineId={machine.id}
+              label={t.speakQuestion}
               disabled={ask.isPending}
               onStart={() => setReading(null)}
               onText={(question) => {
@@ -200,129 +202,6 @@ export default function Assistant({ machine }: { machine: Machine }) {
   );
 }
 
-const BARS = 48; // unos 4 segundos de voz
-
-/** Se toca, se habla y se envía con el botón, o solo al callar. La gráfica muestra que oye. */
-function Microphone({
-  machine,
-  disabled,
-  onStart,
-  onText,
-}: {
-  machine: Machine;
-  disabled: boolean;
-  onStart: () => void;
-  onText: (text: string) => void;
-}) {
-  const t = useTexts();
-  const [state, setState] = useState<'idle' | 'opening' | 'recording' | 'sending'>('idle');
-  const [levels, setLevels] = useState<number[]>([]);
-  const [problem, setProblem] = useState('');
-  const current = useRef<Recording | null>(null);
-  const cancelled = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      current.current?.cancel(); // al salir de la página se apaga el micrófono
-    };
-  }, []);
-
-  const start = async () => {
-    onStart();
-    unlockSpeech();
-    setProblem('');
-    setLevels([]);
-    setState('opening');
-    try {
-      const recording = await record((level) =>
-        setLevels((old) => [...old, level].slice(-BARS)),
-      );
-      cancelled.current = false;
-      current.current = recording;
-      if (!mounted.current) recording.cancel();
-      setState('recording');
-      const audio = await recording.result;
-      if (!mounted.current) return;
-      if (cancelled.current) return;
-      if (!audio) {
-        setProblem(t.notHeard);
-        return;
-      }
-      setState('sending');
-      const { text } = await api.transcribe(machine.id, audio);
-      if (!mounted.current) return;
-      if (text) onText(text);
-      else setProblem(t.notHeard);
-    } catch (error) {
-      if (error instanceof ApiError)
-        setProblem(error.status === 429 ? t.assistantLimit : t.voiceFailed);
-      else setProblem(t.noMicrophone);
-    } finally {
-      current.current = null;
-      setState('idle');
-    }
-  };
-
-  if (state === 'idle')
-    return (
-      <>
-        <button
-          type="button"
-          className="microphone"
-          aria-label={t.speakQuestion}
-          disabled={disabled}
-          onClick={() => void start()}
-        >
-          <Mic aria-hidden />
-        </button>
-        {problem && (
-          <p className="error voice-status" role="status">
-            {problem}
-          </p>
-        )}
-      </>
-    );
-  const recording = state === 'recording';
-  return (
-    <div className="recorder">
-      <p role="status">
-        {recording ? t.listening : state === 'opening' ? t.openingMicrophone : t.understanding}
-      </p>
-      <div className={recording ? 'wave' : 'wave still'} aria-hidden>
-        {Array.from({ length: BARS }, (_, n) => (
-          <i key={n} style={{ height: `${8 + 92 * (levels[levels.length - BARS + n] ?? 0)}%` }} />
-        ))}
-      </div>
-      {recording && (
-        <>
-          <div className="actions">
-            <button
-              type="button"
-              className="button primary"
-              onClick={() => current.current?.stop()}
-            >
-              <Send aria-hidden /> {t.sendRecording}
-            </button>
-            <button
-              type="button"
-              className="button quiet"
-              onClick={() => {
-                cancelled.current = true;
-                current.current?.cancel();
-              }}
-            >
-              <X aria-hidden /> {t.cancel}
-            </button>
-          </div>
-          <p className="hint">{t.sendsItself}</p>
-        </>
-      )}
-    </div>
-  );
-}
-
 function failure(t: Texts, error: unknown): string {
   const status = error instanceof ApiError ? error.status : -1;
   if (status === 429) return t.assistantLimit;
@@ -333,6 +212,7 @@ function describe(t: Texts, step: ChatStep | null): string {
   if (step?.step === 'search') return t.stepSearch(step.query);
   if (step?.step === 'read') return t.stepRead(step.first, step.last);
   if (step?.step === 'draft') return t.stepDraft;
+  if (step?.step === 'log') return t.stepLog;
   return step ? t.stepIssues : t.stepThinking;
 }
 
@@ -403,6 +283,17 @@ function SaveDraft({ draft, machine }: { draft: IssueDraft; machine: Machine }) 
 
 function Cite({ citation, machine }: { citation: Citation; machine: Machine }) {
   const t = useTexts();
+  if (citation.repair_id)
+    return (
+      <Link
+        className="cite"
+        title={citation.title}
+        to={`?reparacion=${citation.repair_id}`}
+        replace
+      >
+        {t.citeRepair}
+      </Link>
+    );
   if (citation.issue_id) {
     // Si el usuario ya editó la falla del ejemplo, su copia tiene otro id.
     const issue = machine.issues.find(

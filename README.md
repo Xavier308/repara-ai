@@ -65,6 +65,10 @@ Varias personas comparten máquinas, manuales y fallas. Cada una tiene un rol:
 
 El servidor comprueba el rol en cada petición. El admin ve un registro de actividad: quién abrió, añadió, editó o borró cada cosa. Una máquina de otro equipo responde como si no existiera.
 
+### Registro de reparaciones
+
+Cada reparación o mantenimiento queda firmado, con fecha y hora, la falla que era, lo que se hizo (se puede dictar), fotos y notas. Quien firma puede corregirlo durante 24 horas; después solo se le añaden notas, para que sirva de evidencia. El asistente también lo consulta: "¿cuándo se cambió esto por última vez?".
+
 ### Voz
 
 Para cuando se tienen las manos ocupadas: se toca el micrófono, se habla y la app contesta en voz alta, con la respuesta completa y sus citas en pantalla. En voz alta va solo un resumen breve; el detalle queda en el texto.

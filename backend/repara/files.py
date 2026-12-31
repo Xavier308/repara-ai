@@ -17,7 +17,7 @@ from repara.config import get_settings
 from repara.db import SessionDep, SessionLocal
 from repara.documents import enqueue_reading
 from repara.jobs import enqueue, handler
-from repara.models import Document, File, Issue, Machine, Solution, Step, User
+from repara.models import Document, File, Issue, Machine, Repair, Solution, Step, User
 from repara.schemas import FileCreate, FileOut, Id, Reading, Upload
 from repara.security import CurrentUser
 
@@ -56,6 +56,7 @@ async def files_by_parent(
     machines: Iterable[int] = (),
     issues: Iterable[int] = (),
     steps: Iterable[int] = (),
+    repairs: Iterable[int] = (),
 ) -> dict[tuple[str, int], list[FileOut]]:
     """Archivos listos de varios padres en una sola query."""
     rows = await session.execute(
@@ -65,7 +66,8 @@ async def files_by_parent(
             File.status == "ready",
             File.machine_id.in_(list(machines))
             | File.issue_id.in_(list(issues))
-            | File.step_id.in_(list(steps)),
+            | File.step_id.in_(list(steps))
+            | File.repair_id.in_(list(repairs)),
         )
         .order_by(File.id)
     )
@@ -75,8 +77,10 @@ async def files_by_parent(
             parent = ("machine", f.machine_id)
         elif f.issue_id:
             parent = ("issue", f.issue_id)
-        else:
+        elif f.step_id:
             parent = ("step", f.step_id)
+        else:
+            parent = ("repair", f.repair_id)
         found[parent].append(file_out(f, document))
     return found
 
@@ -88,7 +92,11 @@ def with_machine(query: Select) -> Select:
         .outerjoin(Step, File.step_id == Step.id)
         .outerjoin(Solution, Step.solution_id == Solution.id)
         .outerjoin(Issue, Issue.id == func.coalesce(File.issue_id, Solution.issue_id))
-        .join(Machine, Machine.id == func.coalesce(File.machine_id, Issue.machine_id))
+        .outerjoin(Repair, File.repair_id == Repair.id)
+        .join(
+            Machine,
+            Machine.id == func.coalesce(File.machine_id, Issue.machine_id, Repair.machine_id),
+        )
     )
 
 
@@ -103,6 +111,8 @@ async def own_file(session: AsyncSession, id: int, user: User) -> File:
 
 @router.post("/presign", status_code=201)
 async def presign(data: FileCreate, session: SessionDep, user: CurrentUser) -> Upload:
+    from repara.repairs import editable_repair  # repairs usa este módulo
+
     settings = get_settings()
     is_pdf = data.mime == "application/pdf"
     limit = settings.max_pdf_bytes if is_pdf else settings.max_image_bytes
@@ -114,10 +124,13 @@ async def presign(data: FileCreate, session: SessionDep, user: CurrentUser) -> U
     on = data.on_machine_id
     # Si el issue o el paso es heredado, el archivo se adjunta a la copia del usuario.
     parent: dict[str, int | None] = {"machine_id": None, "issue_id": None, "step_id": None}
+    parent["repair_id"] = None
     if data.machine_id:
         parent["machine_id"] = (await get_writable(session, Machine, data.machine_id, user)).id
     elif data.issue_id:
         parent["issue_id"] = (await get_writable(session, Issue, data.issue_id, user, on)).id
+    elif data.repair_id:
+        parent["repair_id"] = (await editable_repair(session, data.repair_id, user))[0].id
     else:
         parent["step_id"] = (await get_writable(session, Step, data.step_id, user, on)).id
 
@@ -167,6 +180,8 @@ async def complete(
 @router.delete("/{id}", status_code=204)
 async def remove(id: Id, session: SessionDep, user: CurrentUser) -> None:
     """Lo borra quien puede editar su máquina, aunque lo haya subido otro del equipo."""
+    from repara.repairs import editable_repair
+
     row = (
         await session.execute(
             with_machine(select(File, Machine))
@@ -177,6 +192,8 @@ async def remove(id: Id, session: SessionDep, user: CurrentUser) -> None:
     if row is None:
         raise not_found()
     file, machine = row
+    if file.repair_id is not None:  # la evidencia también queda fija a las 24 horas
+        await editable_repair(session, file.repair_id, user)
     record(session, user, "delete_file", machine=machine, subject=file.filename)
     await session.delete(file)
     await session.commit()

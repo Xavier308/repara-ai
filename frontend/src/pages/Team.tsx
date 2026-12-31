@@ -65,10 +65,11 @@ function Members({ org }: { org: OrgDetail }) {
         <p className="hint">{t.activityNotice}</p>
         <ul className="rows people">
           {org.members.map((member) => {
-            const name = member.email ?? t.guest;
+            const name = member.email ?? member.name ?? t.guest;
             return (
               <li key={member.user_id}>
                 <span>
+                  {member.name && member.email && <strong>{member.name} </strong>}
                   {name} {member.is_me && <span className="muted">({t.you})</span>}
                 </span>
                 {admin ? (
