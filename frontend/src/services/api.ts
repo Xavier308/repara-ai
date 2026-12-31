@@ -14,6 +14,8 @@ export interface Reading {
   error: string | null;
   index_status: 'none' | 'processing' | 'ready' | 'failed';
   indexed_pages: number;
+  /** Se le avisará por email al terminar. */
+  notify: boolean;
 }
 
 export interface Section {
@@ -289,7 +291,7 @@ export const api = {
   saveIssue: (id: number, data: IssueInput) => request<Issue>('PUT', `/issues/${id}`, data),
   deleteIssue: (id: number) => request<void>('DELETE', `/issues/${id}`),
 
-  async upload(parent: Parent, file: File) {
+  async upload(parent: Parent, file: File, language: 'es' | 'en') {
     const target = await request<{ file_id: number; url: string; fields: Record<string, string> }>(
       'POST',
       '/files/presign',
@@ -300,7 +302,7 @@ export const api = {
     form.append('file', file);
     const res = await fetch(target.url, { method: 'POST', body: form }).catch(() => null);
     if (!res?.ok) throw new ApiError(res?.status ?? 0);
-    return request<FileInfo>('POST', `/files/${target.file_id}/complete`);
+    return request<FileInfo>('POST', `/files/${target.file_id}/complete?language=${language}`);
   },
   reading: (fileId: number) => request<Reading>('GET', `/files/${fileId}/reading`),
   sections: (fileId: number) => request<Section[]>('GET', `/files/${fileId}/sections`),

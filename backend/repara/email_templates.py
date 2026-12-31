@@ -41,7 +41,7 @@ WELCOME = {
         "cada vez que arreglas una.",
         "start": "Para empezar:",
         "steps": [
-            ("Mira un ejemplo", "Hay siete máquinas con fallas conocidas y su manual."),
+            ("Mira un ejemplo", "Hay ocho máquinas con fallas conocidas y su manual."),
             ("Personalízalo", "Se añade a tus máquinas y lo adaptas a tu taller."),
             ("Anota tus reparaciones", "Guarda cada falla con los pasos que la resolvieron."),
         ],
@@ -56,13 +56,49 @@ WELCOME = {
         "every time you fix one.",
         "start": "To get started:",
         "steps": [
-            ("Look at an example", "There are seven machines with known issues and their manual."),
+            ("Look at an example", "There are eight machines with known issues and their manual."),
             ("Customize it", "It’s added to your machines and you adapt it to your shop."),
             ("Write down your repairs", "Save each issue with the steps that solved it."),
         ],
         "button": "Open Repara AI",
         "why": "You’re getting this email because an account was created with {email}.",
         "author": "Repara AI is a portfolio project by Xavier J. Cruz",
+    },
+}
+
+
+MANUAL = {
+    "es": {
+        "ready": {
+            "subject": "Tu manual está listo: {machine}",
+            "title": "Tu manual está listo",
+            "intro": "Terminamos de leer “{filename}”. Ya puedes preguntarle al asistente sobre "
+            "{machine}, y te dirá en qué página está cada respuesta.",
+        },
+        "failed": {
+            "subject": "No pudimos leer tu manual: {machine}",
+            "title": "No pudimos leer tu manual",
+            "intro": "Algo falló al leer “{filename}”, de {machine}. Bórralo de la máquina y "
+            "súbelo otra vez.",
+        },
+        "button": "Abrir la máquina",
+        "why": "Recibes este email porque subiste un manual que tardaba en procesarse.",
+    },
+    "en": {
+        "ready": {
+            "subject": "Your manual is ready: {machine}",
+            "title": "Your manual is ready",
+            "intro": "We’ve finished reading “{filename}”. You can now ask the assistant about "
+            "{machine}, and it will tell you which page each answer is on.",
+        },
+        "failed": {
+            "subject": "We couldn’t read your manual: {machine}",
+            "title": "We couldn’t read your manual",
+            "intro": "Something went wrong while reading “{filename}”, for {machine}. Delete it "
+            "from the machine and upload it again.",
+        },
+        "button": "Open the machine",
+        "why": "You’re getting this email because you uploaded a manual that took a while.",
     },
 }
 
@@ -90,6 +126,15 @@ font-size:17px;line-height:1.5;color:{INK};">{body}</td></tr>
 </table>
 </body>
 </html>"""
+
+
+def _button(link: str, label: str) -> str:
+    return (
+        f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:10px;">'
+        f'<tr><td bgcolor="{LIME}" style="border:2px solid {INK};border-radius:6px;">'
+        f'<a href="{link}" style="display:inline-block;padding:13px 24px;{FONT}font-size:17px;'
+        f'font-weight:700;color:{INK};text-decoration:none;">{label}</a></td></tr></table>'
+    )
 
 
 def code(value: str, minutes: int, language: Language) -> Content:
@@ -132,10 +177,7 @@ def welcome(email: str, url: str, language: Language) -> Content:
         f'<p style="margin:0 0 24px;">{t["intro"]}</p>'
         f'<p style="margin:0 0 14px;font-weight:700;">{t["start"]}</p>'
         f'<table role="presentation" cellpadding="0" cellspacing="0">{steps}</table>'
-        f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:10px;">'
-        f'<tr><td bgcolor="{LIME}" style="border:2px solid {INK};border-radius:6px;">'
-        f'<a href="{link}" style="display:inline-block;padding:13px 24px;{FONT}font-size:17px;'
-        f'font-weight:700;color:{INK};text-decoration:none;">{t["button"]}</a></td></tr></table>'
+        + _button(link, t["button"])
     )
     footer = (
         f'<p style="margin:0 0 6px;">{escape(why)}</p>'
@@ -147,4 +189,22 @@ def welcome(email: str, url: str, language: Language) -> Content:
         text=f"{t['title']}\n\n{t['intro']}\n\n{t['start']}\n{steps_text}\n\n"
         f"{t['button']}: {link}\n\n{why}\n{t['author']}: {PORTFOLIO}\n",
         html=_page(language, t["intro"], header, body, footer),
+    )
+
+
+def manual(*, ready: bool, filename: str, machine: str, link: str, language: Language) -> Content:
+    t = MANUAL[language]
+    state = t["ready" if ready else "failed"]
+    intro = state["intro"].format(filename=filename, machine=machine)
+    safe = escape(intro)
+    header = '<p style="margin:0;padding:18px 28px;font-size:22px;font-weight:700;">Repara AI</p>'
+    body = (
+        f'<h1 style="margin:0 0 12px;font-size:26px;line-height:1.2;">{state["title"]}</h1>'
+        f'<p style="margin:0 0 18px;">{safe}</p>' + _button(link, t["button"])
+    )
+    subject = " ".join(state["subject"].format(machine=machine).split())
+    return Content(
+        subject=subject,
+        text=f"{state['title']}\n\n{intro}\n\n{t['button']}: {link}\n\n{t['why']}\n",
+        html=_page(language, safe, header, body, t["why"]),
     )

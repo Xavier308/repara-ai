@@ -1321,5 +1321,188 @@
         ]
       }
     ]
+  },
+  {
+    "key": "vitros-250",
+    "name": "Vitros 250",
+    "model": "250",
+    "series": "VITROS",
+    "manufacturer": "Ortho Clinical Diagnostics",
+    "category": "Clinical Laboratory",
+    "department": "Chemistry",
+    "machine_type": "Clinical Analyzer",
+    "description": "The Vitros 250 is a dry-slide chemistry analyzer for serum, urine and cerebrospinal fluid. It holds up to 40 patient samples at a time and reports most results in two to eight minutes.",
+    "issues": [
+      {
+        "key": "VITROS-001",
+        "title": "Slide Cartridge Bar Code Error",
+        "description": "The status console shows a bar code error for slide supply 1 or 2, with an audible signal, and the cartridge is not loaded.",
+        "keywords": [
+          "VITROS-001",
+          "bar code",
+          "cartridge",
+          "slide supply",
+          "Error de código de barras",
+          "cartucho"
+        ],
+        "solutions": [
+          {
+            "title": "Reload the Cartridge",
+            "steps": [
+              "Remove the cartridge from the loading station",
+              "Load it again",
+              "If the message comes back, follow the Maintenance and Diagnostics manual"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "VITROS-002",
+        "title": "Slide Cartridge Rejected: Unknown Generation or Unsupported SO Number",
+        "description": "The analyzer won't load the cartridge because the calibration diskette data on the hard disk doesn't cover its generation or its test type.",
+        "keywords": [
+          "VITROS-002",
+          "generation",
+          "SO number",
+          "calibration diskette",
+          "Gen desconocida",
+          "No soportado SO"
+        ],
+        "solutions": [
+          {
+            "title": "Remove the Cartridge",
+            "steps": [
+              "Remove the cartridge from the loading station",
+              "Check the generation and lot number on the cartridge",
+              "Follow the Maintenance and Diagnostics manual to update the calibration data"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "VITROS-003",
+        "title": "Slide Supply Full",
+        "description": "A new cartridge can't be loaded: the slide supply has no empty positions and no empty cartridges to replace.",
+        "keywords": [
+          "VITROS-003",
+          "slide supply",
+          "cartridge",
+          "full",
+          "Tambor lleno",
+          "cartucho"
+        ],
+        "solutions": [
+          {
+            "title": "Free a Position",
+            "steps": [
+              "Remove the cartridge from the loading station",
+              "Unload a cartridge from the Slide Management screen, or wait until the analyzer empties one",
+              "Load the new cartridge again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "VITROS-004",
+        "title": "Too Many Lots or Generations Loaded",
+        "description": "The cartridge is rejected because the analyzer already holds four lots or two generations of the same test.",
+        "keywords": [
+          "VITROS-004",
+          "lot",
+          "generation",
+          "cartridge",
+          "Máx. lotes cargados",
+          "Máx gen. cargadas"
+        ],
+        "solutions": [
+          {
+            "title": "Unload an Older Lot",
+            "steps": [
+              "Remove the cartridge from the loading station",
+              "Unload one of the lots or generations already on the analyzer",
+              "Load the new cartridge again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "VITROS-005",
+        "title": "No Mixing Cup Available",
+        "description": "Sampling is turned off and the screen shows a missing mixing cup error. The analyzer needs a cup array for an on-analyzer dilution and its sensor doesn't find one.",
+        "keywords": [
+          "VITROS-005",
+          "mixing cup",
+          "dilution",
+          "sampling",
+          "No hay copa de mezclado",
+          "copas"
+        ],
+        "solutions": [
+          {
+            "title": "Load Mixing Cup Arrays",
+            "steps": [
+              "Slide the cup arrays into the supply at the front of the analyzer, up to five",
+              "Push them gently toward the back so that none sticks out",
+              "Always keep more than one array on the analyzer"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "VITROS-006",
+        "title": "Touchscreen Not Responding",
+        "description": "The touchscreen doesn't respond, so the analyzer can't be shut down from the main menu and its program has to be reloaded.",
+        "keywords": [
+          "VITROS-006",
+          "touchscreen",
+          "restart",
+          "reboot",
+          "pantalla táctil",
+          "reiniciar"
+        ],
+        "solutions": [
+          {
+            "title": "Restart the Analyzer",
+            "steps": [
+              "If the screen still responds, touch the shutdown box in the main menu and wait for the message that shutdown is complete",
+              "Move the main power switch to O (OFF). Use it directly only if the screen doesn't respond: data can be lost",
+              "Leave the analyzer off for at least two minutes",
+              "Move the switch to I (ON) and wait about ten minutes for the main menu",
+              "Check that the date and time in the upper right corner are correct"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "VITROS-007",
+        "title": "Calibration Interrupted by a Malfunction",
+        "description": "The analyzer turns sampling off and returns the calibration tray to its sector before the calibration is finished.",
+        "keywords": [
+          "VITROS-007",
+          "calibration",
+          "sampling",
+          "tray",
+          "calibración interrumpida"
+        ],
+        "solutions": [
+          {
+            "title": "Cancel and Start Over",
+            "steps": [
+              "Correct the malfunction",
+              "Reinitialize the analyzer",
+              "Touch the calibration programming box in the main menu",
+              "Cancel the interrupted calibration group",
+              "Remove the tray and run the calibration again"
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "vitros-250.webp",
+    "manual": {
+      "filename": "Vitros 250 - Manual del usuario.pdf",
+      "url": null,
+      "sha256": "877e83ab430edebffabe3388e7793393e7cd89b71372f8fb469030f7aa5b7c59"
+    }
   }
 ]

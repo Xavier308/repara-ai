@@ -17,6 +17,7 @@ from sqlalchemy import text
 import repara.documents  # noqa: F401  registra el que lee manuales
 import repara.files  # noqa: F401  registra los handlers de archivos
 import repara.manuals  # noqa: F401  registra el que importa manuales
+import repara.notices  # noqa: F401  registra el aviso de manual listo
 import repara.search  # noqa: F401  registra el que calcula los vectores
 import repara.sections  # noqa: F401  registra el que hace su índice
 from repara import embeddings
