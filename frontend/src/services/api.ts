@@ -2,6 +2,7 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export interface User {
   id: number;
+  name: string | null;
   email: string | null;
   is_guest: boolean;
 }
@@ -124,6 +125,7 @@ export interface Citation {
   file_id?: number;
   page?: number;
   issue_id?: number;
+  repair_id?: number;
 }
 
 /** Falla que propone el asistente. Se abre en el formulario; no se guarda sola. */
@@ -155,6 +157,7 @@ export type ChatStep =
   | { step: 'search'; query: string }
   | { step: 'read'; first: number; last: number }
   | { step: 'issues' }
+  | { step: 'log' }
   | { step: 'draft' };
 
 type ChatEvent =
@@ -178,11 +181,48 @@ export interface Orgs {
 
 export interface Member {
   user_id: number;
+  name: string | null;
   email: string | null;
   role: Role;
   can_delete: boolean;
   can_invite: boolean;
   is_me: boolean;
+}
+
+export interface Note {
+  id: number;
+  signed_name: string;
+  signed_email: string | null;
+  text: string;
+  created_at: string;
+}
+
+export interface Repair {
+  id: number;
+  machine_id: number;
+  issue_id: number | null;
+  issue_title: string | null;
+  signed_name: string;
+  signed_email: string | null;
+  kind: 'repair' | 'maintenance';
+  summary: string;
+  resolved: boolean;
+  minutes: number | null;
+  done_at: string;
+  edited_at: string | null;
+  created_at: string;
+  notes: Note[];
+  files: FileInfo[];
+  can_edit: boolean;
+}
+
+export interface RepairInput {
+  kind: Repair['kind'];
+  issue_id: number | null;
+  summary: string;
+  resolved: boolean;
+  minutes: number | null;
+  done_at: string | null;
 }
 
 export interface Activity {
@@ -304,7 +344,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 /** La API va contando lo que hace, una línea de JSON por paso, y termina con la respuesta. */
 async function ask(machineId: number, question: string, onStep: (step: ChatStep) => void) {
-  const res = await send('POST', `/machines/${machineId}/chat`, { question });
+  const res = await send('POST', `/machines/${machineId}/chat`, {
+    question,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
   let pending = '';
   for (;;) {
@@ -324,7 +367,10 @@ async function ask(machineId: number, question: string, onStep: (step: ChatStep)
 }
 
 type Session = { token: string; user: User };
-type Parent = { machine_id: number } | { issue_id: number; on_machine_id: number };
+type Parent =
+  | { machine_id: number }
+  | { issue_id: number; on_machine_id: number }
+  | { repair_id: number };
 
 export const api = {
   register: (email: string, password: string) =>
@@ -338,6 +384,7 @@ export const api = {
     request<Session>('POST', '/auth/confirm', { email, password, code, language }),
   guest: () => request<Session>('POST', '/auth/guest'),
   me: () => request<User>('GET', '/auth/me'),
+  rename: (name: string) => request<User>('PATCH', '/auth/me', { name }),
 
   orgs: () => request<Orgs>('GET', '/orgs'),
   org: (id: number) => request<OrgDetail>('GET', `/orgs/${id}`),
@@ -398,6 +445,19 @@ export const api = {
     request<{ text: string }>('POST', `/machines/${machineId}/transcribe`, audio),
   speech: async (machineId: number, messageId: number) =>
     (await send('POST', `/machines/${machineId}/chat/${messageId}/speech`)).blob(),
+
+  repairs: (machineId: number, page: number) =>
+    request<{ items: Repair[]; total: number; page: number; page_size: number }>(
+      'GET',
+      `/machines/${machineId}/repairs?page=${page}&page_size=5`,
+    ),
+  repair: (id: number) => request<Repair>('GET', `/repairs/${id}`),
+  addRepair: (machineId: number, data: RepairInput) =>
+    request<Repair>('POST', `/machines/${machineId}/repairs`, data),
+  editRepair: (id: number, data: RepairInput) => request<Repair>('PUT', `/repairs/${id}`, data),
+  deleteRepair: (id: number) => request<void>('DELETE', `/repairs/${id}`),
+  addNote: (id: number, text: string) =>
+    request<Repair>('POST', `/repairs/${id}/notes`, { text }),
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),

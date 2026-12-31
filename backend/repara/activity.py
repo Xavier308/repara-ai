@@ -25,6 +25,13 @@ VIEW_AGAIN = 3600  # abrir varias veces la misma máquina en una hora cuenta com
 _views: dict[tuple[int, int], float] = {}
 
 
+def label(user: User) -> str:
+    """Con el email siempre a la vista: el nombre lo escribe cada quien."""
+    if user.name and user.email:
+        return f"{user.name} ({user.email})"
+    return user.name or user.email or ""
+
+
 def record(
     session: AsyncSession,
     user: User,
@@ -42,7 +49,7 @@ def record(
     entry = Activity(
         org_id=org_id,
         user_id=user.id,
-        actor=user.email or "",
+        actor=label(user),
         action=action,
         subject=subject,
         value=value,

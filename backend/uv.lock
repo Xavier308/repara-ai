@@ -1800,6 +1800,7 @@ dependencies = [
     { name = "pypdfium2" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "tokenizers" },
+    { name = "tzdata" },
     { name = "uvicorn" },
 ]
 
@@ -1828,6 +1829,7 @@ requires-dist = [
     { name = "pypdfium2", specifier = ">=5.16.1" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1" },
     { name = "tokenizers", specifier = ">=1.0.1" },
+    { name = "tzdata", specifier = ">=2026.6" },
     { name = "uvicorn", specifier = ">=0.58" },
 ]
 

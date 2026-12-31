@@ -53,6 +53,7 @@ class User(Base):
     email: Mapped[str | None]
     password_hash: Mapped[str | None]
     is_guest: Mapped[bool] = mapped_column(server_default=text("false"))
+    name: Mapped[str | None]  # con el que firma sus reparaciones
     # Va dentro del token: al subirla, los tokens anteriores dejan de servir.
     session_version: Mapped[int] = mapped_column(server_default=text("0"))
     created_at: Mapped[CreatedAt]
@@ -230,15 +231,62 @@ class Step(Base):
     text: Mapped[str]
 
 
+class Repair(Base):
+    """Reparación o mantenimiento que alguien hizo y firmó. Ver repara/repairs.py.
+
+    La firma y el título de la falla se copian: el registro no cambia aunque la persona se vaya,
+    se cambie el nombre o se edite la falla.
+    """
+
+    __tablename__ = "repairs"
+    __table_args__ = (
+        CheckConstraint("kind IN ('repair', 'maintenance')", name="kind"),
+        Index("ix_repairs_machine_id_done_at", "machine_id", "done_at", "id"),
+    )
+
+    id: Mapped[PK]
+    machine_id: Mapped[int] = fk("machines.id")
+    issue_id: Mapped[int | None] = fk("issues.id", "SET NULL", index=True)
+    issue_title: Mapped[str | None]
+    user_id: Mapped[int | None] = fk("users.id", "SET NULL", index=True)
+    signed_name: Mapped[str]
+    signed_email: Mapped[str | None]
+    kind: Mapped[str]
+    summary: Mapped[str]
+    resolved: Mapped[bool]
+    minutes: Mapped[int | None]
+    done_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[CreatedAt]
+
+    notes: Mapped[list["RepairNote"]] = relationship(order_by="RepairNote.id", lazy="raise")
+
+
+class RepairNote(Base):
+    """Lo que se añade después. No se edita ni se borra."""
+
+    __tablename__ = "repair_notes"
+
+    id: Mapped[PK]
+    repair_id: Mapped[int] = fk("repairs.id", index=True)
+    user_id: Mapped[int | None] = fk("users.id", "SET NULL", index=True)
+    signed_name: Mapped[str]
+    signed_email: Mapped[str | None]
+    text: Mapped[str]
+    created_at: Mapped[CreatedAt]
+
+
 class File(Base):
-    """Archivo en el bucket, unido a una máquina, un issue o un paso.
+    """Archivo en el bucket, unido a una máquina, un issue, un paso o una reparación.
 
     Al borrar la fila (también en cascada), un trigger encola el borrado del objeto.
     """
 
     __tablename__ = "files"
     __table_args__ = (
-        CheckConstraint("num_nonnulls(machine_id, issue_id, step_id) = 1", name="one_parent"),
+        CheckConstraint(
+            "num_nonnulls(machine_id, issue_id, step_id, repair_id) = 1", name="one_parent"
+        ),
         CheckConstraint("status IN ('pending', 'ready')", name="status"),
     )
 
@@ -247,6 +295,7 @@ class File(Base):
     machine_id: Mapped[int | None] = fk("machines.id", index=True)
     issue_id: Mapped[int | None] = fk("issues.id", index=True)
     step_id: Mapped[int | None] = fk("steps.id", index=True)
+    repair_id: Mapped[int | None] = fk("repairs.id", index=True)
     storage_key: Mapped[str] = mapped_column(unique=True)
     filename: Mapped[str]
     mime: Mapped[str]

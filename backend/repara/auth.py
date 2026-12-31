@@ -8,7 +8,16 @@ from repara.db import SessionDep
 from repara.email_templates import Language
 from repara.jobs import enqueue
 from repara.models import User
-from repara.schemas import AuthOptions, CodeRequest, Confirm, Login, Register, Session, UserOut
+from repara.schemas import (
+    AuthOptions,
+    CodeRequest,
+    Confirm,
+    Login,
+    Register,
+    Session,
+    UserOut,
+    UserPatch,
+)
 from repara.security import (
     CurrentUser,
     OptionalUser,
@@ -134,4 +143,12 @@ async def guest(session: SessionDep) -> Session:
 
 @router.get("/me")
 async def me(user: CurrentUser) -> UserOut:
+    return UserOut.model_validate(user)
+
+
+@router.patch("/me")
+async def update_me(data: UserPatch, session: SessionDep, user: CurrentUser) -> UserOut:
+    """Las firmas ya puestas conservan el nombre que tenían."""
+    user.name = data.name
+    await session.commit()
     return UserOut.model_validate(user)

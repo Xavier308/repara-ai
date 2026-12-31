@@ -117,7 +117,7 @@ async def get_org(id: Id, session: SessionDep, user: CurrentUser) -> OrgDetail:
     if org is None:  # borrado por otra petición
         raise not_found()
     rows = await session.execute(
-        select(User.email, Membership)
+        select(User.email, User.name, Membership)
         .join(Membership, Membership.user_id == User.id)
         .where(Membership.org_id == id)
         .order_by(Membership.created_at, User.id)
@@ -125,13 +125,14 @@ async def get_org(id: Id, session: SessionDep, user: CurrentUser) -> OrgDetail:
     members = [
         MemberOut(
             user_id=m.user_id,
+            name=name,
             email=address,
             role=m.role,
             can_delete=m.role == "admin" or m.can_delete,
             can_invite=m.role == "admin" or m.can_invite,
             is_me=m.user_id == user.id,
         )
-        for address, m in rows
+        for address, name, m in rows
     ]
     me = next((m for m in members if m.is_me), None)
     if me is None:  # lo quitaron en ese instante

@@ -44,7 +44,7 @@ export default function TeamActivity() {
           <option value="">{t.everyone}</option>
           {org.data.members.map((member) => (
             <option key={member.user_id} value={member.user_id}>
-              {member.email ?? t.guest}
+              {member.name ?? member.email ?? t.guest}
             </option>
           ))}
         </select>
