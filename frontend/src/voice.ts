@@ -50,7 +50,7 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
   } while (samples.every((x) => x === 0) && performance.now() - opened < OPEN_MS);
 
   const started = performance.now();
-  let noise = 1; // ruido de fondo: en una planta es alto, así que se mide sobre la marcha
+  const isVoice = voiceDetector();
   let heard = false;
   let lastVoice = started;
   let cancelled = false;
@@ -60,13 +60,12 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
   const timer = setInterval(() => {
     analyser.getFloatTimeDomainData(samples);
     const level = Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
-    noise = Math.min(level, noise * 1.02 + 0.00005);
     const now = performance.now();
-    if (level > Math.max(0.012, noise * 2)) {
+    if (isVoice(level)) {
       heard = true;
       lastVoice = now;
     }
-    onLevel(Math.min(1, level * 6));
+    onLevel(Math.min(1, Math.sqrt(level * 4))); // la raíz deja ver también la voz baja
     const quiet = now - lastVoice;
     if (now - started > MAX_MS || quiet > (heard ? SILENCE_MS : GIVE_UP_MS)) stop();
   }, 80);
@@ -95,6 +94,24 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
       cancelled = true;
       stop();
     },
+  };
+}
+
+/**
+ * Dice si un volumen es voz o ruido de fondo. El teléfono sube el volumen solo cuando nadie habla,
+ * así que el ruido se oye fuerte: por eso se compara también con lo alto que habló la persona.
+ */
+export function voiceDetector() {
+  const recent: number[] = []; // unos 3 segundos
+  let smooth = 0;
+  let loudest = 0;
+  return (level: number) => {
+    smooth += (level - smooth) * 0.4; // un golpe suelto no cuenta como voz
+    recent.push(smooth);
+    if (recent.length > 40) recent.shift();
+    const background = [...recent].sort((a, b) => a - b)[Math.floor(recent.length * 0.2)];
+    loudest = Math.max(smooth, loudest * 0.998);
+    return smooth > Math.max(0.012, Math.min(background * 1.8, loudest * 0.6), loudest * 0.3);
   };
 }
 
