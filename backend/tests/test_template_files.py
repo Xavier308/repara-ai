@@ -8,7 +8,8 @@ import pytest
 from sqlalchemy import text
 
 from repara import storage
-from repara.seed.__main__ import DATA, seed
+from repara.manuals import DATA, manual_key
+from repara.seed.__main__ import seed
 from tests.test_files import add_file, keys, run_all_jobs
 from tests.test_templates import detail, fork, listing
 
@@ -41,7 +42,7 @@ def origin():
 
 def template(url, sha256=None, image="haas.webp"):
     manual = {"filename": "Manual.pdf", "url": url, "sha256": sha256} if url else None
-    return {**TEMPLATES[0], "image": image, "manual": manual}
+    return {**TEMPLATES[0], "image": image, "manuals": [manual] if manual else []}
 
 
 async def template_id(session):
@@ -117,3 +118,17 @@ async def test_removed_files_leave_the_bucket(session, bucket, origin):
     assert keys(bucket) == []
     assert await session.scalar(text("SELECT count(*) FROM files")) == 0
     assert await session.scalar(text("SELECT count(*) FROM jobs WHERE status <> 'done'")) == 0
+
+
+async def test_a_template_can_have_several_manuals(ana, session, bucket, origin):
+    data = template(f"{origin[0]}/ok.pdf")
+    data["manuals"].append(
+        {**data["manuals"][0], "filename": "2.pdf", "url": f"{origin[0]}/ok.pdf?2"}
+    )
+    origin[1].clear()
+    await seed(session, [data])
+    names = [m["filename"] for m in data["manuals"]]
+    keys_expected = {manual_key(m) for m in data["manuals"]}
+    assert names == ["Manual.pdf", "2.pdf"] and len(keys_expected) == 2
+    jobs = text("SELECT count(*) FROM jobs WHERE kind = 'import_manual'")
+    assert await session.scalar(jobs) == 2

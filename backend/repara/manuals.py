@@ -3,14 +3,17 @@
 Pesan demasiado para ir en el repositorio: el seed encola un job que los descarga de su
 origen la primera vez. Si falla, el siguiente deploy lo vuelve a encolar.
 
-Uno sin `url` sale de un archivo ya subido a la app, reconocido por su `sha256`.
+Uno sin `url` sale de un archivo ya subido a la app, reconocido por su `sha256`: al
+subirlo (`offer`) o en el siguiente deploy.
 """
 
 import asyncio
 import hashlib
+import json
 import logging
 import tempfile
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +29,7 @@ from repara.models import Document, File, Job, Machine
 
 log = logging.getLogger("uvicorn.error")
 
+DATA = Path(__file__).parent / "seed" / "templates.json"
 MAX_BYTES = 80 * 1024 * 1024
 TIMEOUT = 60
 
@@ -49,6 +53,27 @@ async def enqueue_manual(session: AsyncSession, machine: Machine, manual: dict[s
     )
     if await session.scalar(done) is None and await session.scalar(queued) is None:
         enqueue(session, "import_manual", payload)
+
+
+@lru_cache
+def _awaited() -> dict[str, tuple[str, dict[str, Any]]]:
+    """Manuales de ejemplo que esperan a que alguien los suba, por su huella."""
+    return {
+        manual["sha256"]: (template["key"], manual)
+        for template in json.loads(DATA.read_text(encoding="utf-8"))
+        for manual in template["manuals"]
+        if manual["url"] is None
+    }
+
+
+async def offer(session: AsyncSession, sha256: str) -> None:
+    """Alguien subió este PDF: si un ejemplo lo esperaba, no hace falta otro deploy."""
+    if sha256 not in _awaited():
+        return
+    key, manual = _awaited()[sha256]
+    machine = await session.scalar(select(Machine).where(Machine.seed_key == key))
+    if machine is not None:
+        await enqueue_manual(session, machine, manual)
 
 
 def _download(url: str, target: Path, sha256: str | None) -> int:

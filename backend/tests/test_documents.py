@@ -246,3 +246,10 @@ def test_clean_joins_split_words_and_drops_what_postgres_rejects():
     assert pdf.clean("bit\x02\r\nterness\x00  of \r\n\r\n\r\n\r\ncoffee") == (
         "bitterness of\n\ncoffee"
     )
+
+
+def test_misplaced_chapters_take_the_page_of_their_first_section():
+    marks = [(1, "A", 1), (1, "4", 231), (2, "4.1", 231), (1, "5", 311), (2, "5.1", 247)]
+    marks += [(2, "5.2", 297), (1, "6", 231), (2, "6.1", 311)]
+    fixed = [page for _, _, page in pdf._straighten(marks)]
+    assert fixed == [1, 231, 231, 247, 247, 297, 311, 311]

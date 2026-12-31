@@ -132,8 +132,12 @@ async def copy_reading(file_id: int, digest: str) -> bool:
         await session.execute(
             update(Document).where(Document.file_id == file_id).values(sha256=digest)
         )
-        await session.commit()
         owner = await session.scalar(select(File.owner_id).where(File.id == file_id))
+        if owner is not None:
+            from repara.manuals import offer  # aquí: ese módulo también importa este
+
+            await offer(session, digest)
+        await session.commit()
         if owner is None:
             return False
         twin = await session.scalar(
