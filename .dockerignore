@@ -9,3 +9,4 @@
 **/.pytest_cache
 **/.ruff_cache
 backend/tests
+backend/models

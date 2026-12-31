@@ -60,12 +60,11 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Sin sondeos (`refetchInterval`): impedirían que Railway duerma la app.
 - El formulario de una falla guarda todo de una vez con `PUT /api/issues/{id}`.
 
-## F3
-- Agregar a `issues` las columnas `search tsvector GENERATED` y `embedding vector(384)`, con índices GIN y HNSW.
-- `GET /api/search?q=&machine_id=`: full-text (`websearch_to_tsquery`, `ts_rank_cd`) y vectores, fusionados con RRF. `pg_trgm` de respaldo para typos y códigos parciales.
-- Los datos de ejemplo están en inglés y los usuarios pueden escribir en español.
-- Buscar solo en lo que el usuario puede ver: reutilizar `visible_issue`.
-- Los embeddings se calculan en un job al crear o editar un issue. Medir la memoria que agrega FastEmbed: ahora comparte proceso con la web.
+## F3 (en la rama `f3-busqueda`)
+- `search.py`: `GET /api/search?q=&machine_id=`. Tres puntajes por issue (palabras, escritura y significado) fusionados con RRF; un código exacto va primero. Los permisos salen de `visible_issue`.
+- Sin índices GIN ni HNSW a propósito: siempre se filtra por usuario (30 ms con 500 issues propios y 10,000 en total) y HNSW con ese filtro daría resultados incompletos.
+- `embeddings.py`: modelo local. Un trigger borra el vector al cambiar el texto y encola `embed_issues`. Sin modelo se busca solo por palabras.
+- Falta: probar el modelo real (calidad, `MIN_COSINE` y memoria), fijar `REVISION` y descargarlo en el `Dockerfile`.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

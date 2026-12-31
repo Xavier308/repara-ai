@@ -74,6 +74,15 @@ export interface MachinePage {
   page_size: number;
 }
 
+export interface SearchHit {
+  issue_id: number;
+  title: string;
+  description: string;
+  machine_id: number;
+  machine_name: string;
+  is_template: boolean;
+}
+
 export type Tab = 'mine' | 'templates';
 export type MachineInput = Pick<
   Machine,
@@ -187,6 +196,9 @@ export const api = {
     request<MachineInfo>('PATCH', `/machines/${id}`, data),
   deleteMachine: (id: number) => request<void>('DELETE', `/machines/${id}`),
   forkMachine: (id: number) => request<MachineInfo>('POST', `/machines/${id}/fork`),
+
+  search: (q: string) =>
+    request<{ items: SearchHit[] }>('GET', `/search?${new URLSearchParams({ q })}`),
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),

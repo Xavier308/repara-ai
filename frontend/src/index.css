@@ -571,6 +571,80 @@ input.code {
   margin-top: 2.5rem;
 }
 
+/* Buscar una falla */
+.tries {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.tries ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hits {
+  max-width: 48rem;
+  margin-top: 0.75rem;
+  border-top: 2px solid var(--ink);
+}
+
+.hits[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.hits li {
+  border-bottom: 1px solid var(--line);
+}
+
+.hits a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 1rem;
+  padding: 0.9rem 0.75rem;
+  text-decoration: none;
+}
+
+.hits a:hover {
+  background: #ffffff80;
+}
+
+.hits a > :not(svg) {
+  grid-column: 1;
+}
+
+.hits a > svg {
+  grid-area: 1 / 2 / span 3;
+  align-self: center;
+  color: var(--muted);
+}
+
+.hits strong {
+  font: 600 1.25rem/1.25 var(--display);
+}
+
+.hit-machine {
+  color: var(--teal-dark);
+  font-weight: 500;
+}
+
+.hit-tag {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 3px;
+  background: var(--teal-dark);
+  color: var(--lime);
+  font-size: 0.875rem;
+}
+
+.hit-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* Detalle */
 .detail {
   display: grid;
@@ -604,6 +678,7 @@ input.code {
 }
 
 .issue {
+  scroll-margin-top: 1rem;
   border-bottom: 1px solid var(--line);
 }
 
@@ -991,8 +1066,40 @@ fieldset legend {
     white-space: nowrap;
   }
 
-  .bar-user {
+  .bar-user,
+  .bar .wide {
     display: none;
+  }
+
+  .bar-end .bar-button {
+    justify-content: center;
+    min-width: 2.75rem;
+  }
+
+  /* Las fallas van justo debajo de la placa; fotos y manuales, después. */
+  .detail aside {
+    display: contents;
+  }
+
+  .detail aside > * {
+    order: 2;
+    justify-self: start;
+  }
+
+  .detail aside > .plate {
+    order: 0;
+  }
+
+  .detail aside > .manuals {
+    justify-self: stretch;
+  }
+
+  .detail > section {
+    order: 1;
+  }
+
+  .detail {
+    gap: 1.25rem;
   }
 
   .bar-end {
@@ -1001,6 +1108,15 @@ fieldset legend {
 }
 
 @media (max-width: 34rem) {
+  .bar nav {
+    justify-content: space-between;
+  }
+
+  .bar nav a {
+    padding-inline: 0.3rem;
+    font-size: clamp(0.9rem, 4.4vw, 1.0625rem);
+  }
+
   .step-editor li {
     grid-template-columns: auto 1fr;
   }

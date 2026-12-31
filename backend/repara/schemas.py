@@ -245,6 +245,19 @@ class MachineItem(MachineInfo):
     thumbnail_url: str | None
 
 
+class SearchHit(BaseModel):
+    issue_id: int
+    title: str
+    description: str
+    machine_id: int
+    machine_name: str
+    is_template: bool
+
+
+class SearchResult(BaseModel):
+    items: list[SearchHit]
+
+
 class MachinePage(BaseModel):
     items: list[MachineItem]
     total: int

@@ -13,6 +13,7 @@ if not TEST_URL.split("?")[0].endswith("_test"):
     raise RuntimeError("TEST_DATABASE_URL debe apuntar a una base que termine en _test")
 os.environ["DATABASE_URL"] = TEST_URL
 os.environ["JWT_SECRET"] = "solo-para-tests-" * 3
+os.environ["MODEL_DIR"] = "/no-existe"  # los tests usan vectores de mentira
 os.environ["EMAILIT_API_KEY"] = ""  # ningún test envía emails de verdad
 
 
