@@ -881,6 +881,22 @@ input.code {
   border-block: 1px solid var(--line);
   list-style: none;
   font-size: 0.95rem;
+  /* Una sombra en el borde donde queda más por ver. */
+  background:
+    linear-gradient(var(--floor) 40%, transparent) top / 100% 3rem no-repeat local,
+    linear-gradient(transparent, var(--floor) 60%) bottom / 100% 3rem no-repeat local,
+    linear-gradient(rgb(6 16 37 / 0.22), transparent) top / 100% 0.9rem no-repeat scroll,
+    linear-gradient(transparent, rgb(6 16 37 / 0.22)) bottom / 100% 0.9rem no-repeat scroll;
+}
+
+/* macOS esconde la barra; con estilo propio se queda visible. */
+.contents ol::-webkit-scrollbar {
+  width: 0.6rem;
+}
+
+.contents ol::-webkit-scrollbar-thumb {
+  border-radius: 1rem;
+  background: var(--muted);
 }
 
 .manuals .contents li {

@@ -199,6 +199,8 @@ class Document(Base):
     page_count: Mapped[int | None]  # NULL: todavía no se ha abierto
     pages_read: Mapped[int] = mapped_column(server_default="0")
     error: Mapped[str | None]  # password, damaged, too_long o internal
+    sha256: Mapped[str | None] = mapped_column(index=True)  # del PDF completo
+    copied: Mapped[bool] = mapped_column(server_default=text("false"))  # de otro PDF idéntico
     # Índice de secciones. Ver repara/sections.py. `none`: sin clave o pasó el límite diario.
     has_outline: Mapped[bool] = mapped_column(server_default=text("false"))
     index_status: Mapped[str] = mapped_column(server_default="none")
