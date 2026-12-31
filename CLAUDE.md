@@ -91,9 +91,11 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Los tests usan un modelo de mentira (`tests/test_assistant.py`). La calidad con el real se mide en la F7.
 
 ## Voz (F8)
-- `frontend/src/voice.ts` graba y lo convierte a WAV de 16 kHz en el navegador, porque cada uno graba en un formato distinto. Se detiene solo tras un silencio.
-- `voice.py`: `POST /api/machines/{id}/transcribe`, con el WAV como cuerpo. Whisper por OpenRouter, con otro modelo de respaldo. El audio no se guarda.
-- La respuesta la lee el navegador (`speechSynthesis`), gratis. Si trae pasos numerados, los lee de uno en uno y espera. iOS solo deja hablar después de un toque: por eso `unlockSpeech` va en el clic del micrófono.
+- `frontend/src/voice.ts` graba y lo convierte a WAV de 16 kHz en el navegador, porque cada uno graba en un formato distinto. Dice "te escucho" solo cuando el micrófono ya da señal (en iPhone tarda, y antes se perdían las primeras palabras). Se detiene solo tras un silencio.
+- `voice.py`: `POST /api/machines/{id}/transcribe`, con el WAV como cuerpo. Scribe v3 por OpenRouter, con otro modelo de respaldo. No usar Whisper: falla con español e inglés mezclados e inventa "Gracias" en los silencios.
+- `POST /api/machines/{id}/chat/{message_id}/speech` lee `ChatMessage.spoken`, un resumen de una a tres frases que el asistente escribe en la última línea (`SPOKEN:`) de cada respuesta. Nunca se lee la respuesta entera. Voces en `llm.VOICES`. No usar `speechSynthesis`: suena robótico.
+- Ningún audio se guarda. Hay un máximo por día de grabaciones y de lecturas (`chat_usage`).
+- iOS solo deja sonar después de un toque: por eso `unlockSpeech` va en el clic, y siempre con el mismo elemento de audio.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

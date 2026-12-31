@@ -308,6 +308,7 @@ class MessageOut(Output):
     content: str
     citations: list[Citation]
     draft: IssueDraft | None = None
+    spoken: str = ""
 
 
 class Chat(BaseModel):

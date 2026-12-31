@@ -4,6 +4,7 @@ const RATE = 16_000;
 const MAX_MS = 60_000;
 const SILENCE_MS = 2_000; // tras hablar, este silencio termina la grabación
 const GIVE_UP_MS = 10_000; // nadie habló
+const OPEN_MS = 3_000; // lo más que se espera a que el micrófono dé señal
 
 export const canRecord = () =>
   typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
@@ -15,7 +16,11 @@ export interface Recording {
   cancel: () => void;
 }
 
-/** Hay que llamarla desde un clic. `onLevel` recibe el volumen, de 0 a 1. */
+/**
+ * Hay que llamarla desde un clic. `onLevel` recibe el volumen, de 0 a 1.
+ * Termina cuando el micrófono ya capta sonido: en un teléfono tarda un momento en abrirse, y
+ * decir "te escucho" antes hace perder las primeras palabras.
+ */
 export async function record(onLevel: (level: number) => void): Promise<Recording> {
   const context = new AudioContext(); // antes de esperar: iOS exige que nazca en el clic
   let stream: MediaStream;
@@ -36,6 +41,13 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
   const recorder = new MediaRecorder(stream);
   const chunks: Blob[] = [];
   recorder.ondataavailable = (event) => chunks.push(event.data);
+
+  recorder.start();
+  const opened = performance.now();
+  do {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    analyser.getFloatTimeDomainData(samples);
+  } while (samples.every((x) => x === 0) && performance.now() - opened < OPEN_MS);
 
   const started = performance.now();
   let noise = 1; // ruido de fondo: en una planta es alto, así que se mide sobre la marcha
@@ -73,7 +85,6 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
       }
     };
   });
-  recorder.start();
   return {
     result,
     stop: () => {
@@ -120,73 +131,33 @@ async function toWav(audio: Blob, context: AudioContext): Promise<Blob> {
 
 // --- Leer en voz alta ---
 
-export const canSpeak = () => 'speechSynthesis' in window;
+/** Uno solo para toda la app: iOS lo deja sonar más tarde si la primera vez fue en un toque. */
+const player = new Audio();
+const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 
-/** iOS solo deja hablar si la primera vez viene de un toque. */
 export function unlockSpeech() {
-  if (canSpeak()) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  player.src = SILENCE;
+  player.play().catch(() => {}); // si no lo deja, el usuario tendrá que tocar "Repetir"
 }
 
-const HINTS: Record<string, RegExp> = {
-  es: /\b(el|la|los|las|de|del|que|para|con|una|según|página)\b/gi,
-  en: /\b(the|of|and|to|is|with|for|from|before|your)\b/gi,
-};
-
-/** La respuesta va en el idioma de la pregunta, que puede no ser el de la pantalla. */
-function languageOf(text: string, fallback: string): string {
-  const count = (lang: string) => text.match(HINTS[lang])?.length ?? 0;
-  if (count('es') === count('en')) return fallback;
-  return count('es') > count('en') ? 'es' : 'en';
-}
-
-function pickVoice(language: string): SpeechSynthesisVoice | undefined {
-  const region = (voice: SpeechSynthesisVoice) => /-(US|MX|PR|419)$/i.test(voice.lang);
-  const good = (voice: SpeechSynthesisVoice) =>
-    /natural|neural|premium|enhanced|google|siri/i.test(voice.name);
-  return speechSynthesis
-    .getVoices()
-    .filter((voice) => voice.lang.toLowerCase().startsWith(language))
-    .sort((a, b) => Number(good(b)) - Number(good(a)) || Number(region(b)) - Number(region(a)))[0];
-}
-
-/** Trozos cortos: Chrome corta las frases largas a la mitad. */
-function pieces(text: string): string[] {
-  const sentences = text.match(/[^.!?;:]+[.!?;:]*(?:\s+|$)|\S+/g) ?? [];
-  const result: string[] = [];
-  for (const sentence of sentences) {
-    const last = result.at(-1);
-    if (last && last.length + sentence.length < 160) result[result.length - 1] = last + sentence;
-    else result.push(sentence);
-  }
-  return result.map((piece) => piece.trim()).filter(Boolean);
-}
-
-/** Lee `text` y avisa al terminar. Devuelve cómo callarla. */
-export function speak(text: string, whole: string, fallback: string, onEnd: () => void) {
-  speechSynthesis.cancel();
-  const language = languageOf(whole, fallback);
-  const voice = pickVoice(language);
+/** Reproduce el audio y avisa al terminar, bien o mal. Devuelve cómo callarlo. */
+export function play(audio: Blob, onEnd: (ok: boolean) => void) {
+  const url = URL.createObjectURL(audio);
   let active = true;
-  const queue = pieces(text).map((piece) => {
-    const utterance = new SpeechSynthesisUtterance(piece);
-    utterance.lang = voice?.lang ?? (language === 'es' ? 'es-US' : 'en-US');
-    if (voice) utterance.voice = voice;
-    return utterance;
-  });
-  const finish = () => {
+  const finish = (ok: boolean) => {
     if (!active) return;
     active = false;
-    onEnd();
+    player.onended = player.onerror = null;
+    player.pause();
+    URL.revokeObjectURL(url);
+    onEnd(ok);
   };
-  if (queue.length === 0) finish();
-  for (const utterance of queue) {
-    utterance.onerror = finish;
-    speechSynthesis.speak(utterance);
-  }
-  const last = queue.at(-1);
-  if (last) last.onend = finish;
+  player.onended = () => finish(true);
+  player.onerror = () => finish(false);
+  player.src = url;
+  player.play().catch(() => finish(false));
   return () => {
-    active = false;
-    speechSynthesis.cancel();
+    onEnd = () => {};
+    finish(true);
   };
 }

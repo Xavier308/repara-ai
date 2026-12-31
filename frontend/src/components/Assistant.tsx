@@ -15,7 +15,7 @@ import {
   type IssueDraft,
   type Machine,
 } from '@/services/api';
-import { canRecord, canSpeak, type Recording, record, unlockSpeech } from '@/voice';
+import { canRecord, type Recording, record, unlockSpeech } from '@/voice';
 
 /** Contesta preguntas sobre la máquina con su manual y sus fallas, y cita de dónde lo sacó. */
 export default function Assistant({ machine }: { machine: Machine }) {
@@ -42,7 +42,7 @@ export default function Assistant({ machine }: { machine: Machine }) {
         (old) => old && { ...old, remaining, messages: [...old.messages, ...messages] },
       );
       // A quien preguntó hablando se le contesta hablando.
-      if (byVoice.current && canSpeak()) setReading(messages.at(-1)?.id ?? null);
+      if (byVoice.current) setReading(messages.at(-1)?.id ?? null);
     },
     onError: (_error, question) => setText(question), // para no tener que escribirla otra vez
   });
@@ -99,11 +99,14 @@ export default function Assistant({ machine }: { machine: Machine }) {
             ) : (
               <li key={message.id} className="answered">
                 <Answer message={message} machine={machine} />
-                {canSpeak() && reading !== message.id && (
+                {reading !== message.id && (
                   <button
                     type="button"
                     className="button quiet small listen"
-                    onClick={() => setReading(message.id)}
+                    onClick={() => {
+                      unlockSpeech();
+                      setReading(message.id);
+                    }}
                   >
                     <Volume2 aria-hidden /> {t.listen}
                   </button>
@@ -141,7 +144,12 @@ export default function Assistant({ machine }: { machine: Machine }) {
       )}
 
       {spoken && (
-        <Reader key={spoken.id} content={spoken.content} onClose={() => setReading(null)} />
+        <Reader
+          key={spoken.id}
+          machineId={machine.id}
+          message={spoken}
+          onClose={() => setReading(null)}
+        />
       )}
 
       {remaining > 0 || ask.isPending ? (
@@ -205,7 +213,7 @@ function Microphone({
   onText: (text: string) => void;
 }) {
   const t = useTexts();
-  const [state, setState] = useState<'idle' | 'recording' | 'sending'>('idle');
+  const [state, setState] = useState<'idle' | 'opening' | 'recording' | 'sending'>('idle');
   const [level, setLevel] = useState(0);
   const [problem, setProblem] = useState('');
   const current = useRef<Recording | null>(null);
@@ -222,11 +230,12 @@ function Microphone({
     onStart();
     unlockSpeech();
     setProblem('');
-    setState('recording');
+    setState('opening');
     try {
       const recording = await record(setLevel);
       current.current = recording;
       if (!mounted.current) recording.cancel();
+      setState('recording');
       const audio = await recording.result;
       if (!mounted.current) return;
       if (!audio) {
@@ -257,14 +266,15 @@ function Microphone({
         className={recording ? 'microphone recording' : 'microphone'}
         style={{ '--level': level } as CSSProperties}
         aria-label={recording ? t.stopRecording : t.speakQuestion}
-        disabled={disabled || state === 'sending'}
+        disabled={disabled || state === 'opening' || state === 'sending'}
         onClick={() => (recording ? current.current?.stop() : void start())}
       >
         {recording ? <Square aria-hidden /> : <Mic aria-hidden />}
       </button>
       {(state !== 'idle' || problem) && (
         <p className={problem ? 'error voice-status' : 'voice-status'} role="status">
-          {problem || (recording ? t.listening : t.understanding)}
+          {problem ||
+            (recording ? t.listening : state === 'opening' ? t.openingMicrophone : t.understanding)}
         </p>
       )}
     </>

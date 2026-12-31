@@ -1,67 +1,64 @@
-import { ChevronRight, RotateCcw, Square } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { spokenParts } from '@/answer';
-import { useLanguage, useTexts } from '@/i18n';
-import { speak } from '@/voice';
+import { useQuery } from '@tanstack/react-query';
+import { RotateCcw, Square } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useTexts } from '@/i18n';
+import { ApiError, api, type ChatMessage } from '@/services/api';
+import { play, unlockSpeech } from '@/voice';
 
-/** Lee una respuesta en voz alta. Tras cada paso espera a que el usuario pida el siguiente. */
-export default function Reader({ content, onClose }: { content: string; onClose: () => void }) {
+/** Lee el resumen de una respuesta. El detalle se queda en el texto. */
+export default function Reader({
+  machineId,
+  message,
+  onClose,
+}: {
+  machineId: number;
+  message: ChatMessage;
+  onClose: () => void;
+}) {
   const t = useTexts();
-  const { language } = useLanguage();
-  const parts = useMemo(() => spokenParts(content), [content]);
-  // `turn` cambia también al repetir, para volver a leer la misma parte.
-  const [{ index, turn }, setPlace] = useState({ index: 0, turn: 0 });
-  const [waiting, setWaiting] = useState(false);
-  const part = parts[index];
-  const steps = parts.filter((p) => p.step).length;
-  const done = parts.slice(0, index + 1).filter((p) => p.step).length;
+  const [turn, setTurn] = useState(0); // cambia al repetir
+  const [state, setState] = useState<'playing' | 'done' | 'failed'>('playing');
+  // Se guarda: repetir no vuelve a gastar.
+  const audio = useQuery({
+    queryKey: ['speech', message.id],
+    queryFn: () => api.speech(machineId, message.id),
+    staleTime: Infinity,
+    retry: false,
+  });
 
   useEffect(() => {
-    if (!part) return onClose();
-    setWaiting(false);
-    return speak(part.text, content, language, () => {
-      if (index === parts.length - 1 && !part.step) onClose();
-      // Lo que va antes del primer paso sigue solo.
-      else if (part.step) setWaiting(true);
-      else setPlace({ index: index + 1, turn: 0 });
-    });
-  }, [index, turn]);
+    if (!audio.data) return;
+    setState('playing');
+    return play(audio.data, (ok) => setState(ok ? 'done' : 'failed'));
+  }, [audio.data, turn]);
 
-  if (!part) return null;
-  const last = index === parts.length - 1;
+  const limit = audio.error instanceof ApiError && audio.error.status === 429;
+  const status = () => {
+    if (audio.isFetching) return t.preparingVoice;
+    if (audio.isError) return limit ? t.speechLimit : t.speechFailed;
+    if (state === 'failed') return t.speechBlocked;
+    return state === 'playing' ? t.readingAloud : t.detailAbove;
+  };
   return (
     <div className="reader">
-      <p role="status">
-        {part.step ? (
-          <>
-            <strong>{t.stepOf(done, steps)}</strong> {waiting && !last && t.whenReady}
-          </>
-        ) : (
-          t.readingAloud
-        )}
-      </p>
-      {part.step && (
-        <p className="reader-text">{part.text}</p>
-      )}
+      <p role="status">{status()}</p>
+      {message.spoken && <p className="reader-text">{message.spoken}</p>}
       <div className="actions">
-        {steps > 0 && !last && (
+        {!limit && !audio.isFetching && (
           <button
             type="button"
-            className="button primary"
-            onClick={() => setPlace({ index: index + 1, turn: 0 })}
+            className="button"
+            onClick={() => {
+              if (audio.data) return setTurn(turn + 1);
+              unlockSpeech();
+              void audio.refetch();
+            }}
           >
-            {t.nextStep} <ChevronRight aria-hidden />
+            <RotateCcw aria-hidden /> {audio.isError ? t.retry : t.repeat}
           </button>
         )}
-        <button
-          type="button"
-          className="button quiet"
-          onClick={() => setPlace({ index, turn: turn + 1 })}
-        >
-          <RotateCcw aria-hidden /> {t.repeat}
-        </button>
         <button type="button" className="button quiet" onClick={onClose}>
-          <Square aria-hidden /> {last && waiting ? t.close : t.stopReading}
+          <Square aria-hidden /> {audio.data && state === 'playing' ? t.stopReading : t.close}
         </button>
       </div>
     </div>

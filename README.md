@@ -55,9 +55,9 @@ En cada máquina se puede preguntar en español o inglés. Un modelo de lenguaje
 
 ### Voz
 
-Para cuando se tienen las manos ocupadas: se toca el micrófono, se habla y la app contesta en voz alta, con la respuesta completa y sus citas en pantalla. Los pasos se leen de uno en uno.
+Para cuando se tienen las manos ocupadas: se toca el micrófono, se habla y la app contesta en voz alta, con la respuesta completa y sus citas en pantalla. En voz alta va solo un resumen breve; el detalle queda en el texto.
 
-El navegador graba y convierte el audio, Whisper lo transcribe por OpenRouter y la voz del propio dispositivo lee la respuesta. El audio no se guarda.
+El navegador graba y convierte el audio, Scribe v3 lo transcribe (entiende español e inglés mezclados) y Gemini TTS lee el resumen, los dos por OpenRouter y con otro modelo de respaldo. El audio no se guarda.
 
 ### Archivos
 

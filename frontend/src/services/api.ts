@@ -127,6 +127,7 @@ export interface ChatMessage {
   content: string;
   citations: Citation[];
   draft: IssueDraft | null;
+  spoken: string; // resumen para leer en voz alta
 }
 
 export interface Chat {
@@ -303,6 +304,8 @@ export const api = {
   ask,
   transcribe: (machineId: number, audio: Blob) =>
     request<{ text: string }>('POST', `/machines/${machineId}/transcribe`, audio),
+  speech: async (machineId: number, messageId: number) =>
+    (await send('POST', `/machines/${machineId}/chat/${messageId}/speech`)).blob(),
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),
