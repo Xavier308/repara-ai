@@ -159,7 +159,19 @@ def _outline(document: Any, total: int) -> list[tuple[int, str, int]]:
                 break
     except Exception:  # marcadores dañados: el índice lo hará el modelo
         return []
-    return found
+    return _straighten(found)
+
+
+def _straighten(marks: list[tuple[int, str, int]]) -> list[tuple[int, str, int]]:
+    """Algunos PDF tienen capítulos que apuntan a otra parte: se usa su primer apartado."""
+    fixed = list(marks)
+    latest = 0
+    for i, (level, title, page) in enumerate(marks):
+        child = marks[i + 1] if i + 1 < len(marks) and marks[i + 1][0] > level else None
+        if child and not latest <= page <= child[2] and child[2] >= latest:
+            fixed[i] = (level, title, child[2])
+        latest = max(latest, fixed[i][2])
+    return fixed
 
 
 def _ocr(path: str, number: int) -> str:

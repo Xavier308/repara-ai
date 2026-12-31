@@ -6,7 +6,6 @@ máquinas personalizadas apuntan a ellos.
 
 import asyncio
 import json
-from pathlib import Path
 from typing import Any
 
 from sqlalchemy import delete, func, select
@@ -18,12 +17,11 @@ from repara.access import WITH_STEPS
 from repara.config import get_settings
 from repara.db import SessionLocal, engine
 from repara.documents import retry_failed
-from repara.manuals import enqueue_manual, manual_key
+from repara.manuals import DATA, enqueue_manual, manual_key
 from repara.models import File, Issue, Machine, Solution, Step
 from repara.sections import index_missing
 
-DATA = Path(__file__).with_name("templates.json")
-NOT_COLUMNS = {"key", "issues", "image", "manual"}
+NOT_COLUMNS = {"key", "issues", "image", "manuals"}
 LOCK = 7_246_001  # evita que dos deploys simultáneos corran el seed a la vez
 
 
@@ -54,7 +52,7 @@ async def seed(session: AsyncSession, templates: list[dict[str, Any]]) -> None:
 
 
 async def seed_files(session: AsyncSession, machine: Machine, data: dict[str, Any]) -> None:
-    image, manual = data["image"], data["manual"]
+    image = data["image"]
     keep = []
     if image:
         keep.append(storage.STATIC + image)
@@ -70,7 +68,7 @@ async def seed_files(session: AsyncSession, machine: Machine, data: dict[str, An
             )
             .on_conflict_do_nothing(index_elements=["storage_key"])
         )
-    if manual:
+    for manual in data["manuals"]:
         keep.append(manual_key(manual))
         await enqueue_manual(session, machine, manual)
     # Los que ya no están en templates.json; el trigger limpia el bucket.

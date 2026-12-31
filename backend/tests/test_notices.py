@@ -2,7 +2,7 @@ import pytest
 from pydantic import SecretStr
 from sqlalchemy import text
 
-from repara import documents, email, llm, notices, storage
+from repara import documents, email, llm, manuals, notices, storage
 from repara.config import get_settings
 from repara.pdf import fix_accents
 from repara.seed.__main__ import seed
@@ -111,23 +111,22 @@ def test_long_estimate_with_index(owner):
     assert notices.takes_long(620, 880_000, 2)
 
 
-async def test_template_manual_from_an_upload(ana, session, bucket):
+async def test_template_manual_from_an_upload(ana, session, bucket, monkeypatch):
     """Un ejemplo sin url toma el PDF de quien lo subió, y no depende de él."""
     content = build([typed([WORDS])])
     data = template(None)
     import hashlib
 
     digest = hashlib.sha256(content).hexdigest()
-    data["manual"] = {"filename": "M.pdf", "url": None, "sha256": digest}
+    data["manuals"] = [{"filename": "M.pdf", "url": None, "sha256": digest}]
+    monkeypatch.setattr(manuals, "_awaited", lambda: {digest: (data["key"], data["manuals"][0])})
     await seed(session, [data])
     await run_all_jobs(session)
     count = text("SELECT count(*) FROM files WHERE owner_id IS NULL AND mime = 'application/pdf'")
     assert await session.scalar(count) == 0  # todavía no lo ha subido nadie
 
     _, id = await put(ana, content=content)
-    await run_all_jobs(session)
-    await seed(session, [data])
-    await run_all_jobs(session)
+    await run_all_jobs(session)  # llega solo, sin otro deploy
     assert await session.scalar(count) == 1
     await ana.delete(f"/api/files/{id}")
     await run_all_jobs(session)

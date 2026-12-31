@@ -190,11 +190,13 @@
       }
     ],
     "image": "haas.webp",
-    "manual": {
-      "filename": "Haas VF-2 - Operator manual.pdf",
-      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Haas_VF2_CNC.pdf",
-      "sha256": "841476303ac690af946aeb858db173c40b879f3724a378313cb2ebd05ab05552"
-    }
+    "manuals": [
+      {
+        "filename": "Haas VF-2 - Operator manual.pdf",
+        "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Haas_VF2_CNC.pdf",
+        "sha256": "841476303ac690af946aeb858db173c40b879f3724a378313cb2ebd05ab05552"
+      }
+    ]
   },
   {
     "key": "bambu",
@@ -355,11 +357,13 @@
       }
     ],
     "image": "bambu.webp",
-    "manual": {
-      "filename": "Bambu Lab X1 - Quick start guide.pdf",
-      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_BAMBU_LAB_X1.pdf",
-      "sha256": "34639998232281fbd8f2322de6c802c2c5a6b1aae7730abcc39284bc312a6d5a"
-    }
+    "manuals": [
+      {
+        "filename": "Bambu Lab X1 - Quick start guide.pdf",
+        "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_BAMBU_LAB_X1.pdf",
+        "sha256": "34639998232281fbd8f2322de6c802c2c5a6b1aae7730abcc39284bc312a6d5a"
+      }
+    ]
   },
   {
     "key": "cobas",
@@ -488,11 +492,13 @@
       }
     ],
     "image": "cobas.webp",
-    "manual": {
-      "filename": "Cobas 6000 - Operator manual.pdf",
-      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Cobas_6000.pdf",
-      "sha256": "64cdbba7b1253777f4d460dd26a2d89cc776cee16db638c20b74b4c1abf8a8d6"
-    }
+    "manuals": [
+      {
+        "filename": "Cobas 6000 - Operator manual.pdf",
+        "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Cobas_6000.pdf",
+        "sha256": "64cdbba7b1253777f4d460dd26a2d89cc776cee16db638c20b74b4c1abf8a8d6"
+      }
+    ]
   },
   {
     "key": "ars",
@@ -622,11 +628,13 @@
       }
     ],
     "image": "ars.webp",
-    "manual": {
-      "filename": "ARS S6 - Operation and maintenance.pdf",
-      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_ARS_Recycling_S6.pdf",
-      "sha256": "76ae75432d273e50e8e9e4e0f677e26e5e71f77b6e4405465215303d6f145d06"
-    }
+    "manuals": [
+      {
+        "filename": "ARS S6 - Operation and maintenance.pdf",
+        "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_ARS_Recycling_S6.pdf",
+        "sha256": "76ae75432d273e50e8e9e4e0f677e26e5e71f77b6e4405465215303d6f145d06"
+      }
+    ]
   },
   {
     "key": "breville",
@@ -860,11 +868,13 @@
       }
     ],
     "image": "breville.webp",
-    "manual": {
-      "filename": "Breville BES870XL - Instruction book.pdf",
-      "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Breville_BES870.pdf",
-      "sha256": "6130e72facd0e03ebca01cce3d2226f2ef8dc2d25df5ca5906f421ff3a3ccf3f"
-    }
+    "manuals": [
+      {
+        "filename": "Breville BES870XL - Instruction book.pdf",
+        "url": "https://raw.githubusercontent.com/Xavier308/RepairMate_2025/e910b8300ec494bd7c0abd000cb345a5f2117d37/repairmate_backend/initial_data/machine_images/Manual_Breville_BES870.pdf",
+        "sha256": "6130e72facd0e03ebca01cce3d2226f2ef8dc2d25df5ca5906f421ff3a3ccf3f"
+      }
+    ]
   },
   {
     "key": "bambu-h2c",
@@ -877,11 +887,6 @@
     "machine_type": "Precision Equipment",
     "description": "Enclosed 3D printer with the Vortek system: the right extruder swaps between six induction hotends, so each color or material keeps its own nozzle and very little filament is purged. Build volume of 330 x 320 x 325 mm across both nozzles, nozzle up to 350 °C and chamber up to 65 °C.",
     "image": "bambu-h2c.webp",
-    "manual": {
-      "filename": "Bambu Lab H2C - User manual.pdf",
-      "url": "https://csm.bblcdn.com/hub/eff78da43720461787dc8bbe5fa0372d.pdf",
-      "sha256": null
-    },
     "issues": [
       {
         "key": "H2C-001",
@@ -1106,6 +1111,13 @@
           }
         ]
       }
+    ],
+    "manuals": [
+      {
+        "filename": "Bambu Lab H2C - User manual.pdf",
+        "url": "https://csm.bblcdn.com/hub/eff78da43720461787dc8bbe5fa0372d.pdf",
+        "sha256": null
+      }
     ]
   },
   {
@@ -1119,11 +1131,6 @@
     "machine_type": "Precision Equipment",
     "description": "Enclosed 3D printer with a true tool changer: the Swaptek rack holds nine PrintTools, each loaded with its own filament. It comes with the AMS 3H, which stores, dries and feeds nine spools. Build volume of 330 x 320 x 325 mm, nozzle up to 350 °C, heatbed up to 120 °C and chamber up to 65 °C.",
     "image": "bambu-h3c.webp",
-    "manual": {
-      "filename": "Bambu Lab H3C - Quick start guide.pdf",
-      "url": "https://csm.bblcdn.com/hub/aed4f42798bf4e098536cc14c2db81f6.pdf",
-      "sha256": null
-    },
     "issues": [
       {
         "key": "H3C-001",
@@ -1320,6 +1327,13 @@
           }
         ]
       }
+    ],
+    "manuals": [
+      {
+        "filename": "Bambu Lab H3C - Quick start guide.pdf",
+        "url": "https://csm.bblcdn.com/hub/aed4f42798bf4e098536cc14c2db81f6.pdf",
+        "sha256": null
+      }
     ]
   },
   {
@@ -1499,10 +1513,17 @@
       }
     ],
     "image": "vitros-250.webp",
-    "manual": {
-      "filename": "Vitros 250 - Manual del usuario.pdf",
-      "url": null,
-      "sha256": "877e83ab430edebffabe3388e7793393e7cd89b71372f8fb469030f7aa5b7c59"
-    }
+    "manuals": [
+      {
+        "filename": "Vitros 250 - Manual del usuario.pdf",
+        "url": null,
+        "sha256": "877e83ab430edebffabe3388e7793393e7cd89b71372f8fb469030f7aa5b7c59"
+      },
+      {
+        "filename": "Vitros 250 - Guida manutenzione e diagnostica.pdf",
+        "url": null,
+        "sha256": "bffe9860ae963dd0c025c5d144eb8d32b453ef31c150cea529893a960ea3e217"
+      }
+    ]
   }
 ]
