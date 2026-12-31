@@ -3,7 +3,8 @@
 - Lee sus máquinas, las de sus equipos y los templates. Lo ajeno y lo inexistente responden
   igual: 404.
 - Escribe en sus máquinas, y en las de un equipo si su rol lo permite: el admin y el técnico
-  editan, el aprendiz solo ve y pregunta (403). Borrar una máquina del equipo es del admin.
+  editan, el aprendiz solo ve y pregunta (403). Borrar una máquina del equipo es del admin, o de
+  un técnico al que le dio ese permiso.
 - Una máquina personalizada (fork) hereda por query los issues
   de su template; al modificar uno heredado se copia primero (copy-on-write).
 """
@@ -46,6 +47,18 @@ def writable(user: User) -> ColumnElement[bool]:
     return own(user.id, *WRITERS)
 
 
+def deletable(user: User) -> ColumnElement[bool]:
+    """Máquinas que puede borrar: del equipo, si es admin o un técnico con ese permiso."""
+    teams = select(Membership.org_id).where(
+        Membership.user_id == user.id,
+        or_(
+            Membership.role == "admin",
+            and_(Membership.role == "technician", Membership.can_delete),
+        ),
+    )
+    return or_(Machine.owner_id == user.id, Machine.org_id.in_(teams))
+
+
 async def require_role(session: AsyncSession, org_id: int, user: User, *roles: str) -> str:
     """Rol del usuario en el equipo. 404 si no es miembro y 403 si su rol no está en `roles`."""
     role = await session.scalar(
@@ -84,7 +97,7 @@ async def machine_issues(session: AsyncSession, machine: Machine) -> list[Issue]
     return list(rows)
 
 
-def _join_machine(model: type[Row]) -> Select:
+def join_machine(model: type[Row]) -> Select:
     query = select(model)
     if model is Step:
         query = query.join(Solution, Step.solution_id == Solution.id)
@@ -104,7 +117,7 @@ async def get_writable[M: Row](
     puede tener otro id: hay que seguir con la fila devuelta y no con `id`. Como el mismo
     template puede estar personalizado para él y para un equipo, `on` dice en qué máquina.
     """
-    query = _join_machine(model).where(model.id == id)
+    query = join_machine(model).where(model.id == id)
     row = await session.scalar(query.where(writable(user)).with_for_update(of=model))
     if row is not None:
         return row
@@ -183,7 +196,7 @@ async def _copy_issue(
 
 async def readable_issue(session: AsyncSession, id: int, user: User) -> Issue:
     issue = await session.scalar(
-        _join_machine(Issue)
+        join_machine(Issue)
         .where(Issue.id == id, readable(user))
         .options(WITH_STEPS)
         .execution_options(populate_existing=True)

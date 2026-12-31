@@ -91,6 +91,9 @@ class Membership(Base):
     org_id: Mapped[int] = fk("organizations.id", primary_key=True, autoincrement=False)
     user_id: Mapped[int] = fk("users.id", primary_key=True, autoincrement=False, index=True)
     role: Mapped[str]
+    # Permisos extra que el admin le da a un técnico.
+    can_delete: Mapped[bool] = mapped_column(server_default=text("false"))
+    can_invite: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[CreatedAt]
 
 
@@ -145,6 +148,28 @@ class Machine(Base):
     created_at: Mapped[CreatedAt]
 
     issues: Mapped[list["Issue"]] = relationship(order_by="Issue.id", lazy="raise")
+
+
+class Activity(Base):
+    """Qué hizo cada quien en un equipo. Ver repara/activity.py.
+
+    Guarda los nombres además de los ids: sigue leyéndose bien aunque se borre la máquina o la
+    cuenta.
+    """
+
+    __tablename__ = "activity"
+    __table_args__ = (Index("ix_activity_org_id_id", "org_id", "id"),)
+
+    id: Mapped[PK]
+    org_id: Mapped[int] = fk("organizations.id")
+    user_id: Mapped[int | None] = fk("users.id", "SET NULL", index=True)
+    actor: Mapped[str]
+    action: Mapped[str]
+    machine_id: Mapped[int | None] = fk("machines.id", "SET NULL", index=True)
+    machine_name: Mapped[str | None]
+    subject: Mapped[str | None]  # la falla, el archivo o la persona
+    value: Mapped[str | None]  # el rol nuevo, por ejemplo
+    created_at: Mapped[CreatedAt]
 
 
 class Issue(Base):

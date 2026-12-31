@@ -1,11 +1,11 @@
 """CRUD de máquinas, issues, soluciones y pasos."""
 
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import delete, func, or_, select, true
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import delete, func, or_, select, text, true
+from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -13,11 +13,11 @@ from sqlalchemy.orm import aliased, selectinload
 from repara import storage
 from repara.access import (
     WRITERS,
+    deletable,
     forbidden,
     get_writable,
     machine_issues,
     not_found,
-    own,
     readable,
     readable_issue,
     readable_solution,
@@ -25,9 +25,19 @@ from repara.access import (
     visible_issue,
     writable,
 )
+from repara.activity import record, record_issue, record_view
 from repara.db import SessionDep
 from repara.files import files_by_parent
-from repara.models import File, Issue, Machine, Organization, Solution, Step
+from repara.models import (
+    File,
+    Issue,
+    Machine,
+    Membership,
+    Organization,
+    Solution,
+    Step,
+    User,
+)
 from repara.schemas import (
     BIGINT_MAX,
     Id,
@@ -87,6 +97,25 @@ def apply(row: object, changes: dict) -> None:
         setattr(row, field, value)
 
 
+def used_in(user: User) -> Any:
+    """De un ejemplo, dónde lo personalizó el usuario o uno de sus equipos."""
+    fork, org = aliased(Machine), aliased(Organization)
+    teams = select(Membership.org_id).where(Membership.user_id == user.id)
+    entry = func.json_build_object("machine_id", fork.id, "org_id", org.id, "org_name", org.name)
+    return (
+        select(func.coalesce(func.json_agg(aggregate_order_by(entry, fork.id)), text("'[]'::json")))
+        .select_from(fork)
+        .outerjoin(org, fork.org_id == org.id)
+        .where(
+            Machine.is_template,
+            fork.forked_from_id == Machine.id,
+            or_(fork.owner_id == user.id, fork.org_id.in_(teams)),
+        )
+        .correlate(Machine)
+        .scalar_subquery()
+    )
+
+
 # --- Máquinas ---
 
 
@@ -107,10 +136,8 @@ async def list_machines(
             raise HTTPException(422, "Falta org_id")
         await require_role(session, org_id, user)
         where = [Machine.org_id == org_id]
-    else:  # los que ya personalizó salen en su lista, no aquí
-        fork = aliased(Machine)
-        forked = select(fork.id).where(fork.owner_id == user.id, fork.forked_from_id == Machine.id)
-        where = [Machine.is_template, ~forked.exists()]
+    else:
+        where = [Machine.is_template]
     if q:
         columns = (Machine.name, Machine.model, Machine.manufacturer)
         where.append(or_(*(c.icontains(q, autoescape=True) for c in columns)))
@@ -136,7 +163,7 @@ async def list_machines(
     )
     total = await session.scalar(select(func.count()).select_from(Machine).where(*where))
     rows = await session.execute(
-        select(Machine, issue_count, thumbnail)
+        select(Machine, issue_count, thumbnail, used_in(user), deletable(user))
         .where(*where)
         .order_by(Machine.id.desc())
         .limit(page_size)
@@ -147,8 +174,10 @@ async def list_machines(
             **MachineInfo.model_validate(machine).model_dump(),
             issue_count=count,
             thumbnail_url=storage.download_url(key) if key else None,
+            used_in=used,
+            can_delete=bool(can_delete),
         )
-        for machine, count, key in rows
+        for machine, count, key, used, can_delete in rows
     ]
     return MachinePage(items=items, total=total, page=page, page_size=page_size)
 
@@ -167,6 +196,8 @@ async def create_machine(
     """Con `org_id` la máquina es del equipo."""
     machine = Machine(**await owner(session, user, org_id), **data.model_dump())
     session.add(machine)
+    await session.flush()
+    record(session, user, "add_machine", machine=machine)
     await session.commit()
     return MachineInfo.model_validate(machine)
 
@@ -182,7 +213,7 @@ async def fork_machine(
     owned = await owner(session, user, org_id)
     copied = ("name", "model", "series", "manufacturer", "category", "department")
     copied += ("machine_type", "description")
-    await session.execute(
+    fork = await session.scalar(
         insert(Machine)
         .values(
             **owned,
@@ -190,9 +221,13 @@ async def fork_machine(
             **{field: getattr(template, field) for field in copied},
         )
         .on_conflict_do_nothing(index_elements=[*owned, "forked_from_id"])
+        .returning(Machine)
     )
+    if fork is not None:
+        record(session, user, "add_machine", machine=fork)
     await session.commit()
-    fork = await session.scalar(select(Machine).filter_by(**owned, forked_from_id=template.id))
+    if fork is None:  # ya estaba
+        fork = await session.scalar(select(Machine).filter_by(**owned, forked_from_id=template.id))
     if fork is None:  # borrada por otra petición
         raise not_found()
     return MachineInfo.model_validate(fork)
@@ -202,22 +237,24 @@ async def fork_machine(
 async def get_machine(id: Id, session: SessionDep, user: CurrentUser) -> MachineOut:
     row = (
         await session.execute(
-            select(Machine, Organization.name, writable(user), own(user.id, "admin"))
+            select(Machine, Organization.name, writable(user), deletable(user), used_in(user))
             .outerjoin(Organization, Machine.org_id == Organization.id)
             .where(Machine.id == id, readable(user))
         )
     ).first()
     if row is None:
         raise not_found()
-    machine, org_name, can_edit, can_delete = row
+    machine, org_name, can_edit, can_delete, used = row
     issues, files = await issues_out(session, await machine_issues(session, machine), machine)
     if not can_edit:  # tampoco puede borrar los archivos
         parents = issues + [p for i in issues for s in i.solutions for p in s.steps]
         for file in [*files, *(f for parent in parents for f in parent.files)]:
             file.shared = True
+    await record_view(session, user, machine)
     return MachineOut(
         **MachineInfo.model_validate(machine).model_dump(),
         org_name=org_name,
+        used_in=used,
         can_edit=bool(can_edit),
         can_delete=bool(can_delete),
         description=machine.description,
@@ -232,6 +269,7 @@ async def update_machine(
 ) -> MachineInfo:
     machine = await get_writable(session, Machine, id, user)
     apply(machine, data.model_dump(exclude_unset=True))
+    record(session, user, "edit_machine", machine=machine)
     await session.commit()
     return MachineInfo.model_validate(machine)
 
@@ -239,8 +277,10 @@ async def update_machine(
 @router.delete("/machines/{id}", status_code=204)
 async def delete_machine(id: Id, session: SessionDep, user: CurrentUser) -> None:
     machine = await get_writable(session, Machine, id, user)
-    if machine.org_id is not None:
-        await require_role(session, machine.org_id, user, "admin")
+    if await session.scalar(select(Machine.id).where(Machine.id == id, deletable(user))) is None:
+        raise forbidden()
+    record(session, user, "delete_machine", machine=machine)
+    await session.flush()
     await remove(session, machine)
 
 
@@ -254,6 +294,7 @@ async def move_machine(
         raise forbidden()
     await require_role(session, data.org_id, user, *WRITERS)
     machine.owner_id, machine.org_id = None, data.org_id
+    record(session, user, "share_machine", machine=machine)
     try:
         await session.commit()
     except IntegrityError as exc:
@@ -284,6 +325,7 @@ async def create_issue(id: Id, data: IssueSave, session: SessionDep, user: Curre
     )
     session.add(issue)
     await session.flush()
+    record(session, user, "add_issue", machine=machine, subject=issue.title)
     await save_solutions(session, issue.id, data.solutions)
     await session.commit()
     return await issue_detail(session, issue.id, user)
@@ -353,6 +395,7 @@ async def save_issue(
     if copied_before is not None:  # partió del original, pero su copia pudo cambiar después
         raise stale()
     issue = await get_writable(session, Issue, id, user, on)
+    await record_issue(session, user, issue)
     solutions = data.solutions
     if issue.id != id:
         # Los ids recibidos son del original: la copia se llena con filas nuevas.
@@ -375,6 +418,7 @@ async def update_issue(
 ) -> IssueOut:
     """Si el issue es heredado, edita una copia: la respuesta trae su nuevo id."""
     issue = await get_writable(session, Issue, id, user, on)
+    await record_issue(session, user, issue)
     apply(issue, data.model_dump(exclude_unset=True))
     await session.commit()
     return await issue_detail(session, issue.id, user)
@@ -383,6 +427,7 @@ async def update_issue(
 @router.delete("/issues/{id}", status_code=204)
 async def delete_issue(id: Id, session: SessionDep, user: CurrentUser, on: On = None) -> None:
     issue = await get_writable(session, Issue, id, user, on)
+    await record_issue(session, user, issue, "delete_issue")
     if issue.overrides_issue_id is None:
         await remove(session, issue)
         return
@@ -409,6 +454,7 @@ async def create_solution(
     id: Id, data: SolutionCreate, session: SessionDep, user: CurrentUser, on: On = None
 ) -> SolutionOut:
     issue = await get_writable(session, Issue, id, user, on)
+    await record_issue(session, user, issue)
     solution = Solution(issue_id=issue.id, **data.model_dump(exclude={"steps"}))
     solution.steps = [Step(position=n, text=t) for n, t in enumerate(data.steps, 1)]
     session.add(solution)
@@ -421,6 +467,7 @@ async def update_solution(
     id: Id, data: SolutionPatch, session: SessionDep, user: CurrentUser, on: On = None
 ) -> SolutionOut:
     solution = await get_writable(session, Solution, id, user, on)
+    await record_issue(session, user, solution)
     apply(solution, data.model_dump(exclude_unset=True))
     await session.commit()
     return await solution_detail(session, solution.id)
@@ -428,7 +475,9 @@ async def update_solution(
 
 @router.delete("/solutions/{id}", status_code=204)
 async def delete_solution(id: Id, session: SessionDep, user: CurrentUser, on: On = None) -> None:
-    await remove(session, await get_writable(session, Solution, id, user, on))
+    solution = await get_writable(session, Solution, id, user, on)
+    await record_issue(session, user, solution)
+    await remove(session, solution)
 
 
 # --- Pasos ---
@@ -441,6 +490,7 @@ async def add_step(
     """Añade el paso al final."""
     # Bloquea la solución para que dos pasos simultáneos no tomen la misma posición.
     solution = await get_writable(session, Solution, id, user, on)
+    await record_issue(session, user, solution)
     last = await session.scalar(
         select(func.coalesce(func.max(Step.position), 0)).where(Step.solution_id == solution.id)
     )
@@ -455,6 +505,7 @@ async def reorder_steps(
     id: Id, data: StepOrder, session: SessionDep, user: CurrentUser, on: On = None
 ) -> SolutionOut:
     solution = await get_writable(session, Solution, id, user, on)
+    await record_issue(session, user, solution)
     steps = {
         s.id: s for s in await session.scalars(select(Step).where(Step.solution_id == solution.id))
     }
@@ -476,6 +527,7 @@ async def update_step(
     id: Id, data: StepIn, session: SessionDep, user: CurrentUser, on: On = None
 ) -> StepOut:
     step = await get_writable(session, Step, id, user, on)
+    await record_issue(session, user, step)
     step.text = data.text
     await session.commit()
     files = await files_by_parent(session, steps=[step.id])
@@ -486,4 +538,6 @@ async def update_step(
 
 @router.delete("/steps/{id}", status_code=204)
 async def delete_step(id: Id, session: SessionDep, user: CurrentUser, on: On = None) -> None:
-    await remove(session, await get_writable(session, Step, id, user, on))
+    step = await get_writable(session, Step, id, user, on)
+    await record_issue(session, user, step)
+    await remove(session, step)

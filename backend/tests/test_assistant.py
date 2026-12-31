@@ -1,42 +1,14 @@
 import json
 
-import pytest
-from pydantic import SecretStr
 from sqlalchemy import text
 
 from repara import assistant, llm
-from repara.config import get_settings
 from repara.manual_search import cut, find_codes
 from tests.test_documents import build, typed, upload
 from tests.test_files import run_all_jobs
 from tests.test_machines import make_tree
 
 WORDS = "Texto suficiente para no parecer una hoja escaneada de verdad"
-
-
-@pytest.fixture
-def model(monkeypatch):
-    """Modelo de mentira: contesta `replies` en orden y guarda lo que recibió."""
-    calls, replies = [], []
-
-    async def chat(messages, tools, *, use_tools):
-        calls.append(([dict(m) for m in messages], use_tools))
-        reply = replies.pop(0) if len(replies) > 1 else replies[0]
-        if isinstance(reply, Exception):
-            raise reply
-        return reply
-
-    async def no_sections(*args):  # el índice de los manuales que suben los tests
-        return {"sections": []}
-
-    monkeypatch.setattr(llm, "chat", chat)
-    monkeypatch.setattr(llm, "ask_json", no_sections)
-    return calls, replies
-
-
-@pytest.fixture
-def key(monkeypatch):
-    monkeypatch.setattr(get_settings(), "openrouter_api_key", SecretStr("clave"))
 
 
 def use(name, id="c1", **arguments):

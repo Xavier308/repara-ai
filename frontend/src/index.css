@@ -1480,10 +1480,156 @@ fieldset legend {
   font-weight: 600;
 }
 
-.add-to-team {
+.share {
   display: grid;
-  justify-items: start;
   gap: 0.5rem;
+}
+
+.share .label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.use-example {
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 2px solid var(--ink);
+}
+
+.use-example li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+}
+
+.use-example li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.use-example .rows a {
+  display: inline-flex;
+  padding: 0.3rem 0.8rem;
+}
+
+.use-example li > span {
+  display: grid;
+}
+
+.plates > li {
+  position: relative;
+}
+
+.plate .tags {
+  padding: 0.5rem 0.75rem 0;
+}
+
+.plate-delete {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.1rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+
+.page > .tabs {
+  margin-bottom: 1.5rem;
+}
+
+.teams > .tabs {
+  margin-bottom: 0;
+}
+
+.tabs a {
+  padding: 0.7rem 0.9rem;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabs a:hover {
+  color: var(--ink);
+}
+
+.tabs a.active {
+  border-color: var(--teal);
+  color: var(--ink);
+}
+
+.permissions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.25rem 1.25rem;
+  border: 0;
+}
+
+.permissions legend {
+  float: left;
+  color: var(--muted);
+  font: 400 1rem/2.75rem 'Barlow', system-ui, sans-serif;
+}
+
+.permissions label,
+.filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.permissions input,
+.filters input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--teal);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.filters select {
+  width: auto;
+  max-width: 100%;
+}
+
+.day {
+  font-size: 1.15rem;
+}
+
+.day::first-letter {
+  text-transform: uppercase;
+}
+
+.activity li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.75rem;
+  padding-block: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.activity time {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.shortcuts {
+  padding-bottom: 0;
 }
 
 .count {
@@ -1509,5 +1655,21 @@ fieldset legend {
 
   .people .link {
     justify-self: start;
+  }
+}
+
+@media (max-width: 34rem) {
+  .tabs {
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .tabs a {
+    padding-inline: 0.3rem;
+    font-size: 1rem;
+  }
+
+  .permissions legend {
+    float: none;
   }
 }

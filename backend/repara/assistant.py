@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import llm
 from repara.access import WITH_STEPS, not_found, readable
+from repara.activity import record
 from repara.db import SessionDep, SessionLocal
 from repara.manual_search import search_manuals
 from repara.models import (
@@ -500,6 +501,7 @@ async def ask(id: Id, data: Question, session: SessionDep, user: CurrentUser) ->
         }
         for m in await recent(session, user, machine, HISTORY)
     ]
+    record(session, user, "ask", machine=machine)
     await spend(session, user)
     return StreamingResponse(
         stream(user, machine, history, data.question),

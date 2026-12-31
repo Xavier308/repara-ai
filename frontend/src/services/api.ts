@@ -79,13 +79,23 @@ export interface MachineInfo {
   org_id: number | null;
 }
 
+/** Dónde se usa un ejemplo. Sin equipo: en las máquinas del usuario. */
+export interface UsedIn {
+  machine_id: number;
+  org_id: number | null;
+  org_name: string | null;
+}
+
 export interface MachineItem extends MachineInfo {
+  used_in: UsedIn[];
+  can_delete: boolean;
   issue_count: number;
   thumbnail_url: string | null;
 }
 
 export interface Machine extends MachineInfo {
   org_name: string | null;
+  used_in: UsedIn[];
   can_edit: boolean;
   can_delete: boolean;
   description: string | null;
@@ -166,11 +176,32 @@ export interface Orgs {
   invitations: { id: number; org_name: string; role: Role; invited_by: string | null }[];
 }
 
+export interface Member {
+  user_id: number;
+  email: string | null;
+  role: Role;
+  can_delete: boolean;
+  can_invite: boolean;
+  is_me: boolean;
+}
+
+export interface Activity {
+  id: number;
+  actor: string;
+  action: string;
+  machine_id: number | null;
+  machine_name: string | null;
+  subject: string | null;
+  value: string | null;
+  created_at: string;
+}
+
 export interface OrgDetail {
   id: number;
   name: string;
   role: Role;
-  members: { user_id: number; email: string | null; role: Role; is_me: boolean }[];
+  can_invite: boolean;
+  members: Member[];
   invitations: { id: number; email: string; role: Role }[];
 }
 
@@ -317,8 +348,20 @@ export const api = {
     request<void>('POST', `/orgs/${id}/invitations`, { email, role, language }),
   cancelInvitation: (id: number, invitationId: number) =>
     request<void>('DELETE', `/orgs/${id}/invitations/${invitationId}`),
-  changeRole: (id: number, userId: number, role: Role) =>
-    request<void>('PATCH', `/orgs/${id}/members/${userId}`, { role }),
+  changeMember: (
+    id: number,
+    userId: number,
+    change: Partial<Pick<Member, 'role' | 'can_delete' | 'can_invite'>>,
+  ) => request<void>('PATCH', `/orgs/${id}/members/${userId}`, change),
+  activity: (id: number, filter: { userId?: number; changes: boolean }, before?: number) =>
+    request<{ items: Activity[]; more: boolean }>(
+      'GET',
+      `/orgs/${id}/activity?${new URLSearchParams({
+        changes: String(filter.changes),
+        ...(filter.userId && { user_id: String(filter.userId) }),
+        ...(before && { before: String(before) }),
+      })}`,
+    ),
   removeMember: (id: number, userId: number) =>
     request<void>('DELETE', `/orgs/${id}/members/${userId}`),
   answerInvitation: (id: number, accept: boolean) =>
@@ -326,10 +369,10 @@ export const api = {
       ? request<void>('POST', `/invitations/${id}/accept`)
       : request<void>('DELETE', `/invitations/${id}`),
 
-  machines: (tab: Tab, q: string, page: number, orgId?: number) =>
+  machines: (tab: Tab, q: string, page: number, orgId?: number, size = 12) =>
     request<MachinePage>(
       'GET',
-      `/machines?${new URLSearchParams({ tab, q, page: String(page), page_size: '12', ...(orgId && { org_id: String(orgId) }) })}`,
+      `/machines?${new URLSearchParams({ tab, q, page: String(page), page_size: String(size), ...(orgId && { org_id: String(orgId) }) })}`,
     ),
   machine: (id: number) => request<Machine>('GET', `/machines/${id}`),
   createMachine: (data: MachineInput, orgId?: number) =>

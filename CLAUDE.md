@@ -99,11 +99,13 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - iOS solo deja sonar después de un toque: por eso `unlockSpeech` va en el clic, y siempre con el mismo elemento de audio.
 
 ## Equipos (F9)
-- `orgs.py`: equipos, miembros e invitaciones. Roles: `admin` (todo), `technician` (edita; no borra máquinas) y `learner` (ve y pregunta). Siempre queda al menos un admin.
+- `orgs.py`: equipos, miembros e invitaciones. Roles: `admin` (todo), `technician` (edita; borra máquinas o invita solo si el admin le da `can_delete` o `can_invite`) y `learner` (ve y pregunta). Siempre queda al menos un admin.
 - La invitación no lleva enlace secreto: la acepta quien entre con ese email, ya verificado. El email es solo un aviso, porque puede caer en spam. Un invitado de la app puede crear equipos, pero no invitar.
 - Un mismo ejemplo puede estar personalizado para la persona y para su equipo: al editar una falla heredada hay que enviar `machine_id` (en los archivos, `on_machine_id`).
 - `MachineOut.can_edit` y `can_delete` deciden qué botones muestra la pantalla; el servidor lo comprueba igual.
-- El chat con el asistente es de cada persona, también en las máquinas del equipo.
+- `activity.py`: qué hizo cada quien, solo para el admin. Todo endpoint que cambie algo de un equipo llama a `record` (o `record_issue`) antes del commit, y su acción lleva un texto en `did` de `i18n.tsx`. Las visitas se anotan una vez por hora.
+- Los ejemplos salen siempre en su lista; `used_in` dice dónde los usa la persona o sus equipos.
+- El chat con el asistente es de cada persona, y en la actividad solo consta que preguntó, también en las máquinas del equipo.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

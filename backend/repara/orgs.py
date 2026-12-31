@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import email, email_templates
 from repara.access import forbidden, not_found, require_role
+from repara.activity import record
 from repara.config import get_settings
 from repara.db import SessionDep, SessionLocal
 from repara.jobs import enqueue, handler
@@ -23,11 +24,11 @@ from repara.schemas import (
     InvitationOut,
     InvitationReceived,
     MemberOut,
+    MemberPatch,
     OrgDetail,
     OrgIn,
     OrgOut,
     Orgs,
-    RoleIn,
 )
 from repara.security import CurrentUser, RateLimit
 
@@ -51,6 +52,17 @@ async def keep_an_admin(session: AsyncSession, id: int) -> None:
     admins = select(func.count()).where(Membership.org_id == id, Membership.role == "admin")
     if not await session.scalar(admins):
         raise HTTPException(409, "El equipo necesita al menos un admin")
+
+
+async def require_inviter(session: AsyncSession, id: int, user: User) -> bool:
+    """El admin, o un técnico con permiso. Devuelve si es admin."""
+    role = await require_role(session, id, user, "admin", "technician")
+    if role == "admin":
+        return True
+    member = await session.get(Membership, (id, user.id))
+    if member is None or not member.can_invite:
+        raise forbidden()
+    return False
 
 
 @router.get("/orgs")
@@ -100,29 +112,41 @@ async def create_org(data: OrgIn, session: SessionDep, user: CurrentUser) -> Org
 
 @router.get("/orgs/{id}")
 async def get_org(id: Id, session: SessionDep, user: CurrentUser) -> OrgDetail:
-    role = await require_role(session, id, user)
+    await require_role(session, id, user)
     org = await session.get(Organization, id)
     if org is None:  # borrado por otra petición
         raise not_found()
     rows = await session.execute(
-        select(User.id, User.email, Membership.role)
+        select(User.email, Membership)
         .join(Membership, Membership.user_id == User.id)
         .where(Membership.org_id == id)
         .order_by(Membership.created_at, User.id)
     )
+    members = [
+        MemberOut(
+            user_id=m.user_id,
+            email=address,
+            role=m.role,
+            can_delete=m.role == "admin" or m.can_delete,
+            can_invite=m.role == "admin" or m.can_invite,
+            is_me=m.user_id == user.id,
+        )
+        for address, m in rows
+    ]
+    me = next((m for m in members if m.is_me), None)
+    if me is None:  # lo quitaron en ese instante
+        raise not_found()
     pending = []
-    if role == "admin":
+    if me.can_invite:
         pending = await session.scalars(
             select(Invitation).where(Invitation.org_id == id).order_by(Invitation.id)
         )
     return OrgDetail(
         id=org.id,
         name=org.name,
-        role=role,
-        members=[
-            MemberOut(user_id=user_id, email=address, role=r, is_me=user_id == user.id)
-            for user_id, address, r in rows
-        ],
+        role=me.role,
+        members=members,
+        can_invite=me.can_invite,
         invitations=[InvitationOut.model_validate(i) for i in pending],
     )
 
@@ -131,6 +155,7 @@ async def get_org(id: Id, session: SessionDep, user: CurrentUser) -> OrgDetail:
 async def rename_org(id: Id, data: OrgIn, session: SessionDep, user: CurrentUser) -> None:
     await require_role(session, id, user, "admin")
     (await lock(session, id)).name = data.name
+    record(session, user, "rename_team", org_id=id, value=data.name)
     await session.commit()
 
 
@@ -146,8 +171,8 @@ async def delete_org(id: Id, session: SessionDep, user: CurrentUser) -> None:
 
 
 @router.patch("/orgs/{id}/members/{user_id}", status_code=204)
-async def change_role(
-    id: Id, user_id: Id, data: RoleIn, session: SessionDep, user: CurrentUser
+async def change_member(
+    id: Id, user_id: Id, data: MemberPatch, session: SessionDep, user: CurrentUser
 ) -> None:
     await require_role(session, id, user)
     await lock(session, id)
@@ -155,7 +180,18 @@ async def change_role(
     member = await session.get(Membership, (id, user_id), populate_existing=True)
     if member is None:
         raise not_found()
-    member.role = data.role
+    target = await session.scalar(select(User.email).where(User.id == user_id))
+    if data.role and data.role != member.role:
+        member.role = data.role
+        record(session, user, "change_role", org_id=id, subject=target, value=data.role)
+    for name in ("can_delete", "can_invite"):
+        # Quien deja de ser técnico pierde los permisos extra; no vuelven si lo es otra vez.
+        wanted = getattr(data, name) if member.role == "technician" else False
+        if wanted is not None and wanted != getattr(member, name):
+            setattr(member, name, wanted)
+            if member.role == "technician":
+                action = f"{'allow' if wanted else 'deny'}_{name.removeprefix('can_')}"
+                record(session, user, action, org_id=id, subject=target)
     await keep_an_admin(session, id)
     await session.commit()
 
@@ -170,6 +206,11 @@ async def remove_member(id: Id, user_id: Id, session: SessionDep, user: CurrentU
     member = await session.get(Membership, (id, user_id), populate_existing=True)
     if member is None:
         raise not_found()
+    if user_id == user.id:
+        record(session, user, "leave_team", org_id=id)
+    else:
+        target = await session.scalar(select(User.email).where(User.id == user_id))
+        record(session, user, "remove_member", org_id=id, subject=target)
     await session.delete(member)
     await keep_an_admin(session, id)
     await session.commit()
@@ -182,7 +223,8 @@ async def remove_member(id: Id, user_id: Id, session: SessionDep, user: CurrentU
 async def invite(
     id: Id, data: InvitationIn, session: SessionDep, user: CurrentUser
 ) -> InvitationOut:
-    await require_role(session, id, user, "admin")
+    if not await require_inviter(session, id, user) and data.role == "admin":
+        raise forbidden()  # nadie da más permisos de los que tiene
     if user.is_guest:  # quien invita tiene que haber confirmado su email
         raise HTTPException(403, "Guarda tu cuenta para invitar")
     await lock(session, id)
@@ -207,6 +249,7 @@ async def invite(
     if invitation is None:
         raise HTTPException(409, "Ya tiene una invitación pendiente")
     out = InvitationOut.model_validate(invitation)
+    record(session, user, "invite", org_id=id, subject=address, value=data.role)
     if email.is_configured():
         enqueue(session, "invitation_email", {"invitation_id": out.id, "language": data.language})
     await session.commit()
@@ -217,10 +260,12 @@ async def invite(
 async def cancel_invitation(
     id: Id, invitation_id: Id, session: SessionDep, user: CurrentUser
 ) -> None:
-    await require_role(session, id, user, "admin")
-    await session.execute(
-        delete(Invitation).where(Invitation.id == invitation_id, Invitation.org_id == id)
-    )
+    mine = [Invitation.id == invitation_id, Invitation.org_id == id]
+    if not await require_inviter(session, id, user):
+        mine.append(Invitation.role != "admin")
+    address = await session.scalar(delete(Invitation).where(*mine).returning(Invitation.email))
+    if address is not None:
+        record(session, user, "cancel_invitation", org_id=id, subject=address)
     await session.commit()
 
 
@@ -246,6 +291,7 @@ async def accept(id: Id, session: SessionDep, user: CurrentUser) -> None:
         .values(org_id=invitation.org_id, user_id=user.id, role=invitation.role)
         .on_conflict_do_nothing()
     )
+    record(session, user, "join_team", org_id=invitation.org_id, value=invitation.role)
     await session.commit()
 
 

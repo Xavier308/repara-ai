@@ -285,14 +285,107 @@ async def test_the_email_is_only_a_notice(team, monkeypatch, language):
 
 
 async def test_few_queries(team, count_queries):
+    await team.admin.get(f"/api/machines/{team.machine}")  # la primera vez anota la visita
     for _ in range(4):
         await team.technician.post(f"/api/machines?org_id={team.id}", json=HAAS)
     for path in (
         "/api/orgs",
         f"/api/orgs/{team.id}",
+        f"/api/orgs/{team.id}/activity",
+        "/api/machines?tab=templates",
         f"/api/machines?tab=team&org_id={team.id}",
         f"/api/machines/{team.machine}",
     ):
         with count_queries() as seen:
             assert (await team.admin.get(path)).status_code == 200
         assert len(seen) <= 5, (path, len(seen))
+
+
+async def test_the_admin_gives_extra_permissions_to_a_technician(team):
+    url = f"/api/orgs/{team.id}"
+    technician = f"{url}/members/{team.technician.id}"
+    learner = f"{url}/members/{team.learner.id}"
+    guest = {"email": "x@taller.com", "role": "learner"}
+    assert (await team.technician.post(f"{url}/invitations", json=guest)).status_code == 403
+    assert (await team.technician.patch(technician, json={"can_invite": True})).status_code == 403
+
+    both = {"can_delete": True, "can_invite": True}
+    assert (await team.admin.patch(technician, json=both)).status_code == 204
+    machine = (await team.technician.get(f"/api/machines/{team.machine}")).json()
+    assert machine["can_delete"]
+    # Puede invitar, pero no crear un admin ni tocar las invitaciones de uno.
+    r = await team.technician.post(f"{url}/invitations", json=guest)
+    assert r.status_code == 201
+    assert len((await team.technician.get(url)).json()["invitations"]) == 1
+    boss = {"email": "jefe@taller.com", "role": "admin"}
+    assert (await team.technician.post(f"{url}/invitations", json=boss)).status_code == 403
+    id = (await team.admin.post(f"{url}/invitations", json=boss)).json()["id"]
+    await team.technician.delete(f"{url}/invitations/{id}")
+    assert len((await team.admin.get(url)).json()["invitations"]) == 2
+    assert (await team.technician.delete(learner)).status_code == 403
+
+    # A un aprendiz no se le pueden dar, y se pierden al cambiar de rol.
+    assert (await team.admin.patch(learner, json=both)).status_code == 204
+    assert (await team.learner.delete(f"/api/machines/{team.machine}")).status_code == 403
+    for role in ("learner", "technician"):
+        await team.admin.patch(technician, json={"role": role})
+    assert (await team.technician.delete(f"/api/machines/{team.machine}")).status_code == 403
+    await team.admin.patch(technician, json={"can_delete": True})
+    assert (await team.technician.delete(f"/api/machines/{team.machine}")).status_code == 204
+
+
+async def test_activity_tells_who_did_what(team, key, model):
+    model[1].append({"content": "Listo"})
+    machine = f"/api/machines/{team.machine}"
+    for _ in range(3):
+        await team.learner.get(machine)  # en la misma hora cuenta como una
+    secret = "pregunta privada"
+    assert (await team.learner.post(f"{machine}/chat", json={"question": secret})).is_success
+    solution = team.issue["solutions"][0]
+    await team.technician.patch(f"/api/steps/{solution['steps'][0]['id']}", json={"text": "X"})
+    await team.technician.patch(machine, json={"name": "Nueva"})
+    await team.technician.delete(f"/api/issues/{team.issue['id']}")
+    await team.admin.patch(
+        f"/api/orgs/{team.id}/members/{team.learner.id}", json={"role": "technician"}
+    )
+    await team.admin.delete(machine)
+
+    url = f"/api/orgs/{team.id}/activity"
+    page = (await team.admin.get(url)).json()
+    seen = [
+        (i["actor"].split("@")[0], i["action"], i["machine_name"], i["subject"], i["value"])
+        for i in page["items"]
+    ][::-1]
+    assert seen == [
+        ("Ana", "invite", None, "technician@taller.com", "technician"),
+        ("technician", "join_team", None, None, "technician"),
+        ("Ana", "invite", None, "learner@taller.com", "learner"),
+        ("learner", "join_team", None, None, "learner"),
+        ("technician", "add_machine", "Fresadora", None, None),
+        ("technician", "add_issue", "Fresadora", "Fuga de aire", None),
+        ("learner", "view_machine", "Fresadora", None, None),
+        ("learner", "ask", "Fresadora", None, None),
+        ("technician", "edit_issue", "Fresadora", "Fuga de aire", None),
+        ("technician", "edit_machine", "Nueva", None, None),
+        ("technician", "delete_issue", "Nueva", "Fuga de aire", None),
+        ("Ana", "change_role", None, "learner@taller.com", "technician"),
+        ("Ana", "delete_machine", "Nueva", None, None),
+    ]
+    assert secret not in str(page) and not page["more"]
+    assert all(i["machine_id"] is None for i in page["items"])
+
+    only = (await team.admin.get(f"{url}?user_id={team.learner.id}&changes=true")).json()["items"]
+    assert [i["action"] for i in only] == ["join_team"]
+    older = (await team.admin.get(f"{url}?before={page['items'][-2]['id']}")).json()["items"]
+    assert older == page["items"][-1:]
+    assert (await team.technician.get(url)).status_code == 403
+    assert (await team.outsider.get(url)).status_code == 404
+
+
+async def test_a_refused_change_is_not_recorded(team, session):
+    count = text("SELECT count(*) FROM activity")
+    before = await session.scalar(count)
+    for method, path, body in writes(team):
+        await team.learner.request(method, f"/api{path}", json=body)
+    await make_tree(team.outsider)  # personal: no es de ningún equipo
+    assert await session.scalar(count) == before

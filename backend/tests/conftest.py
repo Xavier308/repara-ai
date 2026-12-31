@@ -43,7 +43,7 @@ async def session(migrated):
 async def client(session, monkeypatch):
     from httpx import ASGITransport, AsyncClient
 
-    from repara import auth, orgs
+    from repara import activity, auth, orgs
     from repara.main import app
 
     for limit in (
@@ -55,6 +55,7 @@ async def client(session, monkeypatch):
         orgs.invite_limit,
     ):
         monkeypatch.setattr(limit, "hits", {})
+    activity._views.clear()
     async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as c:
         yield c
 
@@ -148,3 +149,34 @@ def bucket(s3_server, monkeypatch):
         s3.delete_object(Bucket="repara-test", Key=item["Key"])
     yield s3
     storage._client.cache_clear()
+
+
+@pytest.fixture
+def model(monkeypatch):
+    """Modelo de mentira: contesta `replies` en orden y guarda lo que recibió."""
+    from repara import llm
+
+    calls, replies = [], []
+
+    async def chat(messages, tools, *, use_tools):
+        calls.append(([dict(m) for m in messages], use_tools))
+        reply = replies.pop(0) if len(replies) > 1 else replies[0]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    async def no_sections(*args):  # el índice de los manuales que suben los tests
+        return {"sections": []}
+
+    monkeypatch.setattr(llm, "chat", chat)
+    monkeypatch.setattr(llm, "ask_json", no_sections)
+    return calls, replies
+
+
+@pytest.fixture
+def key(monkeypatch):
+    from pydantic import SecretStr
+
+    from repara.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "openrouter_api_key", SecretStr("clave"))
