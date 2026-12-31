@@ -31,6 +31,8 @@ Se puede entrar como invitado, sin datos, y guardar la cuenta después con las m
 - La respuesta es la misma exista o no la cuenta.
 - Cambiar la contraseña cierra las demás sesiones.
 
+Al crear la cuenta llega además un email de bienvenida, desde un job para no retrasar la entrada.
+
 Los emails salen por la API de Emailit. Sin `EMAILIT_API_KEY` las cuentas se crean directo, que es lo cómodo en local.
 
 ### Archivos
@@ -96,6 +98,6 @@ railway config apply
 railway domain --service web
 ```
 
-Para verificar emails hay que añadir `EMAILIT_API_KEY` a mano en las variables de `web`, con el dominio de `EMAIL_FROM` ya verificado en Emailit.
+Para verificar emails hay que añadir `EMAILIT_API_KEY` a mano en las variables de `web`, con el dominio de `EMAIL_FROM` ya verificado en Emailit. Los enlaces e imágenes de los emails usan `PUBLIC_URL`, que por defecto es `https://repara.xavierjcruz.dev`.
 
 Railway necesita acceso al repositorio de GitHub. Después, cada push a `main` despliega solo.

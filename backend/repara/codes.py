@@ -20,9 +20,9 @@ TTL = timedelta(minutes=15)
 RESEND_AFTER = timedelta(seconds=60)
 MAX_ATTEMPTS = 5
 # Topes por día: por email, contra adivinar el código y molestar a terceros; y en total,
-# para no agotar la cuota del proveedor.
+# para no agotar la cuota del proveedor (cada cuenta nueva gasta además la bienvenida).
 MAX_PER_EMAIL = 6
-MAX_TOTAL = 90
+MAX_TOTAL = 50
 
 
 def _digest(email: str, code: str) -> str:

@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text, update
 from repara import codes, email
 from repara.config import get_settings
 from repara.models import EmailCode, User
+from repara.worker import run_once
 
 ANA = {"email": "Ana@Example.com", "password": "una-clave-larga"}
 
@@ -21,7 +22,9 @@ def bearer(session):
 def outbox(monkeypatch):
     sent = []
     monkeypatch.setattr(get_settings(), "emailit_api_key", SecretStr("clave"))
-    monkeypatch.setattr(email, "_post", sent.append)
+    monkeypatch.setattr(
+        email, "_post", lambda message, key=None: sent.append({**message, "key": key})
+    )
     return sent
 
 
@@ -166,13 +169,13 @@ async def test_wait_and_daily_limits(client, session, outbox, get_code, monkeypa
 
 
 async def test_failed_send_can_be_retried_at_once(client, outbox, monkeypatch):
-    def fail(message):
+    def fail(message, key=None):
         raise email.EmailError("caído")
 
     monkeypatch.setattr(email, "_post", fail)
     r = await client.post("/api/auth/code", json={"email": "ana@example.com"})
     assert r.status_code == 503
-    monkeypatch.setattr(email, "_post", outbox.append)
+    monkeypatch.setattr(email, "_post", lambda message, key=None: outbox.append(message))
     r = await client.post("/api/auth/code", json={"email": "ana@example.com"})
     assert r.status_code == 204
 
@@ -211,3 +214,50 @@ async def test_request_to_emailit(monkeypatch, status):
     assert seen["auth"] == "Bearer clave"
     assert seen["body"]["from"].endswith("<repara@xavierjcruz.dev>")
     assert "012345" in seen["body"]["text"] and "012345" in seen["body"]["html"]
+
+
+async def run_jobs():
+    while await run_once():
+        pass
+
+
+async def test_welcome_only_for_new_accounts(client, ana, outbox, get_code):
+    code = await get_code()
+    await client.post("/api/auth/confirm", json={**ANA, "code": code, "language": "es"})
+    await run_jobs()
+    welcome = outbox[-1]
+    assert welcome["to"] == "ana@example.com"
+    assert welcome["subject"] == "Tu cuenta de Repara AI está lista"
+    assert welcome["key"].startswith("welcome-")
+    assert "https://repara.xavierjcruz.dev/ejemplos" in welcome["html"]
+    assert "https://repara.xavierjcruz.dev/ejemplos" in welcome["text"]
+
+    await confirm(client, await get_code(), "otra-clave-larga")  # solo cambia la contraseña
+    await run_jobs()
+    assert len(outbox) == 3
+
+    # Un invitado que guarda su cuenta también es un usuario nuevo.
+    await confirm(ana, await get_code("bob@example.com"), address="bob@example.com")
+    await run_jobs()
+    assert (outbox[-1]["to"], outbox[-1]["subject"]) == (
+        "bob@example.com",
+        "Your Repara AI account is ready",
+    )
+
+
+async def test_failed_welcome_does_not_affect_the_account(client, outbox, get_code, monkeypatch):
+    code = await get_code()
+
+    def fail(message, key=None):
+        raise email.EmailError("caído")
+
+    monkeypatch.setattr(email, "_post", fail)
+    assert (await confirm(client, code)).status_code == 200
+    await run_jobs()
+    assert (await client.post("/api/auth/login", json=ANA)).status_code == 200
+
+
+def test_welcome_escapes_the_address():
+    content = email.email_templates.welcome("a&<b>@example.com", "https://x.dev", "en")
+    assert "<b>" not in content.html
+    assert "a&amp;&lt;b&gt;@example.com" in content.html
