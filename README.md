@@ -2,7 +2,7 @@
 
 Diagnóstico de máquinas con sus propios manuales: historial de fallas, búsqueda híbrida y un asistente que cita manual y página.
 
-**Estado:** se puede entrar como invitado, personalizar cinco máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Faltan la búsqueda inteligente, la lectura de manuales y el asistente.
+**Estado:** se puede entrar como invitado, personalizar siete máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Faltan la búsqueda inteligente, la lectura de manuales y el asistente.
 
 ## Arquitectura
 
@@ -21,6 +21,17 @@ Las máquinas de ejemplo son templates compartidos y de solo lectura. Al persona
 - Las mejoras a un template llegan a todos, sin pisar lo que cada uno editó.
 
 Los datos están en `backend/repara/seed/templates.json` y las fotos en `backend/repara/seed/media/`. Se aplican en cada deploy. Los manuales se descargan de su origen al bucket una sola vez.
+
+### Cuentas
+
+Se puede entrar como invitado, sin datos, y guardar la cuenta después con las mismas máquinas. Crear una cuenta y cambiar la contraseña piden un código de 6 dígitos que llega por email:
+
+- La cuenta se crea al confirmar el código, así que nadie ocupa el email de otro.
+- Cada código vence en 15 minutos, admite 5 intentos y sirve una sola vez. En la base solo queda su HMAC.
+- La respuesta es la misma exista o no la cuenta.
+- Cambiar la contraseña cierra las demás sesiones.
+
+Los emails salen por la API de Emailit. Sin `EMAILIT_API_KEY` las cuentas se crean directo, que es lo cómodo en local.
 
 ### Archivos
 
@@ -84,5 +95,7 @@ railway config plan         # muestra los cambios sin aplicarlos
 railway config apply
 railway domain --service web
 ```
+
+Para verificar emails hay que añadir `EMAILIT_API_KEY` a mano en las variables de `web`, con el dominio de `EMAIL_FROM` ya verificado en Emailit.
 
 Railway necesita acceso al repositorio de GitHub. Después, cada push a `main` despliega solo.

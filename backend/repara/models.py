@@ -51,6 +51,22 @@ class User(Base):
     email: Mapped[str | None]
     password_hash: Mapped[str | None]
     is_guest: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Va dentro del token: al subirla, los tokens anteriores dejan de servir.
+    session_version: Mapped[int] = mapped_column(server_default=text("0"))
+    created_at: Mapped[CreatedAt]
+
+
+class EmailCode(Base):
+    """Último código enviado a un email. Se borra al día siguiente."""
+
+    __tablename__ = "email_codes"
+
+    email: Mapped[str] = mapped_column(primary_key=True)
+    code_hash: Mapped[str | None]  # NULL: ya se usó o no se pudo enviar
+    attempts: Mapped[int] = mapped_column(server_default=text("0"))
+    sends: Mapped[int] = mapped_column(server_default=text("1"))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[CreatedAt]
 
 

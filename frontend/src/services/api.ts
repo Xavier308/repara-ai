@@ -168,6 +168,11 @@ export const api = {
     request<Session>('POST', '/auth/register', { email, password }),
   login: (email: string, password: string) =>
     request<Session>('POST', '/auth/login', { email, password }),
+  authOptions: () => request<{ email_codes: boolean }>('GET', '/auth/options'),
+  sendCode: (email: string, language: 'es' | 'en') =>
+    request<void>('POST', '/auth/code', { email, language }),
+  confirm: (email: string, password: string, code: string) =>
+    request<Session>('POST', '/auth/confirm', { email, password, code }),
   guest: () => request<Session>('POST', '/auth/guest'),
   me: () => request<User>('GET', '/auth/me'),
 

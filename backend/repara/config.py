@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     # Cabecera con la IP real detrás del proxy de Railway (X-Real-IP). Vacía en local.
     client_ip_header: str | None = None
 
+    # Sin clave, las cuentas se crean sin verificar el email.
+    emailit_api_key: SecretStr | None = None
+    email_from: str = "Repara AI <repara@xavierjcruz.dev>"
+
     bucket_name: str | None = None
     bucket_endpoint: str | None = None
     bucket_region: str = "auto"

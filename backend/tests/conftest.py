@@ -13,6 +13,7 @@ if not TEST_URL.split("?")[0].endswith("_test"):
     raise RuntimeError("TEST_DATABASE_URL debe apuntar a una base que termine en _test")
 os.environ["DATABASE_URL"] = TEST_URL
 os.environ["JWT_SECRET"] = "solo-para-tests-" * 3
+os.environ["EMAILIT_API_KEY"] = ""  # ningún test envía emails de verdad
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -31,7 +32,7 @@ async def session(migrated):
     from repara.db import SessionLocal
 
     async with SessionLocal() as s:
-        await s.execute(text("TRUNCATE users, machines, jobs CASCADE"))
+        await s.execute(text("TRUNCATE users, machines, jobs, email_codes CASCADE"))
         await s.commit()
         yield s
 
@@ -43,7 +44,13 @@ async def client(session, monkeypatch):
     from repara import auth
     from repara.main import app
 
-    for limit in (auth.register_limit, auth.guest_limit, auth.login_limit):
+    for limit in (
+        auth.register_limit,
+        auth.guest_limit,
+        auth.login_limit,
+        auth.code_limit,
+        auth.confirm_limit,
+    ):
         monkeypatch.setattr(limit, "hits", {})
     async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as c:
         yield c

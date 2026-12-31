@@ -38,6 +38,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F2 templates copy-on-write y seed (hecha)
 - **F3 búsqueda híbrida (siguiente)**
 - F4 pantallas (hecha, antes que la F3)
+- Emails (hecha): verificar cuentas y recuperar la contraseña con un código
 - F5 ingesta de PDFs con OCR
 - F6 asistente con citas
 - F7 evaluación y README
@@ -46,6 +47,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
 - `access.py`: permisos y herencia. Para escribir, siempre `get_writable`, y seguir con la fila que devuelve: si era heredada, es una copia con otro id. Para leer issues de una máquina, `machine_issues` o `visible_issue`.
 - `seed/`: templates de ejemplo. Editar `templates.json`; las `key` no se cambian, porque identifican la fila entre deploys.
+- `codes.py` y `email.py`: códigos por email con Emailit. Sin `EMAILIT_API_KEY` no se verifica nada. Para enviar, siempre la API por HTTPS: Railway bloquea SMTP.
 - `machines.py`, `files.py`, `auth.py`: endpoints. `schemas.py`: entradas y salidas.
 - `manuals.py`: job que copia al bucket los manuales de los templates, desde la `url` de `templates.json`.
 - `storage.py`: bucket. Las claves `static/` son fotos que vienen en el código. Borrar una fila de `files` encola el borrado del objeto con un trigger (migración 0002), así que nunca hay que borrar objetos a mano.

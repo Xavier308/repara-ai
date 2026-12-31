@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import Layout from '@/components/Layout';
 import { useTexts } from '@/i18n';
+import Account from '@/pages/Account';
 import IssueForm from '@/pages/IssueForm';
 import MachineDetail from '@/pages/MachineDetail';
 import { EditMachine, NewMachine } from '@/pages/MachineForm';
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="maquinas/:id/editar" element={<EditMachine />} />
             <Route path="maquinas/:id/fallas/nueva" element={<IssueForm />} />
             <Route path="maquinas/:id/fallas/:issueId/editar" element={<IssueForm />} />
+            <Route path="cuenta" element={<Account />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

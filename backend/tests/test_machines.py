@@ -124,7 +124,9 @@ async def test_another_user_gets_404_everywhere(ana, new_user):
 async def test_every_data_route_needs_a_session(client):
     from repara.main import app
 
-    public = {"/api/health", "/api/auth/register", "/api/auth/login", "/api/auth/guest"}
+    public = {"/api/health"} | {
+        f"/api/auth/{name}" for name in ("options", "register", "login", "guest", "code", "confirm")
+    }
     checked = 0
     for path, operations in app.openapi()["paths"].items():
         for method in operations:
