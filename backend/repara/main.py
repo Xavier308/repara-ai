@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from repara import auth, documents, files, machines, search
+from repara import auth, documents, files, machines, search, sections
 from repara.config import get_settings
 from repara.db import SessionDep, engine
 from repara.security import jwt_secret
@@ -49,7 +49,7 @@ async def notify_worker(
     return response
 
 
-for module in (auth, machines, files, documents, search):
+for module in (auth, machines, files, documents, sections, search):
     app.include_router(module.router)
 
 

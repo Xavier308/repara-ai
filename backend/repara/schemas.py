@@ -122,6 +122,16 @@ class Reading(Output):
     page_count: int | None
     pages_read: int
     error: str | None
+    index_status: Literal["none", "processing", "ready", "failed"]
+    indexed_pages: int
+
+
+class SectionOut(Output):
+    title: str
+    level: int
+    page_start: int
+    page_end: int
+    summary: str
 
 
 class FileOut(BaseModel):

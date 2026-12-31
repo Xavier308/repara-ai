@@ -18,6 +18,7 @@ import repara.documents  # noqa: F401  registra el que lee manuales
 import repara.files  # noqa: F401  registra los handlers de archivos
 import repara.manuals  # noqa: F401  registra el que importa manuales
 import repara.search  # noqa: F401  registra el que calcula los vectores
+import repara.sections  # noqa: F401  registra el que hace su índice
 from repara import embeddings
 from repara.db import SessionLocal, engine
 from repara.jobs import HANDLERS, claim, finish, release, seconds_to_next

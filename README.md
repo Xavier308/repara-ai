@@ -61,6 +61,8 @@ Al subir un PDF, un trabajo en segundo plano guarda el texto de cada página. La
 - El trabajo va por turnos y guarda página a página. Un manual largo no bloquea a los demás, y un reinicio no pierde lo leído.
 - Los cinco manuales de ejemplo del proyecto original (1,661 páginas, 34 con OCR) tardan unos 35 segundos con 2 CPU. Mientras tanto la app sigue en unos 150 MB.
 
+Después un modelo de lenguaje, por OpenRouter, arma el índice: secciones con título, páginas y un resumen de una frase. Si el PDF ya trae marcadores, el modelo solo los resume. Se hace una vez por manual y es lo que usará el asistente para decidir qué páginas leer. Sin `OPENROUTER_API_KEY` los manuales se leen igual, pero sin índice.
+
 En local el OCR es opcional: `brew install tesseract tesseract-lang` o, en Debian y Ubuntu, `apt install tesseract-ocr tesseract-ocr-spa`. Sin él se lee solo el texto que ya trae el PDF.
 
 ## Correr todo con Docker
@@ -117,5 +119,7 @@ railway domain --service web
 ```
 
 Para verificar emails hay que añadir `EMAILIT_API_KEY` a mano en las variables de `web`, con el dominio de `EMAIL_FROM` ya verificado en Emailit. Los enlaces e imágenes de los emails usan `PUBLIC_URL`, que por defecto es `https://repara.xavierjcruz.dev`.
+
+Para el índice de los manuales se añade `OPENROUTER_API_KEY` de la misma forma, con un tope de gasto puesto en OpenRouter.
 
 Railway necesita acceso al repositorio de GitHub. Después, cada push a `main` despliega solo.

@@ -39,8 +39,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F3 búsqueda híbrida (hecha)
 - F4 pantallas (hecha, antes que la F3)
 - Emails (hecha): verificar cuentas y recuperar la contraseña con un código
-- **F5 lectura de manuales (en curso)**: texto y OCR hechos; falta dividirlos en secciones con resumen (OpenRouter)
-- F6 asistente con citas
+- F5 lectura de manuales (hecha): texto, OCR e índice de secciones
+- **F6 asistente con citas (siguiente)**
 - F7 evaluación y README
 
 ## Cómo está organizado `backend/repara/`
@@ -71,6 +71,11 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `pdf.py`: abre el PDF en otro proceso, sin las claves de la app, con límite de memoria y de tiempo. Nunca abrir un PDF dentro del proceso web. Usa `pypdfium2`: da el mismo texto que PyMuPDF con la mitad de memoria y sin licencia AGPL.
 - Una página con menos de 50 caracteres se considera escaneada y va a Tesseract (300 dpi, `eng+spa`, 1 o 2 s). Máximo 150 por manual y 2,000 páginas en total.
 - `Unreadable` es para lo que no se arregla reintentando (contraseña, PDF dañado, demasiado largo). Los demás errores se reintentan; si se agotan, un trigger pone `failed` con `internal` y el siguiente deploy prueba otra vez.
+
+- `sections.py`: job `index_document`. Una llamada al modelo por job (hasta 40 páginas o 40,000 caracteres) y avanza `indexed_pages` en la misma transacción que guarda, así que repetirlo no duplica. Si el PDF trae marcadores útiles (`has_outline`), el modelo solo resume.
+- `llm.py`: OpenRouter. Modelos en `LLM_MODEL` y `LLM_FALLBACK_MODEL`, nunca `:free`. Toda respuesta se valida: el esquema es una petición, no una garantía. Cada llamada deja en el log los tokens y el costo.
+- Límites de gasto: 600,000 caracteres por manual de usuario (2 millones en los de ejemplo), recortando cada página en vez de saltarse páginas, y 10 manuales por usuario al día. Los de ejemplo se indexan una sola vez.
+- El seed de cada deploy vuelve a encolar los índices que fallaron o que se quedaron sin hacer por no tener clave.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

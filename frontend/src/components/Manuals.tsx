@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { FileText, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import DeleteFile from '@/components/DeleteFile';
+import { Failed, Loading } from '@/components/Status';
 import { type Texts, useTexts } from '@/i18n';
 import { api, type FileInfo, type Reading } from '@/services/api';
 
@@ -38,6 +39,8 @@ export default function Manuals({ files }: { files: FileInfo[] }) {
   );
 }
 
+const busy = (r: Reading) => r.status === 'processing' || r.index_status === 'processing';
+
 const EVERY = 4000;
 const MAX_CHECKS = 300; // unos 20 minutos: una pestaña olvidada no mantiene despierta la app
 
@@ -48,16 +51,52 @@ function Progress({ file, initial }: { file: FileInfo; initial: Reading }) {
     queryKey: ['reading', file.id],
     queryFn: () => api.reading(file.id),
     initialData: initial,
-    enabled: initial.status === 'processing',
+    enabled: busy(initial),
     refetchInterval: ({ state }) =>
-      state.data?.status === 'processing' && state.dataUpdateCount < MAX_CHECKS ? EVERY : false,
+      state.data && busy(state.data) && state.dataUpdateCount < MAX_CHECKS ? EVERY : false,
   });
   // Al recargar la máquina, `initial` puede ser más nuevo que lo último que se preguntó.
-  const reading = initial.status === 'processing' ? data : initial;
+  const reading = busy(initial) ? data : initial;
   return (
-    <p className={reading.status === 'failed' ? 'reading failed' : 'reading'} role="status">
-      {describe(t, reading, file.shared)}
-    </p>
+    <>
+      <p className={reading.status === 'failed' ? 'reading failed' : 'reading'} role="status">
+        {describe(t, reading, file.shared)}
+      </p>
+      {reading.index_status === 'ready' && <Contents file={file} />}
+    </>
+  );
+}
+
+/** Índice del manual. Se pide al abrirlo: el de un manual grande tiene cientos de secciones. */
+function Contents({ file }: { file: FileInfo }) {
+  const t = useTexts();
+  const [open, setOpen] = useState(false);
+  const query = useQuery({
+    queryKey: ['sections', file.id],
+    queryFn: () => api.sections(file.id),
+    enabled: open,
+    staleTime: Infinity,
+  });
+  return (
+    <details className="contents" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{t.contents}</summary>
+      {open && query.isPending && <Loading />}
+      {query.isError && <Failed error={query.error} retry={query.refetch} />}
+      {query.data?.length === 0 && <p className="muted">{t.noSections}</p>}
+      {query.data && query.data.length > 0 && (
+        <ol>
+          {query.data.map((section, index) => (
+            <li key={index} className={`level-${section.level}`}>
+              <a href={`${file.url}#page=${section.page_start}`} target="_blank" rel="noreferrer">
+                {section.title}
+              </a>
+              <span className="pages">{t.pageRange(section.page_start, section.page_end)}</span>
+              {section.summary && <p>{section.summary}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
   );
 }
 
@@ -70,5 +109,8 @@ function describe(t: Texts, reading: Reading, shared: boolean): string {
     return shared ? t.readFailedShared : t.readFailed;
   }
   if (status === 'processing') return total ? t.readingPages(read, total) : t.readingManual;
-  return total && read < total ? t.pagesPartly(read, total) : t.pagesRead(read);
+  if (reading.index_status === 'processing' && total)
+    return t.indexing(reading.indexed_pages, total);
+  const pages = total && read < total ? t.pagesPartly(read, total) : t.pagesRead(read);
+  return reading.index_status === 'failed' ? `${pages}. ${t.indexFailed}` : pages;
 }

@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     # Dirección de la app en los enlaces e imágenes de los emails, sin barra final.
     public_url: str = "https://repara.xavierjcruz.dev"
 
+    # Sin clave, los manuales se leen pero no se les hace índice.
+    openrouter_api_key: SecretStr | None = None
+    llm_model: str = "mistralai/mistral-5-flash"
+    llm_fallback_model: str = "deepseek/deepseek-v4.1-flash-1214"
+
     # Modelo de la búsqueda por significado. Si no está, se busca solo por palabras.
     model_dir: Path = Path(__file__).resolve().parents[1] / "models" / "multilingual-e5-small"
 

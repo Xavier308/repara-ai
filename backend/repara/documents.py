@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,8 +20,9 @@ from repara import pdf, storage
 from repara.access import not_found, readable
 from repara.db import SessionDep, SessionLocal
 from repara.jobs import enqueue, handler
-from repara.models import Document, DocumentPage, File, Machine
+from repara.models import Document, DocumentPage, DocumentSection, File, Machine
 from repara.schemas import Id, Reading
+from repara.sections import start_index
 from repara.security import CurrentUser
 
 log = logging.getLogger("uvicorn.error")
@@ -29,6 +30,9 @@ router = APIRouter(prefix="/api/files", tags=["archivos"])
 
 SLICE_SECONDS = 60.0
 MIN_CHARS = 50  # con menos texto, la página se considera escaneada
+# Con menos marcadores que esto, o muy separados, no sirven de índice.
+MIN_OUTLINE = 5
+MAX_OUTLINE_GAP = 40  # páginas por marcador, de promedio
 MAX_OCR_PAGES = 150  # por manual: cada una cuesta uno o dos segundos de CPU
 
 
@@ -95,11 +99,18 @@ async def read_document(payload: dict[str, Any]) -> None:
                 return
         finished = await read_scans(file_id, path, deadline)
     if finished:
-        await close(file_id, status="ready")
+        async with SessionLocal() as session:
+            await session.execute(
+                update(Document).where(Document.file_id == file_id).values(status="ready")
+            )
+            await start_index(session, file_id)
+            await session.commit()
         log.info("manual leído: %s", row.filename)
 
 
-async def save_text(file_id: int, pages: list[str]) -> None:
+async def save_text(file_id: int, contents: pdf.Contents) -> None:
+    pages, outline = contents
+    useful = len(outline) >= MIN_OUTLINE and len(pages) <= len(outline) * MAX_OUTLINE_GAP
     ocr_left = MAX_OCR_PAGES if pdf.ocr_available() else 0
     rows = []
     for number, text in enumerate(pages, 1):
@@ -113,8 +124,19 @@ async def save_text(file_id: int, pages: list[str]) -> None:
         await session.execute(
             update(Document)
             .where(Document.file_id == file_id)
-            .values(page_count=len(rows), pages_read=sum(r["source"] == "text" for r in rows))
+            .values(
+                page_count=len(rows),
+                pages_read=sum(r["source"] == "text" for r in rows),
+                has_outline=useful,
+            )
         )
+        if useful:
+            await session.execute(delete(DocumentSection).where(DocumentSection.file_id == file_id))
+            sections = [
+                {"file_id": file_id, "level": a, "title": b, "page_start": c, "page_end": c}
+                for a, b, c in outline
+            ]
+            await session.execute(insert(DocumentSection), sections)
         await session.commit()
 
 

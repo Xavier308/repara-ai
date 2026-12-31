@@ -16,15 +16,23 @@ import subprocess
 import sys
 from contextlib import suppress
 from pathlib import Path
+from typing import Any, NamedTuple
 
 MAX_PAGES = 2000
 MAX_CHARS = 50_000  # por página
+MAX_OUTLINE = 1500
+OUTLINE_LEVELS = 3
 MAX_MEMORY = 1024**3
 OCR_DPI = 300
 OCR_MAX_SIDE = 4000  # píxeles: una página puede declarar cualquier tamaño
 
 LINE_HYPHEN = re.compile(r"[\x02\ufffe]\s*")  # así marca pdfium una palabra partida
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\ufffe\uffff\ud800-\udfff]")
+
+
+class Contents(NamedTuple):
+    pages: list[str]
+    outline: list[tuple[int, str, int]]  # marcadores del PDF: nivel (desde 1), título y página
 
 
 class Unreadable(Exception):
@@ -64,15 +72,15 @@ async def run(command: str, path: Path, *args: str, seconds: float) -> bytes:
     return out
 
 
-async def read_text(path: Path) -> list[str]:
-    """Texto de cada página. Las escaneadas salen vacías."""
+async def read_text(path: Path) -> Contents:
+    """Texto de cada página y marcadores. Las páginas escaneadas salen vacías."""
     try:
         result = json.loads(await run("text", path, seconds=180))
     except (subprocess.CalledProcessError, TimeoutError) as exc:
         raise Unreadable("damaged") from exc
     if "error" in result:
         raise Unreadable(result["error"])
-    return result["pages"]
+    return Contents(result["pages"], [(a, b, c) for a, b, c in result["outline"]])
 
 
 def ocr_available() -> bool:
@@ -90,7 +98,7 @@ async def read_scan(path: Path, page: int) -> str:
 # --- Lo que sigue corre en el proceso aparte ---
 
 
-def _text(path: str) -> dict[str, object]:
+def _text(path: str) -> dict[str, Any]:
     import pypdfium2 as pdfium
 
     try:
@@ -110,7 +118,25 @@ def _text(path: str) -> dict[str, object]:
             page.close()
         except pdfium.PdfiumError:  # una página dañada no impide leer las demás
             pages.append("")
-    return {"pages": pages} if pages else {"error": "damaged"}
+    if not pages:
+        return {"error": "damaged"}
+    return {"pages": pages, "outline": _outline(document, len(pages))}
+
+
+def _outline(document: Any, total: int) -> list[tuple[int, str, int]]:
+    found = []
+    try:
+        for mark in document.get_toc(max_depth=OUTLINE_LEVELS):
+            target = mark.get_dest()
+            page = target.get_index() if target else None
+            title = " ".join(clean(mark.get_title()).split())[:200]
+            if title and page is not None and 0 <= page < total:
+                found.append((mark.level + 1, title, page + 1))
+            if len(found) == MAX_OUTLINE:
+                break
+    except Exception:  # marcadores dañados: el índice lo hará el modelo
+        return []
+    return found
 
 
 def _ocr(path: str, number: int) -> str:
