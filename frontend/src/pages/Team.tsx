@@ -4,8 +4,9 @@ import { Link, useNavigate, useParams } from 'react-router';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
 import { Failed, Loading } from '@/components/Status';
+import TeamTabs from '@/components/TeamTabs';
 import { errorText, useLanguage } from '@/i18n';
-import { ApiError, api, type OrgDetail, type Role } from '@/services/api';
+import { ApiError, api, type Member, type OrgDetail, type Role } from '@/services/api';
 import { useSession } from '@/session';
 
 const ROLES: Role[] = ['admin', 'technician', 'learner'];
@@ -30,8 +31,8 @@ function Members({ org }: { org: OrgDetail }) {
   const refresh = () => client.invalidateQueries();
 
   const change = useMutation({
-    mutationFn: ({ userId, role }: { userId: number; role: Role }) =>
-      api.changeRole(org.id, userId, role),
+    mutationFn: ({ user_id, ...change }: Partial<Member> & { user_id: number }) =>
+      api.changeMember(org.id, user_id, change),
     onSettled: refresh,
   });
   const cancel = useMutation({
@@ -56,13 +57,12 @@ function Members({ org }: { org: OrgDetail }) {
           <h1>{org.name}</h1>
           <p className="muted">{t.yourRole(t[org.role])}</p>
         </div>
-        <Link to={`/equipos/${org.id}`} className="button quiet">
-          {t.seeMachines}
-        </Link>
       </div>
+      <TeamTabs id={org.id} role={org.role} />
 
       <section>
         <h2>{t.members}</h2>
+        <p className="hint">{t.activityNotice}</p>
         <ul className="rows people">
           {org.members.map((member) => {
             const name = member.email ?? t.guest;
@@ -77,7 +77,7 @@ function Members({ org }: { org: OrgDetail }) {
                     value={member.role}
                     disabled={change.isPending}
                     onChange={(e) =>
-                      change.mutate({ userId: member.user_id, role: e.target.value as Role })
+                      change.mutate({ user_id: member.user_id, role: e.target.value as Role })
                     }
                   >
                     {ROLES.map((role) => (
@@ -103,6 +103,26 @@ function Members({ org }: { org: OrgDetail }) {
                   >
                     {member.is_me ? t.leave : t.removeMember}
                   </button>
+                )}
+                {member.role === 'technician' && (admin || member.is_me) && (
+                  <fieldset className="permissions" disabled={!admin || change.isPending}>
+                    <legend>{t.alsoCan}</legend>
+                    {(['can_delete', 'can_invite'] as const).map((permission) => (
+                      <label key={permission}>
+                        <input
+                          type="checkbox"
+                          checked={member[permission]}
+                          onChange={(e) =>
+                            change.mutate({
+                              user_id: member.user_id,
+                              [permission]: e.target.checked,
+                            })
+                          }
+                        />
+                        {t.permissions[permission]}
+                      </label>
+                    ))}
+                  </fieldset>
                 )}
               </li>
             );
@@ -131,7 +151,7 @@ function Members({ org }: { org: OrgDetail }) {
         )}
       </section>
 
-      {admin && <Invite org={org} />}
+      {org.can_invite && <Invite org={org} />}
 
       <dl className="roles">
         {ROLES.map((role) => (
@@ -212,6 +232,8 @@ function Invite({ org }: { org: OrgDetail }) {
         </div>
       </section>
     );
+  // Nadie da más permisos de los que tiene.
+  const roles = org.role === 'admin' ? ROLES : ROLES.filter((option) => option !== 'admin');
   const status = invite.error instanceof ApiError ? invite.error.status : 0;
   return (
     <form
@@ -238,7 +260,7 @@ function Invite({ org }: { org: OrgDetail }) {
         <Field label={t.role} hint={t.roleCan[role]}>
           {(ids) => (
             <select {...ids} value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              {ROLES.map((option) => (
+              {roles.map((option) => (
                 <option key={option} value={option}>
                   {t[option]}
                 </option>

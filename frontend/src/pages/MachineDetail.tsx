@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import Assistant from '@/components/Assistant';
 import Dialog from '@/components/Dialog';
-import { AddToTeam } from '@/components/AddToTeam';
+import DeleteMachine from '@/components/DeleteMachine';
+import { ShareMachine, UseExample } from '@/components/Destinations';
 import Manuals from '@/components/Manuals';
 import Nameplate from '@/components/Nameplate';
 import Photos, { Viewer } from '@/components/Photos';
@@ -31,7 +32,6 @@ export default function MachineDetail() {
 function Detail({ machine }: { machine: Machine }) {
   const t = useTexts();
   const navigate = useNavigate();
-  const client = useQueryClient();
   const [filter, setFilter] = useState('');
   const [params] = useSearchParams();
   const wanted = Number(params.get('falla')); // la que se eligió en la búsqueda
@@ -42,22 +42,6 @@ function Detail({ machine }: { machine: Machine }) {
   const manuals = machine.files.filter((file) => file.mime === 'application/pdf');
   const [viewing, setViewing] = useState(false);
   const home = machine.org_id ? `/equipos/${machine.org_id}` : '/maquinas';
-
-  const fork = useMutation({
-    mutationFn: () => api.forkMachine(machine.id),
-    onSuccess: async (copy) => {
-      await client.invalidateQueries({ queryKey: ['machines'] });
-      navigate(`/maquinas/${copy.id}`);
-    },
-  });
-  const remove = useMutation({
-    mutationFn: () => api.deleteMachine(machine.id),
-    onSuccess: () => {
-      navigate(home, { replace: true });
-      client.removeQueries({ queryKey: ['machine', machine.id] });
-      client.invalidateQueries({ queryKey: ['machines'] });
-    },
-  });
 
   const words = plain(filter).split(/\s+/).filter(Boolean);
   const literal = machine.issues.filter((issue) => {
@@ -103,50 +87,32 @@ function Detail({ machine }: { machine: Machine }) {
         {/* Una sola foto ya se ve en la placa. */}
         {photos.length > 1 && <Photos photos={photos} />}
         {viewing && <Viewer photos={photos} start={0} onClose={() => setViewing(false)} />}
+        {machine.is_template && <UseExample machine={machine} />}
+        {!machine.is_template && !editable && <p className="hint first">{t.learnerNote}</p>}
+        {(editable || machine.can_delete) && (
+          <div className="actions first">
+            {editable && (
+              <Link to={`/maquinas/${machine.id}/editar`} className="button quiet small">
+                <Pencil aria-hidden /> {t.edit}
+              </Link>
+            )}
+            {machine.can_delete && (
+              <button
+                type="button"
+                className="button quiet small"
+                onClick={() => setDeleting(true)}
+              >
+                <Trash2 aria-hidden /> {t.delete}
+              </button>
+            )}
+          </div>
+        )}
+        {editable && !machine.org_id && <ShareMachine machine={machine} />}
+        {machine.description && <p className="detail-text">{machine.description}</p>}
         {editable && (
           <>
             <Upload parent={{ machine_id: machine.id }} kind="photo" />
             <p className="hint">{t.photoLimits}</p>
-          </>
-        )}
-        {machine.description && <p className="detail-text">{machine.description}</p>}
-        {editable ? (
-          <>
-            <div className="actions">
-              <Link to={`/maquinas/${machine.id}/editar`} className="button quiet small">
-                <Pencil aria-hidden /> {t.edit}
-              </Link>
-              {machine.can_delete && (
-                <button
-                  type="button"
-                  className="button quiet small"
-                  onClick={() => setDeleting(true)}
-                >
-                  <Trash2 aria-hidden /> {t.delete}
-                </button>
-              )}
-            </div>
-            {!machine.org_id && <AddToTeam machine={machine} />}
-          </>
-        ) : !machine.is_template ? (
-          <p className="hint first">{t.learnerNote}</p>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="button primary"
-              disabled={fork.isPending}
-              onClick={() => fork.mutate()}
-            >
-              {fork.isPending ? t.customizing : t.customize}
-            </button>
-            <p className="hint">{t.customizeHint}</p>
-            {fork.isError && (
-              <p className="error" role="alert">
-                {errorText(t, fork.error)}
-              </p>
-            )}
-            <AddToTeam machine={machine} />
           </>
         )}
         {(editable || manuals.length > 0) && <h2 className="aside-title">{t.manual}</h2>}
@@ -217,16 +183,11 @@ function Detail({ machine }: { machine: Machine }) {
       </section>
 
       {deleting && (
-        <Dialog
-          title={t.deleteMachineTitle(machine.name)}
-          confirm={t.delete}
-          busy={remove.isPending}
-          error={remove.error}
-          onConfirm={() => remove.mutate()}
-          onCancel={() => setDeleting(false)}
-        >
-          {t.deleteMachineText}
-        </Dialog>
+        <DeleteMachine
+          machine={machine}
+          onDone={() => navigate(home, { replace: true })}
+          onClose={() => setDeleting(false)}
+        />
       )}
     </div>
   );

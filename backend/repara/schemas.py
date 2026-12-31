@@ -267,7 +267,15 @@ class MachineInfo(Output):
     created_at: datetime
 
 
+class UsedIn(BaseModel):
+    machine_id: int
+    org_id: int | None  # None: en sus máquinas
+    org_name: str | None
+
+
 class MachineItem(MachineInfo):
+    used_in: list[UsedIn]
+    can_delete: bool
     issue_count: int
     thumbnail_url: str | None
 
@@ -331,6 +339,7 @@ class MachinePage(BaseModel):
 
 
 class MachineOut(MachineInfo):
+    used_in: list[UsedIn]
     org_name: str | None
     can_edit: bool
     can_delete: bool
@@ -364,6 +373,14 @@ class InvitationIn(RoleIn):
     language: Literal["es", "en"] = "en"
 
 
+class MemberPatch(Input):
+    """Lo que no venga no cambia. Los permisos extra solo valen para un técnico."""
+
+    role: Role | None = None
+    can_delete: bool | None = None
+    can_invite: bool | None = None
+
+
 class OrgOut(BaseModel):
     id: int
     name: str
@@ -387,6 +404,8 @@ class MemberOut(BaseModel):
     user_id: int
     email: str | None  # sin email es un invitado de la app
     role: Role
+    can_delete: bool
+    can_invite: bool
     is_me: bool
 
 
@@ -401,4 +420,21 @@ class OrgDetail(BaseModel):
     name: str
     role: Role
     members: list[MemberOut]
-    invitations: list[InvitationOut]  # solo las ve el admin
+    can_invite: bool
+    invitations: list[InvitationOut]  # solo las ve quien puede invitar
+
+
+class ActivityOut(Output):
+    id: int
+    actor: str  # vacío: un invitado de la app
+    action: str
+    machine_id: int | None
+    machine_name: str | None
+    subject: str | None
+    value: str | None
+    created_at: datetime
+
+
+class ActivityPage(BaseModel):
+    items: list[ActivityOut]
+    more: bool

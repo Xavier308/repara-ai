@@ -4,10 +4,83 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import Field from '@/components/Field';
 import { Failed, Loading } from '@/components/Status';
 import { errorText, useTexts } from '@/i18n';
-import { api, type Machine, type MachineInput } from '@/services/api';
+import { ApiError, api, type Machine, type MachineInput } from '@/services/api';
 
+/** Antes del formulario, las formas más rápidas: partir de un ejemplo o pasar una propia. */
 export function NewMachine() {
-  return <MachineForm />;
+  const t = useTexts();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const orgId = Number(useSearchParams()[0].get('equipo')) || undefined;
+  const [chosen, setChosen] = useState('');
+  const mine = useQuery({
+    queryKey: ['machines', 'mine', 'all'],
+    queryFn: () => api.machines('mine', '', 1, undefined, 100),
+    enabled: orgId !== undefined,
+  });
+  const move = useMutation({
+    mutationFn: () => api.moveMachine(Number(chosen), orgId!),
+    onSuccess: async (saved) => {
+      await client.invalidateQueries();
+      navigate(`/maquinas/${saved.id}`, { replace: true });
+    },
+  });
+  const taken = move.error instanceof ApiError && move.error.status === 409;
+  return (
+    <>
+      <div className="page form shortcuts">
+        <h1>{t.newMachine}</h1>
+        <section className="panel">
+          <h2>{t.fromExample}</h2>
+          <p>{t.fromExampleText}</p>
+          <div className="actions">
+            <Link to={`/ejemplos${orgId ? `?equipo=${orgId}` : ''}`} className="button dark">
+              {t.seeExamples}
+            </Link>
+          </div>
+        </section>
+        {orgId && (mine.data?.items.length ?? 0) > 0 && (
+          <form
+            className="panel"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              move.mutate();
+            }}
+          >
+            <h2>{t.fromMine}</h2>
+            <Field label={t.machine} hint={t.moveHint}>
+              {(ids) => (
+                <select
+                  {...ids}
+                  required
+                  value={chosen}
+                  onChange={(e) => setChosen(e.target.value)}
+                >
+                  <option value="" />
+                  {mine.data?.items.map((machine) => (
+                    <option key={machine.id} value={machine.id}>
+                      {machine.name} ({machine.model})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            {move.isError && (
+              <p className="error" role="alert">
+                {taken ? t.teamHasIt : errorText(t, move.error)}
+              </p>
+            )}
+            <div className="actions">
+              <button type="submit" className="button dark" disabled={move.isPending}>
+                {t.shareIt}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+      <MachineForm />
+    </>
+  );
 }
 
 export function EditMachine() {
@@ -74,7 +147,7 @@ function MachineForm({ machine }: { machine?: Machine }) {
         save.mutate();
       }}
     >
-      <h1>{machine ? t.editMachine : t.newMachine}</h1>
+      {machine ? <h1>{t.editMachine}</h1> : <h2>{t.fromScratch}</h2>}
       <div className="columns">
         {text('name', t.name)}
         {text('model', t.model)}

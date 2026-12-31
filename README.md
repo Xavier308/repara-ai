@@ -60,10 +60,10 @@ Varias personas comparten máquinas, manuales y fallas. Cada una tiene un rol:
 | Rol | Puede |
 |---|---|
 | Admin | Todo: invitar, cambiar roles y borrar máquinas |
-| Técnico | Añadir y editar máquinas, fallas y manuales |
+| Técnico | Añadir y editar máquinas, fallas y manuales. El admin puede dejarle borrar máquinas e invitar |
 | Aprendiz | Ver todo y preguntar al asistente |
 
-El servidor comprueba el rol en cada petición. Una máquina de otro equipo responde como si no existiera.
+El servidor comprueba el rol en cada petición. El admin ve un registro de actividad: quién abrió, añadió, editó o borró cada cosa. Una máquina de otro equipo responde como si no existiera.
 
 ### Voz
 

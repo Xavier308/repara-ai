@@ -8,6 +8,7 @@ import { EditMachine, NewMachine } from '@/pages/MachineForm';
 import Machines from '@/pages/Machines';
 import Search from '@/pages/Search';
 import Team from '@/pages/Team';
+import TeamActivity from '@/pages/TeamActivity';
 import Teams from '@/pages/Teams';
 import Welcome from '@/pages/Welcome';
 import { useSession } from '@/session';
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="equipos" element={<Teams />} />
             <Route path="equipos/:orgId" element={<Machines key="team" tab="team" />} />
             <Route path="equipos/:orgId/miembros" element={<Team />} />
+            <Route path="equipos/:orgId/actividad" element={<TeamActivity />} />
             <Route path="buscar" element={<Search />} />
             <Route path="cuenta" element={<Account />} />
             <Route path="*" element={<NotFound />} />

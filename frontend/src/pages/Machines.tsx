@@ -1,11 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Plus, Search, Users } from 'lucide-react';
+import { Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import DeleteMachine from '@/components/DeleteMachine';
 import Nameplate from '@/components/Nameplate';
 import { Failed, Loading } from '@/components/Status';
+import TeamTabs from '@/components/TeamTabs';
 import { useTexts } from '@/i18n';
-import { api, type Tab } from '@/services/api';
+import { api, type MachineItem, type Tab } from '@/services/api';
 
 export default function Machines({ tab }: { tab: Tab }) {
   const t = useTexts();
@@ -13,6 +15,9 @@ export default function Machines({ tab }: { tab: Tab }) {
   const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs, enabled: orgId !== undefined });
   const team = teams.data?.orgs.find((org) => org.id === orgId);
   const [params, setParams] = useSearchParams();
+  const [deleting, setDeleting] = useState<MachineItem | null>(null);
+  const forTeam = tab === 'templates' && Number(params.get('equipo')); // se elige uno para él
+  const keep: Record<string, string> = forTeam ? { equipo: String(forTeam) } : {};
   const q = params.get('q') ?? '';
   const page = Math.max(1, Math.trunc(Number(params.get('p'))) || 1);
   const [typed, setTyped] = useState(q);
@@ -21,7 +26,7 @@ export default function Machines({ tab }: { tab: Tab }) {
   useEffect(() => {
     if (typed.trim() === q) return;
     const timer = setTimeout(() => {
-      setParams(typed.trim() ? { q: typed.trim() } : {}, { replace: true });
+      setParams({ ...keep, ...(typed.trim() && { q: typed.trim() }) }, { replace: true });
     }, 300);
     return () => clearTimeout(timer);
   }, [typed, q, setParams]);
@@ -33,7 +38,7 @@ export default function Machines({ tab }: { tab: Tab }) {
   });
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / list.data.page_size)) : 1;
   const goTo = (p: number) => {
-    setParams({ ...(q && { q }), ...(p > 1 && { p: String(p) }) });
+    setParams({ ...keep, ...(q && { q }), ...(p > 1 && { p: String(p) }) });
     window.scrollTo(0, 0);
   };
   const mine = tab === 'mine';
@@ -43,7 +48,7 @@ export default function Machines({ tab }: { tab: Tab }) {
       ? { title: t.emptyTeam, text: canAdd ? t.emptyTeamText : t.emptyTeamLearner }
       : mine
         ? { title: t.emptyMine, text: t.emptyMineText }
-        : { title: t.emptyExamples, text: t.emptyExamplesText };
+        : { title: t.noExamples, text: '' };
 
   return (
     <div className="page">
@@ -54,11 +59,6 @@ export default function Machines({ tab }: { tab: Tab }) {
           {team && <p className="muted">{t.yourRole(t[team.role])}</p>}
         </div>
         <div className="actions">
-          {tab === 'team' && (
-            <Link to={`/equipos/${orgId}/miembros`} className="button quiet">
-              <Users aria-hidden /> {t.members}
-            </Link>
-          )}
           {canAdd && (
             <Link
               to={`/maquinas/nueva${orgId ? `?equipo=${orgId}` : ''}`}
@@ -69,6 +69,8 @@ export default function Machines({ tab }: { tab: Tab }) {
           )}
         </div>
       </div>
+
+      {orgId && <TeamTabs id={orgId} role={team?.role} />}
 
       {(q || typed || (list.data?.total ?? 0) > 0) && (
         <div className="search">
@@ -91,11 +93,29 @@ export default function Machines({ tab }: { tab: Tab }) {
           <ul className="plates">
             {list.data.items.map((machine) => (
               <li key={machine.id}>
-                <Link to={`/maquinas/${machine.id}`}>
+                <Link to={`/maquinas/${machine.id}${forTeam ? `?equipo=${forTeam}` : ''}`}>
                   <Nameplate machine={machine} photo={machine.thumbnail_url}>
                     <p className="plate-foot">{t.issueCount(machine.issue_count)}</p>
+                    {machine.used_in.length > 0 && (
+                      <ul className="tags">
+                        {machine.used_in.map((used) => (
+                          <li key={used.machine_id}>{t.inUse(used.org_name ?? t.mine)}</li>
+                        ))}
+                      </ul>
+                    )}
                   </Nameplate>
                 </Link>
+                {machine.can_delete && (
+                  <button
+                    type="button"
+                    className="icon plate-delete"
+                    aria-label={`${t.delete}: ${machine.name}`}
+                    title={t.delete}
+                    onClick={() => setDeleting(machine)}
+                  >
+                    <Trash2 aria-hidden />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -117,12 +137,14 @@ export default function Machines({ tab }: { tab: Tab }) {
             <h2>{empty.title}</h2>
             <p>{empty.text}</p>
             {(canAdd || tab === 'templates') && (
-              <Link to={canAdd ? '/ejemplos' : '/maquinas'} className="button dark">
+              <Link to={canAdd ? `/ejemplos${orgId ? `?equipo=${orgId}` : ''}` : '/maquinas'} className="button dark">
                 {canAdd ? t.seeExamples : t.mine}
               </Link>
             )}
           </div>
         ))}
+
+      {deleting && <DeleteMachine machine={deleting} onClose={() => setDeleting(null)} />}
 
       {pages > 1 && (
         <nav className="pager" aria-label={t.pageOf(page, pages)}>

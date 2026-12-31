@@ -62,15 +62,17 @@ async def test_guest_can_browse_templates(ana, templates):
     assert (await ana.get(f"/api/issues/{haas['issues'][0]['id']}")).status_code == 200
 
 
-async def test_forked_template_is_never_listed_twice(ana, templates):
+async def test_forked_template_stays_in_examples_with_its_place(ana, templates):
     ids = await asyncio.gather(*(fork(ana, templates["haas"]) for _ in range(5)))
     assert len(set(ids)) == 1
     mine, available = await listing(ana), await listing(ana, "templates")
     assert [m["name"] for m in mine] == ["Haas VF-2"]
     assert mine[0]["issue_count"] == 7
-    assert (
-        "Haas VF-2" not in [m["name"] for m in available] and len(available) == len(TEMPLATES) - 1
-    )
+    assert len(available) == len(TEMPLATES)
+    places = {m["name"]: m["used_in"] for m in available if m["used_in"]}
+    assert places == {"Haas VF-2": [{"machine_id": ids[0], "org_id": None, "org_name": None}]}
+    assert (await detail(ana, templates["haas"]))["used_in"] == places["Haas VF-2"]
+    assert mine[0]["used_in"] == [] and mine[0]["can_delete"] and not available[0]["can_delete"]
 
 
 async def test_fork_inherits_without_copying(ana, templates, session):

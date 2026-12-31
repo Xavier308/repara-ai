@@ -7,11 +7,12 @@ from datetime import timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import delete, func, select
+from sqlalchemy import Select, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import storage
 from repara.access import get_writable, not_found, writable
+from repara.activity import record
 from repara.config import get_settings
 from repara.db import SessionDep, SessionLocal
 from repara.documents import enqueue_reading
@@ -80,6 +81,17 @@ async def files_by_parent(
     return found
 
 
+def with_machine(query: Select) -> Select:
+    """Une cada archivo con la máquina a la que pertenece, también si es de un issue o paso."""
+    return (
+        query.select_from(File)
+        .outerjoin(Step, File.step_id == Step.id)
+        .outerjoin(Solution, Step.solution_id == Solution.id)
+        .outerjoin(Issue, Issue.id == func.coalesce(File.issue_id, Solution.issue_id))
+        .join(Machine, Machine.id == func.coalesce(File.machine_id, Issue.machine_id))
+    )
+
+
 async def own_file(session: AsyncSession, id: int, user: User) -> File:
     file = await session.scalar(
         select(File).where(File.id == id, File.owner_id == user.id).with_for_update()
@@ -144,6 +156,8 @@ async def complete(
             await session.commit()
             raise HTTPException(422, "El contenido no corresponde al tipo de archivo")
         file.status = "ready"
+        machine = await session.scalar(with_machine(select(Machine)).where(File.id == file.id))
+        record(session, user, "add_file", machine=machine, subject=file.filename)
         if file.mime == "application/pdf":
             await enqueue_reading(session, file.id, language)
         await session.commit()
@@ -153,17 +167,17 @@ async def complete(
 @router.delete("/{id}", status_code=204)
 async def remove(id: Id, session: SessionDep, user: CurrentUser) -> None:
     """Lo borra quien puede editar su máquina, aunque lo haya subido otro del equipo."""
-    file = await session.scalar(
-        select(File)
-        .outerjoin(Step, File.step_id == Step.id)
-        .outerjoin(Solution, Step.solution_id == Solution.id)
-        .outerjoin(Issue, Issue.id == func.coalesce(File.issue_id, Solution.issue_id))
-        .join(Machine, Machine.id == func.coalesce(File.machine_id, Issue.machine_id))
-        .where(File.id == id, writable(user))
-        .with_for_update(of=File)
-    )
-    if file is None:
+    row = (
+        await session.execute(
+            with_machine(select(File, Machine))
+            .where(File.id == id, writable(user))
+            .with_for_update(of=File)
+        )
+    ).first()
+    if row is None:
         raise not_found()
+    file, machine = row
+    record(session, user, "delete_file", machine=machine, subject=file.filename)
     await session.delete(file)
     await session.commit()
 
