@@ -28,6 +28,8 @@ export default defineRailway(() => {
       CLIENT_IP_HEADER: "X-Real-IP",
       // Se pone a mano en el panel de Railway. Sin ella no se verifican los emails.
       EMAILIT_API_KEY: preserve(),
+      // Igual. Sin ella los manuales se leen, pero sin índice ni resúmenes.
+      OPENROUTER_API_KEY: preserve(),
     },
     preDeploy: "sh release.sh",
     healthcheck: "/api/health",

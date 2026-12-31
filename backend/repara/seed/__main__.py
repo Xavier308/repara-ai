@@ -20,6 +20,7 @@ from repara.db import SessionLocal, engine
 from repara.documents import retry_failed
 from repara.manuals import enqueue_manual, manual_key
 from repara.models import File, Issue, Machine, Solution, Step
+from repara.sections import index_missing
 
 DATA = Path(__file__).with_name("templates.json")
 NOT_COLUMNS = {"key", "issues", "image", "manual"}
@@ -107,6 +108,7 @@ async def main() -> None:
     async with SessionLocal() as session:
         await seed(session, templates)
         await retry_failed(session)
+        await index_missing(session)
         await session.commit()
     await engine.dispose()
     print(f"{len(templates)} templates listos")

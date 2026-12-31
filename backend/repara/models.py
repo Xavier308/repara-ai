@@ -189,6 +189,9 @@ class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
         CheckConstraint("status IN ('processing', 'ready', 'failed')", name="status"),
+        CheckConstraint(
+            "index_status IN ('none', 'processing', 'ready', 'failed')", name="index_status"
+        ),
     )
 
     file_id: Mapped[int] = fk("files.id", primary_key=True, autoincrement=False)
@@ -196,6 +199,10 @@ class Document(Base):
     page_count: Mapped[int | None]  # NULL: todavía no se ha abierto
     pages_read: Mapped[int] = mapped_column(server_default="0")
     error: Mapped[str | None]  # password, damaged, too_long o internal
+    # Índice de secciones. Ver repara/sections.py. `none`: sin clave o pasó el límite diario.
+    has_outline: Mapped[bool] = mapped_column(server_default=text("false"))
+    index_status: Mapped[str] = mapped_column(server_default="none")
+    indexed_pages: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[CreatedAt]
 
 
@@ -215,6 +222,20 @@ class DocumentPage(Base):
     page_no: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     text: Mapped[str]
     source: Mapped[str]
+
+
+class DocumentSection(Base):
+    """Sección de un manual. Se ordenan por página de inicio y luego por id."""
+
+    __tablename__ = "document_sections"
+
+    id: Mapped[PK]
+    file_id: Mapped[int] = fk("documents.file_id", index=True)
+    title: Mapped[str]
+    level: Mapped[int]  # 1 es un capítulo
+    page_start: Mapped[int]
+    page_end: Mapped[int]
+    summary: Mapped[str] = mapped_column(server_default="")
 
 
 class Job(Base):

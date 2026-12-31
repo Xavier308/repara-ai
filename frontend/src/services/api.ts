@@ -12,6 +12,16 @@ export interface Reading {
   page_count: number | null;
   pages_read: number;
   error: string | null;
+  index_status: 'none' | 'processing' | 'ready' | 'failed';
+  indexed_pages: number;
+}
+
+export interface Section {
+  title: string;
+  level: number;
+  page_start: number;
+  page_end: number;
+  summary: string;
 }
 
 export interface FileInfo {
@@ -231,5 +241,6 @@ export const api = {
     return request<FileInfo>('POST', `/files/${target.file_id}/complete`);
   },
   reading: (fileId: number) => request<Reading>('GET', `/files/${fileId}/reading`),
+  sections: (fileId: number) => request<Section[]>('GET', `/files/${fileId}/sections`),
   deleteFile: (id: number) => request<void>('DELETE', `/files/${id}`),
 };
