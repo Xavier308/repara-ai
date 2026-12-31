@@ -197,8 +197,11 @@ export const api = {
   deleteMachine: (id: number) => request<void>('DELETE', `/machines/${id}`),
   forkMachine: (id: number) => request<MachineInfo>('POST', `/machines/${id}/fork`),
 
-  search: (q: string) =>
-    request<{ items: SearchHit[] }>('GET', `/search?${new URLSearchParams({ q })}`),
+  search: (q: string, machineId?: number) =>
+    request<{ items: SearchHit[] }>(
+      'GET',
+      `/search?${new URLSearchParams({ q, ...(machineId && { machine_id: String(machineId) }) })}`,
+    ),
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),

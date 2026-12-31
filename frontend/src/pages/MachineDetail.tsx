@@ -57,10 +57,28 @@ function Detail({ machine }: { machine: Machine }) {
   });
 
   const words = plain(filter).split(/\s+/).filter(Boolean);
-  const shown = machine.issues.filter((issue) => {
+  const literal = machine.issues.filter((issue) => {
     const text = plain([issue.title, issue.description, ...issue.keywords].join(' '));
     return words.every((word) => text.includes(word));
   });
+
+  // Si las palabras no aparecen tal cual, se busca por significado en esta misma máquina.
+  const phrase = literal.length === 0 ? filter.trim() : '';
+  const [asked, setAsked] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(phrase), 400);
+    return () => clearTimeout(timer);
+  }, [phrase]);
+  const smart = useQuery({
+    queryKey: ['search', asked, machine.id],
+    queryFn: () => api.search(asked, machine.id),
+    enabled: asked !== '',
+  });
+  const searching = phrase !== '' && (phrase !== asked || smart.isPending);
+  const found = searching || !phrase ? [] : (smart.data?.items ?? []);
+  const shown = phrase
+    ? found.flatMap((hit) => machine.issues.find((issue) => issue.id === hit.issue_id) ?? [])
+    : literal;
 
   return (
     <div className="page detail">
@@ -141,6 +159,7 @@ function Detail({ machine }: { machine: Machine }) {
             className="filter"
             aria-label={t.filterIssues}
             placeholder={t.filterIssues}
+            maxLength={200}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -170,7 +189,8 @@ function Detail({ machine }: { machine: Machine }) {
             ))}
           </ul>
         )}
-        {machine.issues.length > 0 && shown.length === 0 && (
+        {searching && <Loading />}
+        {phrase && !searching && shown.length === 0 && (
           <p className="notice" role="status">
             {t.noIssueMatch}{' '}
             <Link to={`/buscar?${new URLSearchParams({ q: filter.trim() })}`}>
