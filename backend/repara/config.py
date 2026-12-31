@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     # Sin clave, las cuentas se crean sin verificar el email.
     emailit_api_key: SecretStr | None = None
     email_from: str = "Repara AI <repara@xavierjcruz.dev>"
+    # Dirección de la app en los enlaces e imágenes de los emails, sin barra final.
+    public_url: str = "https://repara.xavierjcruz.dev"
 
     bucket_name: str | None = None
     bucket_endpoint: str | None = None

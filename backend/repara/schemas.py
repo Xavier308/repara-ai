@@ -64,8 +64,7 @@ class CodeRequest(Input):
     language: Literal["es", "en"] = "en"
 
 
-class Confirm(Input):
-    email: EmailStr
+class Confirm(CodeRequest):
     password: NewPassword
     code: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
 

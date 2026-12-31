@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import codes, email
 from repara.db import SessionDep
+from repara.email_templates import Language
+from repara.jobs import enqueue
 from repara.models import User
 from repara.schemas import AuthOptions, CodeRequest, Confirm, Login, Register, Session, UserOut
 from repara.security import (
@@ -37,7 +39,11 @@ async def find_user(session: AsyncSession, address: str) -> User | None:
 
 
 async def save_account(
-    session: AsyncSession, address: str, password_hash: str, current: User | None
+    session: AsyncSession,
+    address: str,
+    password_hash: str,
+    current: User | None,
+    language: Language = "en",
 ) -> User:
     """Crea la cuenta, o convierte en cuenta al invitado actual y conserva sus máquinas."""
     if current and current.is_guest:
@@ -47,6 +53,9 @@ async def save_account(
         user = User(email=address, password_hash=password_hash, is_guest=False)
         session.add(user)
     try:
+        await session.flush()
+        if email.is_configured():
+            enqueue(session, "welcome_email", {"user_id": user.id, "language": language})
         await session.commit()
     except IntegrityError as exc:
         raise HTTPException(409, EMAIL_TAKEN) from exc
@@ -98,7 +107,8 @@ async def confirm(data: Confirm, session: SessionDep, current: OptionalUser) -> 
     if not await codes.consume(session, address, data.code):
         raise wrong
     if user is None:
-        return open_session(await save_account(session, address, password_hash, current))
+        user = await save_account(session, address, password_hash, current, data.language)
+        return open_session(user)
     user.password_hash = password_hash
     user.session_version = User.session_version + 1  # cierra las demás sesiones
     await session.commit()

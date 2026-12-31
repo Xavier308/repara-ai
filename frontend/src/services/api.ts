@@ -171,8 +171,8 @@ export const api = {
   authOptions: () => request<{ email_codes: boolean }>('GET', '/auth/options'),
   sendCode: (email: string, language: 'es' | 'en') =>
     request<void>('POST', '/auth/code', { email, language }),
-  confirm: (email: string, password: string, code: string) =>
-    request<Session>('POST', '/auth/confirm', { email, password, code }),
+  confirm: (email: string, password: string, code: string, language: 'es' | 'en') =>
+    request<Session>('POST', '/auth/confirm', { email, password, code, language }),
   guest: () => request<Session>('POST', '/auth/guest'),
   me: () => request<User>('GET', '/auth/me'),
 

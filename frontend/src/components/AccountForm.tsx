@@ -55,7 +55,7 @@ export default function AccountForm({ onDone }: { onDone: (session: Session, mod
     onSuccess: (session) => session && onDone(session, mode),
   });
   const confirm = useMutation({
-    mutationFn: () => api.confirm(email.trim(), password, code.trim()),
+    mutationFn: () => api.confirm(email.trim(), password, code.trim(), language),
     onSuccess: (session) => onDone(session, mode),
   });
 
