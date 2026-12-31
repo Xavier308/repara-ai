@@ -35,6 +35,8 @@ services:
       BUCKET_URL_STYLE: path
       BUCKET_ACCESS_KEY_ID: local
       BUCKET_SECRET_ACCESS_KEY: solo-para-desarrollo-local
+      # Opcional: sin ella no hay asistente ni voz.
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
     depends_on:
       db: { condition: service_healthy }
       storage: { condition: service_started }

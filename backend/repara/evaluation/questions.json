@@ -193,7 +193,8 @@
       486,
       522,
       523,
-      524
+      524,
+      555
     ]
   },
   {
@@ -203,7 +204,8 @@
     "reference": "Wait 30 minutes for the lamp to stabilize, then run maintenance item (4) Cell Blank Measurement.",
     "manual": 1,
     "pages": [
-      486
+      486,
+      562
     ]
   },
   {
