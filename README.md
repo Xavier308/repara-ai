@@ -79,6 +79,10 @@ Cada máquina de un equipo tiene su checklist de competencias: qué se le ha ens
 
 También hay un repaso con preguntas sacadas del manual. Cada pregunta trae la frase y la página que la sostienen, y el servidor descarta las que no puede comprobar. Las que se aciertan vuelven cada vez más espaciadas.
 
+### Panel
+
+Al entrar se ve primero lo que necesita atención: reparaciones sin resolver y entrenamientos vencidos. Después, el trabajo por semana, las fallas que se repiten y las máquinas que más tiempo quitan. Para verlo lleno sin registrar nada, se puede crear un laboratorio de ejemplo con datos inventados.
+
 ### Voz
 
 Para cuando se tienen las manos ocupadas: se toca el micrófono, se habla y la app contesta en voz alta, con la respuesta completa y sus citas en pantalla. En voz alta va solo un resumen breve; el detalle queda en el texto.

@@ -14,6 +14,8 @@ from repara import (
     activity,
     assistant,
     auth,
+    dashboard,
+    demo,
     documents,
     files,
     machines,
@@ -81,6 +83,8 @@ async def notify_worker(
 
 for module in (
     auth,
+    demo,
+    dashboard,
     orgs,
     activity,
     machines,

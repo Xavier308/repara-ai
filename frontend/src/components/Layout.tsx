@@ -42,10 +42,11 @@ export default function Layout() {
   return (
     <>
       <header className="bar">
-        <Link to="/maquinas" aria-label="Repara AI">
+        <Link to="/inicio" aria-label="Repara AI">
           <Logo />
         </Link>
         <nav>
+          <NavLink to="/inicio">{t.home}</NavLink>
           <NavLink to="/maquinas">{t.mine}</NavLink>
           <NavLink to="/equipos">
             {t.teams}
@@ -56,7 +57,11 @@ export default function Layout() {
             )}
           </NavLink>
           <NavLink to="/ejemplos">{t.examples}</NavLink>
-          {user?.is_guest && <NavLink to="/cuenta">{t.keepAccount}</NavLink>}
+          {user?.is_guest && (
+            <NavLink to="/cuenta" className="keep-link">
+              {t.keepAccount}
+            </NavLink>
+          )}
         </nav>
         <div className="bar-end">
           <NavLink to="/buscar" className="bar-button" aria-label={t.findIssue}>

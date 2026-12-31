@@ -27,7 +27,7 @@ export default function Welcome() {
 
   const guest = useMutation({
     mutationFn: api.guest,
-    onSuccess: (session) => open(session, '/ejemplos'),
+    onSuccess: (session) => open(session, '/inicio'),
   });
 
   return (
@@ -62,7 +62,7 @@ export default function Welcome() {
           </div>
         </section>
         <AccountForm
-          onDone={(session, mode) => open(session, mode === 'register' ? '/ejemplos' : '/maquinas')}
+          onDone={(session) => open(session, '/inicio')}
         />
       </main>
     </div>

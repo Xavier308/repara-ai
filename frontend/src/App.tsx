@@ -4,6 +4,7 @@ import Layout from '@/components/Layout';
 import { Loading } from '@/components/Status';
 import { useTexts } from '@/i18n';
 import Account from '@/pages/Account';
+import Home from '@/pages/Home';
 import IssueForm from '@/pages/IssueForm';
 import MachineDetail from '@/pages/MachineDetail';
 import { EditMachine, NewMachine } from '@/pages/MachineForm';
@@ -33,6 +34,7 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Navigate to={home} replace />} />
+            <Route path="inicio" element={<Home />} />
             <Route path="maquinas" element={<Machines key="mine" tab="mine" />} />
             <Route path="ejemplos" element={<Machines key="templates" tab="templates" />} />
             <Route path="maquinas/nueva" element={<NewMachine />} />

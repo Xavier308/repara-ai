@@ -16,13 +16,13 @@ const Context = createContext<SessionValue>(null!);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const [signedIn, setSignedIn] = useState(hasToken);
-  const [home, setHome] = useState('/maquinas');
+  const [home, setHome] = useState('/inicio');
   const me = useQuery({ queryKey: ['me'], queryFn: api.me, enabled: signedIn });
 
   const close = () => {
     setToken(null);
     setSignedIn(false);
-    setHome('/maquinas');
+    setHome('/inicio');
     client.clear(); // que la próxima cuenta no vea datos de esta
   };
   useEffect(() => setSessionExpiredHandler(close));

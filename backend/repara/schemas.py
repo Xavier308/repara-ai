@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import Path
@@ -395,6 +395,7 @@ class MemberPatch(Input):
 class OrgOut(BaseModel):
     id: int
     name: str
+    is_demo: bool = False
     role: Role
     members: int
 
@@ -598,3 +599,70 @@ class QuizResult(BaseModel):
     file_id: int
     page: int
     due_at: datetime
+
+
+# --- Panel ---
+
+
+class OpenRepair(BaseModel):
+    id: int
+    machine_id: int
+    machine_name: str
+    title: str
+    done_at: datetime
+
+
+class TrainingDue(BaseModel):
+    machine_id: int
+    machine_name: str
+    user_id: int
+    person: str
+    is_me: bool
+    expired: int
+    soon: int  # vencen en 30 días o menos
+
+
+class Week(BaseModel):
+    start: date  # lunes
+    repairs: int
+    maintenance: int
+
+
+class Recurring(BaseModel):
+    machine_id: int
+    machine_name: str
+    title: str
+    times: int
+    last_at: datetime
+
+
+class Slowest(BaseModel):
+    machine_id: int
+    machine_name: str
+    minutes: int
+    entries: int
+
+
+class Recent(BaseModel):
+    id: int
+    machine_id: int
+    machine_name: str
+    title: str
+    kind: Literal["repair", "maintenance"]
+    resolved: bool
+    signed_name: str
+    done_at: datetime
+
+
+class Dashboard(BaseModel):
+    machines: int
+    entries: int  # registros de los últimos 30 días
+    entries_before: int  # y de los 30 anteriores
+    minutes: int
+    open_total: int
+    open: list[OpenRepair]
+    training: list[TrainingDue]
+    weeks: list[Week]
+    recurring: list[Recurring]
+    slowest: list[Slowest]
+    recent: list[Recent]
