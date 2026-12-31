@@ -1,6 +1,7 @@
 """Llamadas a modelos de lenguaje por OpenRouter."""
 
 import asyncio
+import base64
 import json
 import logging
 import urllib.error
@@ -12,6 +13,8 @@ from repara.config import get_settings
 log = logging.getLogger("uvicorn.error")
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
+SPEECH_URL = "https://openrouter.ai/api/v1/audio/transcriptions"
+SPEECH_TIMEOUT = 25  # por modelo
 TIMEOUT = 180
 MAX_TOKENS = 16_000
 CHAT_TIMEOUT = 60  # hay alguien esperando
@@ -30,10 +33,10 @@ def is_configured() -> bool:
     return bool(get_settings().openrouter_api_key)
 
 
-def _post(body: dict[str, Any], seconds: float) -> dict[str, Any]:
+def _post(body: dict[str, Any], seconds: float, url: str | None = None) -> dict[str, Any]:
     settings = get_settings()
     request = urllib.request.Request(
-        API_URL,
+        url or API_URL,
         data=json.dumps(body).encode(),
         headers={
             "Authorization": f"Bearer {settings.openrouter_api_key.get_secret_value()}",
@@ -128,3 +131,29 @@ async def chat(
         },
         CHAT_TIMEOUT,
     )
+
+
+async def transcribe(wav: bytes, names: str) -> str:
+    """Texto de una grabación. El idioma se detecta solo: puede no ser el de la pantalla."""
+    settings = get_settings()
+    body = {
+        "input_audio": {"data": base64.b64encode(wav).decode(), "format": "wav"},
+        "temperature": 0,
+        # Solo lo usa ese proveedor; los demás lo ignoran.
+        "provider": {"options": {"groq": {"prompt": f"Vocabulary: {names}."}}},
+    }
+    # Este servicio no prueba otro modelo por su cuenta, como sí hace el de chat.
+    for model in (settings.speech_model, settings.speech_fallback_model):
+        try:
+            answer = await asyncio.to_thread(
+                _post, {"model": model, **body}, SPEECH_TIMEOUT, SPEECH_URL
+            )
+        except LLMError as exc:
+            log.warning("transcripción con %s: %s", model, exc)
+            continue
+        if isinstance(answer.get("text"), str):
+            usage = answer.get("usage") or {}
+            log.info("voz: %s, %s s, $%s", model, usage.get("seconds"), usage.get("cost"))
+            return answer["text"]
+        log.warning("transcripción con %s: respuesta sin texto", model)
+    raise LLMError("Ningún modelo pudo transcribir")

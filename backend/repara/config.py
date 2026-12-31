@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = None
     llm_model: str = "mistralai/mistral-5-flash"
     llm_fallback_model: str = "deepseek/deepseek-v4.1-flash-1214"
+    speech_model: str = "openai/whisper-large-v3"
+    speech_fallback_model: str = "nvidia/parakeet-tdt-0.6b-v3"
 
     # Modelo de la búsqueda por significado. Si no está, se busca solo por palabras.
     model_dir: Path = Path(__file__).resolve().parents[1] / "models" / "multilingual-e5-small"

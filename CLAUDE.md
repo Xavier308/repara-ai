@@ -41,7 +41,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Emails (hecha): verificar cuentas y recuperar la contraseña con un código
 - F5 lectura de manuales (hecha): texto, OCR e índice de secciones
 - F6 asistente con citas (hecha): contesta, cita y propone fallas nuevas
-- **F7 evaluación y README (siguiente)**
+- **F8 voz (en curso)**: preguntar hablando y escuchar la respuesta
+- Siguen: F9 organizaciones y roles, F10 registro de reparaciones, F11 QR, F12 entrenamiento, F13 dashboard. La F7 (evaluación y README) va al final
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
@@ -88,6 +89,11 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `manual_search.py`: busca palabras en las páginas y secciones, con más peso para las raras, y códigos exactos primero.
 - Límites por día en `chat_usage`: 30 preguntas por cuenta, 10 por invitado y 300 entre todos. Si falla, la pregunta se devuelve.
 - Los tests usan un modelo de mentira (`tests/test_assistant.py`). La calidad con el real se mide en la F7.
+
+## Voz (F8)
+- `frontend/src/voice.ts` graba y lo convierte a WAV de 16 kHz en el navegador, porque cada uno graba en un formato distinto. Se detiene solo tras un silencio.
+- `voice.py`: `POST /api/machines/{id}/transcribe`, con el WAV como cuerpo. Whisper por OpenRouter, con otro modelo de respaldo. El audio no se guarda.
+- La respuesta la lee el navegador (`speechSynthesis`), gratis. Si trae pasos numerados, los lee de uno en uno y espera. iOS solo deja hablar después de un toque: por eso `unlockSpeech` va en el clic del micrófono.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.
