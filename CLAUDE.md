@@ -43,8 +43,9 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F6 asistente con citas (hecha): contesta, cita y propone fallas nuevas
 - F8 voz (hecha): preguntar hablando y escuchar un resumen
 - F9 equipos, roles, permisos y actividad (hecha)
-- **F10 registro de reparaciones (en curso)**
-- Siguen: F11 QR, F12 entrenamiento, F13 dashboard. La F7 (evaluación y README) va al final
+- F10 registro de reparaciones (hecha)
+- **F11 QR (en curso)**
+- Siguen: F12 entrenamiento, F13 dashboard. La F7 (evaluación y README) va al final
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
@@ -113,6 +114,10 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `signed_name`, `signed_email` e `issue_title` son copias a propósito: el registro no cambia aunque la persona se vaya o se edite la falla. `done_at` la elige quien firma; `created_at` no se puede tocar.
 - `User.name` es la firma. Lo escribe cada quien, así que el email va siempre al lado.
 - El asistente lee el historial con `repair_log` y cita `[R7]`. La pregunta trae la zona horaria del navegador, para decir bien las fechas.
+
+## Etiquetas QR (F11)
+- `pages/Labels.tsx` (`/etiquetas?maquina=` o `?equipo=`): se generan en el navegador y se imprimen con `window.print`. El QR lleva `/maquinas/{id}`: no cambiar esa ruta, porque ya habrá etiquetas pegadas. No da acceso a nadie: quien no lo tenga ve un 404.
+- Al escanear sin sesión, la portada lo avisa y, al entrar, la app sigue en esa máquina.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

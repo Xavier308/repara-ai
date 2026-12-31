@@ -23,6 +23,7 @@ const SAMPLE: MachineInfo = {
 export default function Welcome() {
   const t = useTexts();
   const { open } = useSession();
+  const scanned = /^\/maquinas\/\d+$/.test(window.location.pathname); // al entrar, sigue ahí
 
   const guest = useMutation({
     mutationFn: api.guest,
@@ -39,6 +40,7 @@ export default function Welcome() {
       </header>
       <main>
         <section className="welcome-pitch">
+          {scanned && <p className="scanned">{t.scanned}</p>}
           <h1>{t.tagline}</h1>
           <p className="lead">{t.intro}</p>
           <button

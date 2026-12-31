@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { Plus, QrCode, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import DeleteMachine from '@/components/DeleteMachine';
@@ -59,6 +59,14 @@ export default function Machines({ tab }: { tab: Tab }) {
           {team && <p className="muted">{t.yourRole(t[team.role])}</p>}
         </div>
         <div className="actions">
+          {tab !== 'templates' && (list.data?.total ?? 0) > 0 && (
+            <Link
+              to={`/etiquetas${orgId ? `?equipo=${orgId}` : ''}`}
+              className="button quiet"
+            >
+              <QrCode aria-hidden /> {t.qrLabels}
+            </Link>
+          )}
           {canAdd && (
             <Link
               to={`/maquinas/nueva${orgId ? `?equipo=${orgId}` : ''}`}
