@@ -8,6 +8,7 @@ import IssueForm from '@/pages/IssueForm';
 import MachineDetail from '@/pages/MachineDetail';
 import { EditMachine, NewMachine } from '@/pages/MachineForm';
 import Machines from '@/pages/Machines';
+import QuizPage from '@/pages/QuizPage';
 import RepairForm from '@/pages/RepairForm';
 import Search from '@/pages/Search';
 import Team from '@/pages/Team';
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="maquinas/:id/fallas/:issueId/editar" element={<IssueForm />} />
             <Route path="maquinas/:id/reparaciones/nueva" element={<RepairForm />} />
             <Route path="maquinas/:id/reparaciones/:repairId/editar" element={<RepairForm />} />
+            <Route path="maquinas/:id/repaso" element={<QuizPage />} />
             <Route path="maquinas/:id/entrenamiento" element={<Training />} />
             <Route path="maquinas/:id/entrenamiento/editar" element={<TrainingEdit />} />
             <Route path="equipos" element={<Teams />} />

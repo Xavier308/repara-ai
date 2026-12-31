@@ -265,6 +265,29 @@ export interface TrainingInput {
   items: { id?: number; section: string; text: string }[];
 }
 
+export interface QuizItem {
+  id: number;
+  question: string;
+  options: string[];
+}
+
+export interface Quiz {
+  has_manual: boolean;
+  items: QuizItem[];
+  /** Cuándo toca la próxima, si hoy no queda ninguna. */
+  next_at: string | null;
+}
+
+export interface QuizResult {
+  right: boolean;
+  correct: number;
+  explanation: string;
+  quote: string;
+  file_id: number;
+  page: number;
+  due_at: string;
+}
+
 type TrainingDraft = { items: { section: string; text: string }[] };
 
 export interface Activity {
@@ -516,6 +539,15 @@ export const api = {
   undoSignoff: (id: number) => request<void>('DELETE', `/signoffs/${id}`),
   trainingHistory: (machineId: number, userId: number) =>
     request<Signoff[]>('GET', `/machines/${machineId}/training/history/${userId}`),
+
+  quiz: (machineId: number, language: 'es' | 'en') =>
+    request<Quiz>('GET', `/machines/${machineId}/quiz?language=${language}`),
+  writeQuiz: (machineId: number, language: 'es' | 'en') =>
+    request<Quiz>('POST', `/machines/${machineId}/quiz?language=${language}`),
+  answerQuiz: (machineId: number, id: number, choice: number) =>
+    request<QuizResult>('POST', `/machines/${machineId}/quiz/${id}/answer`, { choice }),
+  hideQuiz: (machineId: number, id: number) =>
+    request<void>('DELETE', `/machines/${machineId}/quiz/${id}`),
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),

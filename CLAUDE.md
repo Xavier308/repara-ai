@@ -45,7 +45,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F9 equipos, roles, permisos y actividad (hecha)
 - F10 registro de reparaciones (hecha)
 - F11 etiquetas QR (hecha)
-- **F12 entrenamiento (en curso)**: checklist firmado (hecho); falta el repaso con preguntas del manual
+- **F12 entrenamiento (en curso)**: checklist firmado y repaso con preguntas del manual
 - Sigue: F13 dashboard. La F7 (evaluación y README) va al final
 
 ## Cómo está organizado `backend/repara/`
@@ -124,6 +124,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `training.py`: un checklist por máquina de equipo. Firma `admin` o `technician`, y nadie lo suyo (también lo impide la base). Se deshace durante 24 horas; después queda fijo. Un aprendiz solo ve lo suyo.
 - Renovar añade otra fila en `signoffs`; el vencimiento se calcula al leer, con `Machine.training_months`. Quitar una tarea deja sus firmas con `item_id` nulo: salen en "Todas las firmas".
 - `import` lee un PDF o una foto (`pdf.read_photo`, en otro proceso) y `suggest` usa el índice de los manuales. Los dos gastan una pregunta del día y no guardan nada: la persona lo revisa.
+- `quiz.py`: repaso. Las preguntas son del manual (`quiz_questions.file_id`), así que las de los ejemplos se crean una vez para todos. Cada una trae una frase del manual, y `check` descarta la que no esté en esa página: no quitar esa comprobación. Funciona también en máquinas personales y ejemplos.
+- `quiz_memory` es el progreso de cada persona, y es privado: no va en la actividad ni lo ve el admin.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

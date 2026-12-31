@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, ClipboardPen, GraduationCap, Pencil, Plus, QrCode, Trash2, Users } from 'lucide-react';
+import { Check, ChevronDown, ClipboardPen, GraduationCap, Lightbulb, Pencil, Plus, QrCode, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import Assistant from '@/components/Assistant';
@@ -94,6 +94,11 @@ function Detail({ machine }: { machine: Machine }) {
           {machine.org_id && (
             <Link to={`/maquinas/${machine.id}/entrenamiento`} className="button quiet small">
               <GraduationCap aria-hidden /> {t.training}
+            </Link>
+          )}
+          {manuals.some((file) => file.reading?.index_status === 'ready') && (
+            <Link to={`/maquinas/${machine.id}/repaso`} className="button quiet small">
+              <Lightbulb aria-hidden /> {t.review}
             </Link>
           )}
           <Link to={`/etiquetas?maquina=${machine.id}`} className="button quiet small">

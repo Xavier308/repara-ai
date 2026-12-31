@@ -567,3 +567,34 @@ class DraftItem(BaseModel):
 
 class TrainingDraft(BaseModel):
     items: list[DraftItem]
+
+
+# --- Repaso ---
+
+
+class QuizItem(Output):
+    """Sin la respuesta: se manda al contestar."""
+
+    id: int
+    question: str
+    options: list[str]
+
+
+class Quiz(BaseModel):
+    has_manual: bool
+    items: list[QuizItem]
+    next_at: datetime | None  # cuándo toca la próxima, si hoy no queda ninguna
+
+
+class QuizAnswer(Input):
+    choice: Annotated[int, Field(ge=0, le=3)]
+
+
+class QuizResult(BaseModel):
+    right: bool
+    correct: int
+    explanation: str
+    quote: str
+    file_id: int
+    page: int
+    due_at: datetime

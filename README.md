@@ -77,6 +77,8 @@ Cada máquina tiene una etiqueta para imprimir y pegar. Al escanearla con la cá
 
 Cada máquina de un equipo tiene su checklist de competencias: qué se le ha enseñado a cada persona, quién lo firmó y cuándo vence. Si la compañía de la máquina da un checklist, se sube en PDF o foto y la app saca las tareas; si no, propone uno a partir del manual. Siempre lo revisa una persona.
 
+También hay un repaso con preguntas sacadas del manual. Cada pregunta trae la frase y la página que la sostienen, y el servidor descarta las que no puede comprobar. Las que se aciertan vuelven cada vez más espaciadas.
+
 ### Voz
 
 Para cuando se tienen las manos ocupadas: se toca el micrófono, se habla y la app contesta en voz alta, con la respuesta completa y sus citas en pantalla. En voz alta va solo un resumen breve; el detalle queda en el texto.
