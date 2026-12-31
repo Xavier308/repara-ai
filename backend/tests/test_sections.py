@@ -9,6 +9,8 @@ from sqlalchemy import text
 
 from repara import llm, pdf, sections
 from repara.config import get_settings
+from repara.documents import enqueue_reading
+from repara.jobs import enqueue
 from repara.sections import index_missing, next_window
 from tests.test_documents import build, reading, typed, upload
 from tests.test_files import run_all_jobs
@@ -144,7 +146,7 @@ async def test_daily_limit_per_user(ana, session, bucket, model, monkeypatch):
     answers += [[], []]
     first = await upload(ana, build([typed([WORDS])]))
     await run_all_jobs(session)
-    second = await upload(ana, build([typed([WORDS])]))
+    second = await upload(ana, build([typed([WORDS, "otro"])]))
     await run_all_jobs(session)
     assert (await reading(ana, first))["index_status"] == "ready"
     assert (await reading(ana, second))["index_status"] == "none"
@@ -255,3 +257,67 @@ async def test_numbered_chapters_end_where_the_next_begins(ana, session, bucket,
     id = await upload(ana, build([typed([WORDS])] * 5))
     await run_all_jobs(session)
     assert [s[2:] for s in await get(ana, id)] == [(1, 3), (2, 3), (3, 5)]
+
+
+async def add_template(session, content, bucket):
+    """Manual de ejemplo ya subido, todavía sin leer."""
+    bucket.put_object(Bucket="repara-test", Key="manuals/t.pdf", Body=content)
+    machine = await session.scalar(
+        text("INSERT INTO machines (is_template, name, model) VALUES (true, 'T', 'T') RETURNING id")
+    )
+    id = await session.scalar(
+        text(
+            "INSERT INTO files (machine_id, storage_key, filename, mime, size, status)"
+            " VALUES (:m, 'manuals/t.pdf', 't.pdf', 'application/pdf', 1, 'ready') RETURNING id"
+        ),
+        {"m": machine},
+    )
+    await enqueue_reading(session, id)
+    await session.commit()
+    return id
+
+
+async def test_identical_pdf_is_copied_for_free(ana, session, bucket, model, monkeypatch):
+    calls, answers = model
+    content = build([typed([WORDS])] * 3)
+    answers.append([found("Uno", 1), found("Dos", 2, 2), found("Tres", 2, 2)])
+    template = await add_template(session, content, bucket)
+    await run_all_jobs(session)
+    monkeypatch.setattr(sections, "MAX_DAILY", 1)
+
+    copies = [await upload(ana, content) for _ in range(2)]
+    await run_all_jobs(session)
+    assert len(calls) == 1
+    for id in copies:
+        assert await get(ana, id) == await get(ana, template) != []
+        result = await reading(ana, id)
+        assert (result["status"], result["pages_read"], result["indexed_pages"]) == ("ready", 3, 3)
+
+    # Es una copia: borrar una no toca las demás.
+    await ana.delete(f"/api/files/{copies[0]}")
+    assert len(await get(ana, copies[1])) == 3
+
+    # Un PDF distinto se procesa, y las copias no gastaron el límite del día.
+    answers.append([found("Otro", 1)])
+    other = await upload(ana, build([typed([WORDS])] * 4))
+    await run_all_jobs(session)
+    assert len(calls) == 2 and len(await get(ana, other)) == 1
+
+
+async def test_twin_without_index_is_not_copied(ana, session, bucket, monkeypatch):
+    content = build([typed([WORDS])])
+    ids = [await upload(ana, content) for _ in range(2)]
+    await run_all_jobs(session)
+    for id in ids:
+        assert (await reading(ana, id))["index_status"] == "none"
+    assert await session.scalar(text("SELECT count(*) FROM documents WHERE copied")) == 0
+
+
+async def test_old_manuals_get_their_fingerprint(ana, session, bucket):
+    id = await upload(ana, build([typed([WORDS])]))
+    await run_all_jobs(session)
+    before = await session.scalar(text("SELECT sha256 FROM documents"))
+    await session.execute(text("UPDATE documents SET sha256 = NULL"))
+    enqueue(session, "hash_document", {"file_id": id})
+    await run_all_jobs(session)
+    assert await session.scalar(text("SELECT sha256 FROM documents")) == before is not None

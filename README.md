@@ -63,6 +63,8 @@ Al subir un PDF, un trabajo en segundo plano guarda el texto de cada página. La
 
 Después un modelo de lenguaje, por OpenRouter, arma el índice: secciones con título, páginas y un resumen de una frase. Si el PDF ya trae marcadores, el modelo solo los resume. Se hace una vez por manual y es lo que usará el asistente para decidir qué páginas leer. Sin `OPENROUTER_API_KEY` los manuales se leen igual, pero sin índice.
 
+Si alguien sube un PDF idéntico a uno ya procesado, se reutiliza esa lectura sin gastar nada.
+
 En local el OCR es opcional: `brew install tesseract tesseract-lang` o, en Debian y Ubuntu, `apt install tesseract-ocr tesseract-ocr-spa`. Sin él se lee solo el texto que ya trae el PDF.
 
 ## Correr todo con Docker

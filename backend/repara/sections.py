@@ -129,6 +129,7 @@ async def start_index(session: AsyncSession, file_id: int) -> None:
             .where(
                 File.owner_id == owner,
                 Document.index_status != "none",
+                ~Document.copied,  # no costaron nada
                 Document.created_at > func.now() - timedelta(days=1),
             )
         )

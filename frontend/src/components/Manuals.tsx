@@ -79,7 +79,12 @@ function Contents({ file }: { file: FileInfo }) {
   });
   return (
     <details className="contents" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{t.contents}</summary>
+      <summary>
+        {t.contents}
+        {query.data && query.data.length > 0 && (
+          <span className="pages">{t.sectionCount(query.data.length)}</span>
+        )}
+      </summary>
       {open && query.isPending && <Loading />}
       {query.isError && <Failed error={query.error} retry={query.refetch} />}
       {query.data?.length === 0 && <p className="muted">{t.noSections}</p>}

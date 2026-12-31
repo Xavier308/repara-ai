@@ -5,6 +5,8 @@ retrase a los demás. Cada página se guarda al leerla, así que si la app se re
 sigue donde iba. Si un job falla del todo, un trigger marca el documento (migración 0006).
 """
 
+import asyncio
+import hashlib
 import logging
 import tempfile
 import time
@@ -12,7 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, literal, select, update
+from sqlalchemy import insert as plain_insert
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,6 +95,10 @@ async def read_document(payload: dict[str, Any]) -> None:
         path = Path(folder) / "manual.pdf"
         await storage.download(row.storage_key, path)
         if row.page_count is None:
+            digest = await asyncio.to_thread(fingerprint, path)
+            if await copy_reading(file_id, digest):
+                log.info("manual ya leído antes, se copia: %s", row.filename)
+                return
             try:
                 await save_text(file_id, await pdf.read_text(path))
             except pdf.Unreadable as exc:
@@ -106,6 +113,88 @@ async def read_document(payload: dict[str, Any]) -> None:
             await start_index(session, file_id)
             await session.commit()
         log.info("manual leído: %s", row.filename)
+
+
+def fingerprint(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+async def copy_reading(file_id: int, digest: str) -> bool:
+    """Si ya hay un PDF idéntico, byte por byte, con su índice listo, copia su lectura.
+
+    Quien sube el archivo ya tiene ese contenido, así que no ve nada ajeno. Es una copia: si
+    el otro se borra, esta sigue. Los de ejemplo no copian: se leen con más detalle.
+    """
+    async with SessionLocal() as session:
+        await session.execute(
+            update(Document).where(Document.file_id == file_id).values(sha256=digest)
+        )
+        await session.commit()
+        owner = await session.scalar(select(File.owner_id).where(File.id == file_id))
+        if owner is None:
+            return False
+        twin = await session.scalar(
+            select(Document)
+            .join(File, Document.file_id == File.id)
+            .where(
+                Document.sha256 == digest,
+                Document.file_id != file_id,
+                Document.status == "ready",
+                Document.index_status == "ready",
+            )
+            .order_by(File.owner_id.is_not(None), Document.file_id)  # mejor uno de ejemplo
+            .limit(1)
+            .with_for_update(of=Document, read=True)  # que no se borre a mitad
+        )
+        if twin is None:
+            return False
+        for model, fields, order in (
+            (DocumentPage, ("page_no", "text", "source"), (DocumentPage.page_no,)),
+            (
+                DocumentSection,
+                ("title", "level", "page_start", "page_end", "summary"),
+                (DocumentSection.page_start, DocumentSection.id),
+            ),
+        ):
+            rows = (
+                select(literal(file_id), *(getattr(model, f) for f in fields))
+                .where(model.file_id == twin.file_id)
+                .order_by(*order)
+            )
+            await session.execute(delete(model).where(model.file_id == file_id))
+            await session.execute(plain_insert(model).from_select(["file_id", *fields], rows))
+        same = ("page_count", "pages_read", "has_outline", "indexed_pages")
+        await session.execute(
+            update(Document)
+            .where(Document.file_id == file_id)
+            .values(
+                status="ready",
+                index_status="ready",
+                copied=True,
+                **{field: getattr(twin, field) for field in same},
+            )
+        )
+        await session.commit()
+    return True
+
+
+@handler("hash_document")
+async def hash_document(payload: dict[str, Any]) -> None:
+    """Pone la huella a los manuales leídos antes de que se guardara."""
+    file_id = payload["file_id"]
+    async with SessionLocal() as session:
+        key = await session.scalar(
+            select(File.storage_key)
+            .join(Document, Document.file_id == File.id)
+            .where(File.id == file_id, Document.sha256.is_(None))
+        )
+    if key is None:
+        return
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "manual.pdf"
+        await storage.download(key, path)
+        await close(file_id, sha256=await asyncio.to_thread(fingerprint, path))
 
 
 async def save_text(file_id: int, contents: pdf.Contents) -> None:
