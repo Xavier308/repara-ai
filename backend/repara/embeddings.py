@@ -7,6 +7,7 @@ la primera vez que hace falta y se suelta cuando la app queda sin uso.
 import asyncio
 import ctypes
 import gc
+import hashlib
 import logging
 import urllib.request
 from collections.abc import Sequence
@@ -21,9 +22,18 @@ from repara.config import get_settings
 log = logging.getLogger("uvicorn.error")
 
 # Revisión fija: con otro modelo habría que recalcular todos los vectores guardados.
-REVISION = "main"
+REVISION = "761b726dd34fb83930e26aab4e9ac3899aa1fa78"
 SOURCE = f"https://huggingface.co/Xenova/multilingual-e5-small/resolve/{REVISION}"
-FILES = {"model.onnx": "onnx/model_quantized.onnx", "tokenizer.json": "tokenizer.json"}
+FILES = {  # nombre local: (ruta en el origen, sha256)
+    "model.onnx": (
+        "onnx/model_quantized.onnx",
+        "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193",
+    ),
+    "tokenizer.json": (
+        "tokenizer.json",
+        "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+    ),
+}
 MAX_TOKENS = 256
 
 _lock = asyncio.Lock()
@@ -39,9 +49,7 @@ def _load() -> tuple[Any, Any]:
     from tokenizers import Tokenizer
 
     folder = get_settings().model_dir
-    tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
-    tokenizer.enable_truncation(MAX_TOKENS)
-    tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
+    tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json")).compile()
     options = onnxruntime.SessionOptions()
     options.intra_op_num_threads = 2
     options.enable_cpu_mem_arena = False  # reserva menos memoria a cambio de algo de tiempo
@@ -57,7 +65,13 @@ def _embed(texts: Sequence[str]) -> np.ndarray:
     if _loaded is None:
         _loaded = _load()
     tokenizer, session = _loaded
-    encoded = tokenizer.encode_batch(list(texts))
+    from tokenizers import Padding, Truncation
+
+    encoded = tokenizer.encode_batch(
+        list(texts),
+        truncation=Truncation(MAX_TOKENS),
+        padding=Padding(pad_id=1, pad_token="<pad>"),
+    )
     ids = np.array([e.ids for e in encoded], dtype=np.int64)
     mask = np.array([e.attention_mask for e in encoded], dtype=np.int64)
     inputs = {"input_ids": ids, "attention_mask": mask, "token_type_ids": np.zeros_like(ids)}
@@ -87,12 +101,15 @@ def unload() -> None:
 
 def download(folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    for name, path in FILES.items():
+    for name, (path, sha256) in FILES.items():
         target = folder / name
         if target.is_file():
             continue
         partial = target.with_suffix(".part")
         urllib.request.urlretrieve(f"{SOURCE}/{path}", partial)
+        with partial.open("rb") as file:
+            if hashlib.file_digest(file, "sha256").hexdigest() != sha256:
+                raise ValueError(f"{name} no es el archivo esperado")
         partial.rename(target)
 
 

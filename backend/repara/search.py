@@ -13,6 +13,7 @@ import re
 from collections.abc import Sequence
 from typing import Annotated, Any
 
+import numpy as np
 from fastapi import APIRouter, Query
 from sqlalchemy import Double, bindparam, cast, func, null, or_, select, text, true, tuple_, update
 from sqlalchemy.dialects.postgresql import ARRAY, TEXT
@@ -34,8 +35,11 @@ router = APIRouter(prefix="/api", tags=["búsqueda"])
 LIMIT = 20
 RRF_K = 60
 MAX_WORDS = 12
-MIN_TRIGRAM = 0.55
-MIN_COSINE = 0.80
+MIN_TRIGRAM = 0.6
+# Medidos con 35 consultas en español e inglés sobre los ejemplos: lo que no tiene que ver
+# ("receta de arroz") queda por debajo de 0.84.
+MIN_COSINE = 0.835
+MARGIN = 0.03
 BATCH = 16
 
 
@@ -81,11 +85,14 @@ SCORES = (
         bindparam("min_cosine", MIN_COSINE, Double)
     ),
 )
-WEIGHTS = (1.0, 0.5, 1.0)  # palabras, escritura, significado
+WEIGHTS = (1.0, 0.5, 2.0)  # palabras, escritura, significado
 
 
 def fuse(rows: Sequence[tuple[int, int, bool, *tuple[float | None, ...]]]) -> list[tuple[int, int]]:
     """Reciprocal Rank Fusion. Los códigos exactos van delante."""
+    # El modelo siempre encuentra algún parecido: solo cuentan los cercanos al mejor.
+    best = max((row[5] for row in rows if row[5] is not None), default=0)
+    rows = [(*row[:5], row[5] if row[5] and row[5] >= best - MARGIN else None) for row in rows]
     points = {(row[0], row[1]): 0.0 for row in rows}
     for column, weight in enumerate(WEIGHTS, 3):
         found = sorted((r for r in rows if r[column] is not None), key=lambda r: -r[column])
@@ -192,6 +199,14 @@ def passage(issue: Issue) -> str:
     return "\n".join(filter(None, [issue.title, ", ".join(issue.keywords), issue.description]))
 
 
+async def embed_passages(issues: Sequence[Issue]) -> Any:
+    """Promedia el título y el texto completo: acierta más que cualquiera de los dos solo."""
+    titles = await embeddings.embed([i.title for i in issues], "passage")
+    texts = await embeddings.embed([passage(i) for i in issues], "passage")
+    mean = titles + texts
+    return mean / np.linalg.norm(mean, axis=1, keepdims=True)
+
+
 @handler("embed_issues")
 async def embed_issues(payload: dict[str, Any]) -> None:
     """Calcula los vectores que falten. Da igual cuántas veces corra."""
@@ -209,7 +224,7 @@ async def embed_issues(payload: dict[str, Any]) -> None:
             await session.commit()  # sin transacción abierta mientras corre el modelo
             if not issues:
                 break
-            vectors = await embeddings.embed([passage(i) for i in issues], "passage")
+            vectors = await embed_passages(issues)
             for issue, vector in zip(issues, vectors, strict=True):
                 # Si el texto cambió mientras tanto, ya hay otro job para la versión nueva.
                 await session.execute(

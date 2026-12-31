@@ -14,12 +14,18 @@ WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev
 
+# --- Modelo de la búsqueda (118 MB). Va aparte para no bajarlo en cada cambio de código. ---
+FROM deps AS model
+COPY backend/repara/__init__.py backend/repara/config.py backend/repara/embeddings.py ./repara/
+RUN .venv/bin/python -m repara.embeddings
+
 # --- Imagen final ---
 FROM python:3.13-slim
 ENV PATH="/app/backend/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 WORKDIR /app/backend
 RUN useradd --system --no-create-home repara
 COPY --from=deps /app/backend/.venv ./.venv
+COPY --from=model /app/backend/models ./models
 COPY backend/ ./
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 USER repara

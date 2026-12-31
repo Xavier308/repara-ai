@@ -1,8 +1,11 @@
+import hashlib
+
 import numpy as np
 import pytest
 from sqlalchemy import func, select, text
 
 from repara import embeddings, search
+from repara.config import Settings, get_settings
 from repara.models import Issue, Job
 from repara.worker import run_once
 from tests.test_templates import fork
@@ -165,7 +168,8 @@ async def test_edit_recomputes_only_that_vector(ana, session, templates, fake_mo
     await ana.patch(f"/api/issues/{hit['issue_id']}", json={"title": "Sale vapor"})
     await run_jobs()
     embedded = [t for kind, texts in fake_model for t in texts if kind == "passage"]
-    assert len(embedded) == 1 and embedded[0].startswith("Sale vapor")
+    assert len(embedded) == 2  # su título y su texto completo
+    assert all(t.startswith("Sale vapor") for t in embedded)
     missing = select(func.count()).select_from(Issue).where(Issue.embedding.is_(None))
     assert await session.scalar(missing) == 0
 
@@ -207,3 +211,33 @@ def test_fuse_puts_exact_codes_first():
         (3, 1, False, *[None] * 3),
     ]
     assert search.fuse(rows) == [(2, 1), (1, 1)]
+
+
+MODEL = Settings.model_fields["model_dir"].default
+
+
+@pytest.mark.skipif(not (MODEL / "model.onnx").is_file(), reason="python -m repara.embeddings")
+async def test_real_model(ana, templates, monkeypatch):
+    """Con el modelo de verdad: español contra textos en inglés, y nada si no viene al caso."""
+    monkeypatch.setattr(get_settings(), "model_dir", MODEL)
+    await run_jobs()
+    assert (await find(ana, "la primera capa no se pega"))[0] == "First layer does not stick"
+    assert (await find(ana, "no sale vapor"))[0] == "No steam"
+    assert await find(ana, "receta de arroz con pollo") == []
+    embeddings.unload()
+    assert embeddings._loaded is None
+
+
+def test_download_rejects_other_files(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "a.bin").write_bytes(b"hola")
+    sha256 = hashlib.sha256(b"hola").hexdigest()
+    monkeypatch.setattr(embeddings, "SOURCE", source.as_uri())
+    monkeypatch.setattr(embeddings, "FILES", {"a": ("a.bin", sha256)})
+    embeddings.download(tmp_path / "ok")
+    assert (tmp_path / "ok" / "a").read_bytes() == b"hola"
+    monkeypatch.setattr(embeddings, "FILES", {"a": ("a.bin", "0" * 64)})
+    with pytest.raises(ValueError):
+        embeddings.download(tmp_path / "bad")
+    assert not (tmp_path / "bad" / "a").exists()
