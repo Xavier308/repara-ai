@@ -1,3 +1,4 @@
+import asyncio
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -49,6 +50,7 @@ async def get(c, id):
 async def test_model_finds_the_sections_by_windows(ana, session, bucket, model, monkeypatch):
     calls, answers = model
     monkeypatch.setattr(sections, "WINDOW_PAGES", 2)
+    monkeypatch.setattr(sections, "PARALLEL", 1)
     answers += [
         [found("Alarmas", 2, 2), found("Seguridad", 1), found("Inventada", 9), found(" ", 1)],
         [found("Mantenimiento", 4)],
@@ -100,7 +102,8 @@ async def test_pdf_outline_is_only_summarized(ana, session, bucket, model, monke
 async def test_failure_resumes_where_it_was(ana, session, bucket, model, monkeypatch):
     calls, answers = model
     monkeypatch.setattr(sections, "WINDOW_PAGES", 1)
-    answers += [[found("Uno", 1)], *[llm.LLMError("sin créditos")] * 3]
+    monkeypatch.setattr(sections, "PARALLEL", 2)
+    answers += [[found("Uno", 1)], *[llm.LLMError("sin créditos")] * 4]
     id = await upload(ana, build([typed([WORDS])] * 2))
     for _ in range(3):
         await run_all_jobs(session)
@@ -210,3 +213,45 @@ async def test_request_to_openrouter(key, monkeypatch, status, answer, error):
     assert seen["auth"] == "Bearer clave"
     assert len(seen["body"]["models"]) == 2
     assert not any(m.endswith(":free") for m in seen["body"]["models"])
+
+
+async def test_long_answers_are_split(ana, session, bucket, model):
+    calls, answers = model
+    answers += [llm.TooLong("length"), [found("Uno", 1)], [found("Tres", 3)]]
+    id = await upload(ana, build([typed([WORDS])] * 4))
+    await run_all_jobs(session)
+    assert [s[0] for s in await get(ana, id)] == ["Uno", "Tres"]
+    assert "[page 2]" in calls[1][1] and "[page 3]" not in calls[1][1]
+    assert "listed so far is: Uno" in calls[2][1]
+
+
+async def test_one_manual_at_a_time_shortest_first(ana, session, bucket, key, monkeypatch):
+    monkeypatch.setattr(sections, "WINDOW_PAGES", 1)
+    monkeypatch.setattr(sections, "PARALLEL", 2)
+    seen, together, running = [], 0, 0
+
+    async def ask_json(system, user, name, schema):
+        nonlocal together, running
+        running += 1
+        together = max(together, running)
+        await asyncio.sleep(0.02)
+        running -= 1
+        seen.append("largo" if "largo" in user else "corto")
+        return {"sections": []}
+
+    monkeypatch.setattr(llm, "ask_json", ask_json)
+    await upload(ana, build([typed([WORDS, "largo"])] * 6))
+    await upload(ana, build([typed([WORDS, "corto"])] * 4))
+    await run_all_jobs(session)
+    assert seen in (["corto"] * 4 + ["largo"] * 6, ["largo"] * 2 + ["corto"] * 4 + ["largo"] * 4)
+    assert together == 2
+
+
+async def test_numbered_chapters_end_where_the_next_begins(ana, session, bucket, model):
+    _, answers = model
+    answers.append(
+        [found("1.00 - Seguridad", 1), found("1.01 - Paros", 2, 2), found("2.10 – Arranque", 3, 2)]
+    )
+    id = await upload(ana, build([typed([WORDS])] * 5))
+    await run_all_jobs(session)
+    assert [s[2:] for s in await get(ana, id)] == [(1, 3), (2, 3), (3, 5)]

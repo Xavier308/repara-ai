@@ -72,7 +72,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Una página con menos de 50 caracteres se considera escaneada y va a Tesseract (300 dpi, `eng+spa`, 1 o 2 s). Máximo 150 por manual y 2,000 páginas en total.
 - `Unreadable` es para lo que no se arregla reintentando (contraseña, PDF dañado, demasiado largo). Los demás errores se reintentan; si se agotan, un trigger pone `failed` con `internal` y el siguiente deploy prueba otra vez.
 
-- `sections.py`: job `index_document`. Una llamada al modelo por job (hasta 40 páginas o 40,000 caracteres) y avanza `indexed_pages` en la misma transacción que guarda, así que repetirlo no duplica. Si el PDF trae marcadores útiles (`has_outline`), el modelo solo resume.
+- `sections.py`: job `index_document`. Hasta 4 llamadas a la vez por job (de 40 páginas o 40,000 caracteres cada una) y avanza `indexed_pages` en la misma transacción que guarda, así que repetirlo no duplica. Si una respuesta se corta o no llega a tiempo, parte sus páginas en dos. Con `Job.priority` se termina un manual antes de seguir con otro, primero el que menos páginas le falten. Si el PDF trae marcadores útiles (`has_outline`), el modelo solo resume.
 - `llm.py`: OpenRouter. Modelos en `LLM_MODEL` y `LLM_FALLBACK_MODEL`, nunca `:free`. Toda respuesta se valida: el esquema es una petición, no una garantía. Cada llamada deja en el log los tokens y el costo.
 - Límites de gasto: 600,000 caracteres por manual de usuario (2 millones en los de ejemplo), recortando cada página en vez de saltarse páginas, y 10 manuales por usuario al día. Los de ejemplo se indexan una sola vez.
 - El seed de cada deploy vuelve a encolar los índices que fallaron o que se quedaron sin hacer por no tener clave.

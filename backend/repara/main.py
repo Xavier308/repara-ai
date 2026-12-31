@@ -1,3 +1,5 @@
+import logging
+import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -16,8 +18,22 @@ from repara.storage import MEDIA_DIR, StorageNotConfigured
 from repara.worker import Worker, wait_for_database
 
 
+def info_to_stdout() -> None:
+    """Uvicorn manda todo a stderr, y Railway marca como error lo que llega por ahí."""
+    logger = logging.getLogger("uvicorn")
+    for original in list(logger.handlers):
+        if getattr(original, "stream", None) is not sys.stderr:
+            continue
+        normal = logging.StreamHandler(sys.stdout)
+        normal.setFormatter(original.formatter)
+        normal.addFilter(lambda record: record.levelno < logging.WARNING)
+        original.setLevel(logging.WARNING)
+        logger.addHandler(normal)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    info_to_stdout()
     jwt_secret()  # falla al arrancar, no en el primer login
     await wait_for_database()
     app.state.worker = Worker()
