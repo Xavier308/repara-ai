@@ -123,6 +123,12 @@ async def upload(path: Path, key: str, mime: str) -> None:
     )
 
 
+async def download(key: str, path: Path) -> None:
+    await asyncio.to_thread(
+        lambda: _client().download_file(get_settings().bucket_name, key, str(path))
+    )
+
+
 async def delete(key: str) -> None:
     if key.startswith(STATIC):
         return

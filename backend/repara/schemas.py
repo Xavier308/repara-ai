@@ -115,6 +115,15 @@ class Upload(BaseModel):
     fields: dict[str, str]
 
 
+class Reading(Output):
+    """Lectura de un manual. Lista con menos páginas leídas que el total: quedó parcial."""
+
+    status: Literal["processing", "ready", "failed"]
+    page_count: int | None
+    pages_read: int
+    error: str | None
+
+
 class FileOut(BaseModel):
     id: int
     filename: str
@@ -122,6 +131,7 @@ class FileOut(BaseModel):
     size: int
     url: str | None
     shared: bool  # viene del template: el usuario no puede borrarlo
+    reading: Reading | None = None  # solo en los manuales
 
 
 # --- Pasos, soluciones, issues y máquinas ---

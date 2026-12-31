@@ -14,12 +14,13 @@ from contextlib import suppress
 
 from sqlalchemy import text
 
+import repara.documents  # noqa: F401  registra el que lee manuales
 import repara.files  # noqa: F401  registra los handlers de archivos
 import repara.manuals  # noqa: F401  registra el que importa manuales
 import repara.search  # noqa: F401  registra el que calcula los vectores
 from repara import embeddings
 from repara.db import SessionLocal, engine
-from repara.jobs import HANDLERS, claim, finish, seconds_to_next
+from repara.jobs import HANDLERS, claim, finish, release, seconds_to_next
 
 log = logging.getLogger("uvicorn.error")
 
@@ -41,6 +42,10 @@ async def run_once() -> bool:
     else:
         try:
             await run(job.payload)
+        except asyncio.CancelledError:  # la app se apaga: que lo siga la próxima
+            async with SessionLocal() as session:
+                await release(session, job, job.attempts)
+            raise
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}"
 

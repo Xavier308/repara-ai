@@ -23,6 +23,10 @@ RUN .venv/bin/python -m repara.embeddings
 FROM python:3.13-slim
 ENV PATH="/app/backend/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 WORKDIR /app/backend
+# OCR para los manuales escaneados, en inglés y español.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --no-create-home repara
 COPY --from=deps /app/backend/.venv ./.venv
 COPY --from=model /app/backend/models ./models

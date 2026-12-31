@@ -6,6 +6,14 @@ export interface User {
   is_guest: boolean;
 }
 
+/** Lectura de un manual. Con menos páginas leídas que el total, quedó parcial. */
+export interface Reading {
+  status: 'processing' | 'ready' | 'failed';
+  page_count: number | null;
+  pages_read: number;
+  error: string | null;
+}
+
 export interface FileInfo {
   id: number;
   filename: string;
@@ -13,6 +21,7 @@ export interface FileInfo {
   size: number;
   url: string | null;
   shared: boolean;
+  reading: Reading | null;
 }
 
 export interface Step {
@@ -221,5 +230,6 @@ export const api = {
     if (!res?.ok) throw new ApiError(res?.status ?? 0);
     return request<FileInfo>('POST', `/files/${target.file_id}/complete`);
   },
+  reading: (fileId: number) => request<Reading>('GET', `/files/${fileId}/reading`),
   deleteFile: (id: number) => request<void>('DELETE', `/files/${id}`),
 };

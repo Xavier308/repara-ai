@@ -2,7 +2,7 @@
 
 Diagnóstico de máquinas con sus propios manuales: historial de fallas, búsqueda híbrida y un asistente que cita manual y página.
 
-**Estado:** se puede entrar como invitado, personalizar siete máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Faltan la búsqueda inteligente, la lectura de manuales y el asistente.
+**Estado:** se puede entrar como invitado, personalizar siete máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Los manuales se leen al subirlos, también los escaneados. Falta el asistente que los cita.
 
 ## Arquitectura
 
@@ -52,6 +52,16 @@ El navegador sube directo al bucket, sin pasar por la API:
 3. `POST /api/files/{id}/complete` comprueba el contenido y lo hace visible.
 
 Al borrar una máquina, un issue o un paso, un trabajo en segundo plano borra sus archivos del bucket. También limpia las subidas que nunca se confirmaron.
+
+### Lectura de manuales
+
+Al subir un PDF, un trabajo en segundo plano guarda el texto de cada página. Las que son solo una imagen pasan por OCR (Tesseract, en español e inglés), sin servicios externos.
+
+- El PDF se abre en un proceso aparte, con límite de memoria y sin las claves de la app: un archivo dañado o malicioso no la tumba.
+- El trabajo va por turnos y guarda página a página. Un manual largo no bloquea a los demás, y un reinicio no pierde lo leído.
+- Los cinco manuales de ejemplo del proyecto original (1,661 páginas, 34 con OCR) tardan unos 35 segundos con 2 CPU. Mientras tanto la app sigue en unos 150 MB.
+
+En local el OCR es opcional: `brew install tesseract tesseract-lang` o, en Debian y Ubuntu, `apt install tesseract-ocr tesseract-ocr-spa`. Sin él se lee solo el texto que ya trae el PDF.
 
 ## Correr todo con Docker
 

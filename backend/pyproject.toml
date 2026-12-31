@@ -15,6 +15,7 @@ dependencies = [
     "pgvector>=0.5.1",
     "pydantic-settings>=2.16",
     "pyjwt>=2.15",
+    "pypdfium2>=5.16.1",
     "sqlalchemy[asyncio]>=2.1",
     "tokenizers>=1.0.1",
     "uvicorn>=0.58",

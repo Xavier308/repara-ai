@@ -845,10 +845,20 @@ input.code {
   width: 100%;
 }
 
-.manuals li {
+.manuals li > div {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.manuals .reading {
+  margin-left: 1.85rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.manuals .reading.failed {
+  color: var(--danger);
 }
 
 .manuals a {

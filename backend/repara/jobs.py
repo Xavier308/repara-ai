@@ -19,6 +19,7 @@ HANDLERS: dict[str, Handler] = {}
 
 LOCK_TIMEOUT = timedelta(minutes=30)
 RETRY_BASE = timedelta(seconds=30)
+RECHECK = timedelta(minutes=1)
 
 
 def handler(kind: str) -> Callable[[Handler], Handler]:
@@ -69,7 +70,10 @@ async def claim(session: AsyncSession) -> Job | None:
 
 async def seconds_to_next(session: AsyncSession) -> float | None:
     """Segundos hasta que haya que revisar la cola, o None si no queda nada pendiente."""
-    due = case((Job.status == "running", Job.locked_at + LOCK_TIMEOUT), else_=Job.run_after)
+    # Lo que está corriendo es de otro proceso (dos versiones durante un deploy) y puede
+    # soltarlo al apagarse.
+    recheck = func.least(Job.locked_at + LOCK_TIMEOUT, func.now() + RECHECK)
+    due = case((Job.status == "running", recheck), else_=Job.run_after)
     seconds = await session.scalar(
         select(func.extract("epoch", func.min(due) - func.now())).where(
             Job.status.in_(["pending", "running"])
@@ -92,6 +96,17 @@ async def finish(session: AsyncSession, job: Job, attempt: int, error: str | Non
         update(Job)
         .where(Job.id == job.id, Job.status == "running", Job.attempts == attempt)
         .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    await session.commit()
+
+
+async def release(session: AsyncSession, job: Job, attempt: int) -> None:
+    """Devuelve a la cola un job interrumpido, sin gastarle un intento."""
+    await session.execute(
+        update(Job)
+        .where(Job.id == job.id, Job.status == "running", Job.attempts == attempt)
+        .values(status="pending", attempts=attempt - 1, locked_at=None)
         .execution_options(synchronize_session=False)
     )
     await session.commit()

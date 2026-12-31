@@ -17,6 +17,7 @@ from repara import storage
 from repara.access import WITH_STEPS
 from repara.config import get_settings
 from repara.db import SessionLocal, engine
+from repara.documents import retry_failed
 from repara.manuals import enqueue_manual, manual_key
 from repara.models import File, Issue, Machine, Solution, Step
 
@@ -105,6 +106,8 @@ async def main() -> None:
         await storage.create_bucket()
     async with SessionLocal() as session:
         await seed(session, templates)
+        await retry_failed(session)
+        await session.commit()
     await engine.dispose()
     print(f"{len(templates)} templates listos")
 
