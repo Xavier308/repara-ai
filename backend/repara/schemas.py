@@ -96,6 +96,7 @@ class FileCreate(Input):
     machine_id: BodyId | None = None
     issue_id: BodyId | None = None
     step_id: BodyId | None = None
+    on_machine_id: BodyId | None = None  # si el issue o el paso es heredado, en qué máquina
     filename: text_type(255, 1)
     mime: Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]
     size: Annotated[int, Field(ge=1)]
@@ -228,6 +229,10 @@ class IssueOut(Output):
     files: list[FileOut] = []
 
 
+class MachineMove(Input):
+    org_id: BodyId
+
+
 class MachineBase(Input):
     series: Short | None = None
     manufacturer: Short | None = None
@@ -258,6 +263,7 @@ class MachineInfo(Output):
     machine_type: str | None
     is_template: bool
     forked_from_id: int | None
+    org_id: int | None
     created_at: datetime
 
 
@@ -325,6 +331,74 @@ class MachinePage(BaseModel):
 
 
 class MachineOut(MachineInfo):
+    org_name: str | None
+    can_edit: bool
+    can_delete: bool
     description: str | None
     issues: list[IssueOut]
     files: list[FileOut] = []
+
+
+# --- Equipos ---
+
+
+Role = Literal["admin", "technician", "learner"]
+
+
+def no_link(value: str) -> str:
+    if "://" in value or "www." in value.lower():  # el nombre sale en los emails de invitación
+        raise ValueError("No puede llevar enlaces")
+    return value
+
+
+class OrgIn(Input):
+    name: Annotated[text_type(60, 1), AfterValidator(no_link)]
+
+
+class RoleIn(Input):
+    role: Role
+
+
+class InvitationIn(RoleIn):
+    email: EmailStr
+    language: Literal["es", "en"] = "en"
+
+
+class OrgOut(BaseModel):
+    id: int
+    name: str
+    role: Role
+    members: int
+
+
+class InvitationReceived(BaseModel):
+    id: int
+    org_name: str
+    role: Role
+    invited_by: str | None
+
+
+class Orgs(BaseModel):
+    orgs: list[OrgOut]
+    invitations: list[InvitationReceived]
+
+
+class MemberOut(BaseModel):
+    user_id: int
+    email: str | None  # sin email es un invitado de la app
+    role: Role
+    is_me: bool
+
+
+class InvitationOut(Output):
+    id: int
+    email: str
+    role: Role
+
+
+class OrgDetail(BaseModel):
+    id: int
+    name: str
+    role: Role
+    members: list[MemberOut]
+    invitations: list[InvitationOut]  # solo las ve el admin

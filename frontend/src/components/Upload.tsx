@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { errorText, type Texts, useLanguage, useTexts } from '@/i18n';
 import { ApiError, api } from '@/services/api';
 
-export type Parent = { machine_id: number } | { issue_id: number };
+export type Parent = { machine_id: number } | { issue_id: number; on_machine_id: number };
 
 const MB = 1024 * 1024;
 const KINDS = {

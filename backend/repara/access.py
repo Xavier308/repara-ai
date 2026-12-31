@@ -1,7 +1,10 @@
 """Qué puede leer y escribir cada usuario.
 
-- Lee sus máquinas y los templates. Lo ajeno y lo inexistente responden igual: 404.
-- Escribe solo en sus máquinas. Una máquina personalizada (fork) hereda por query los issues
+- Lee sus máquinas, las de sus equipos y los templates. Lo ajeno y lo inexistente responden
+  igual: 404.
+- Escribe en sus máquinas, y en las de un equipo si su rol lo permite: el admin y el técnico
+  editan, el aprendiz solo ve y pregunta (403). Borrar una máquina del equipo es del admin.
+- Una máquina personalizada (fork) hereda por query los issues
   de su template; al modificar uno heredado se copia primero (copy-on-write).
 """
 
@@ -10,9 +13,11 @@ from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, joinedload, selectinload
 
-from repara.models import Issue, Machine, Solution, Step, User
+from repara.models import Issue, Machine, Membership, Solution, Step, User
 
 Row = Machine | Issue | Solution | Step
+
+WRITERS = ("admin", "technician")
 
 WITH_STEPS = selectinload(Issue.solutions).joinedload(Solution.steps)
 
@@ -21,8 +26,36 @@ def not_found() -> HTTPException:
     return HTTPException(404, "No encontrado")
 
 
+def forbidden() -> HTTPException:
+    return HTTPException(403, "Tu rol en el equipo no lo permite")
+
+
+def own(user_id: int, *roles: str) -> ColumnElement[bool]:
+    """Máquinas propias y de sus equipos; con `roles`, solo donde tiene uno de ellos."""
+    teams = select(Membership.org_id).where(Membership.user_id == user_id)
+    if roles:
+        teams = teams.where(Membership.role.in_(roles))
+    return or_(Machine.owner_id == user_id, Machine.org_id.in_(teams))
+
+
 def readable(user: User) -> ColumnElement[bool]:
-    return or_(Machine.owner_id == user.id, Machine.is_template)
+    return or_(own(user.id), Machine.is_template)
+
+
+def writable(user: User) -> ColumnElement[bool]:
+    return own(user.id, *WRITERS)
+
+
+async def require_role(session: AsyncSession, org_id: int, user: User, *roles: str) -> str:
+    """Rol del usuario en el equipo. 404 si no es miembro y 403 si su rol no está en `roles`."""
+    role = await session.scalar(
+        select(Membership.role).where(Membership.org_id == org_id, Membership.user_id == user.id)
+    )
+    if role is None:
+        raise not_found()
+    if roles and role not in roles:
+        raise forbidden()
+    return role
 
 
 def visible_issue(machine_id: object, template_id: object) -> ColumnElement[bool]:
@@ -62,16 +95,21 @@ def _join_machine(model: type[Row]) -> Select:
     return query
 
 
-async def get_writable[M: Row](session: AsyncSession, model: type[M], id: int, user: User) -> M:
+async def get_writable[M: Row](
+    session: AsyncSession, model: type[M], id: int, user: User, on: int | None = None
+) -> M:
     """Fila lista para modificar, bloqueada hasta el commit.
 
     Si es de un template que el usuario personalizó, devuelve la copia en su máquina, que
-    puede tener otro id: hay que seguir con la fila devuelta y no con `id`.
+    puede tener otro id: hay que seguir con la fila devuelta y no con `id`. Como el mismo
+    template puede estar personalizado para él y para un equipo, `on` dice en qué máquina.
     """
     query = _join_machine(model).where(model.id == id)
-    row = await session.scalar(query.where(Machine.owner_id == user.id).with_for_update(of=model))
+    row = await session.scalar(query.where(writable(user)).with_for_update(of=model))
     if row is not None:
         return row
+    if await session.scalar(query.where(own(user.id))) is not None:
+        raise forbidden()
 
     inherited = query.where(Machine.is_template)
     if model is Machine:
@@ -84,13 +122,15 @@ async def get_writable[M: Row](session: AsyncSession, model: type[M], id: int, u
     issue_id, template_id = found
 
     # El bloqueo de la máquina evita que dos ediciones simultáneas creen dos copias.
-    fork = await session.scalar(
-        select(Machine)
-        .where(Machine.owner_id == user.id, Machine.forked_from_id == template_id)
-        .with_for_update()
-    )
-    if fork is None:
+    mine = select(Machine).where(writable(user), Machine.forked_from_id == template_id)
+    if on is not None:
+        mine = mine.where(Machine.id == on)
+    forks = (await session.scalars(mine.with_for_update())).all()
+    if not forks:
         raise HTTPException(403, "Los templates son de solo lectura: personalízalo primero")
+    if len(forks) > 1:
+        raise HTTPException(409, "Está en varias de tus máquinas: indica cuál con machine_id")
+    fork = forks[0]
     override = await session.scalar(
         select(Issue).where(Issue.machine_id == fork.id, Issue.overrides_issue_id == issue_id)
     )

@@ -1363,7 +1363,8 @@ fieldset legend {
     justify-self: start;
   }
 
-  .detail aside > .plate {
+  .detail aside > .plate,
+  .detail aside > .first {
     order: 0;
   }
 
@@ -1391,7 +1392,7 @@ fieldset legend {
 
   .bar nav a {
     padding-inline: 0.3rem;
-    font-size: clamp(0.9rem, 4.4vw, 1.0625rem);
+    font-size: clamp(0.8rem, 3.9vw, 1.0625rem);
   }
 
   .step-editor li {
@@ -1401,5 +1402,112 @@ fieldset legend {
   .step-tools {
     grid-column: 2;
     justify-content: flex-end;
+  }
+}
+
+/* Equipos */
+.teams {
+  display: grid;
+  gap: 2rem;
+  max-width: 52rem;
+}
+
+.teams .panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.invitation {
+  border: 2px solid var(--ink);
+}
+
+.rows {
+  border-top: 1px solid var(--line);
+}
+
+.rows li {
+  border-bottom: 1px solid var(--line);
+}
+
+.rows a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0.5rem;
+  text-decoration: none;
+}
+
+.rows a:hover strong {
+  text-decoration: underline;
+}
+
+.rows a > span {
+  display: grid;
+}
+
+.people {
+  margin-top: 0.75rem;
+}
+
+.people li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem 9rem;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 3.75rem;
+  padding-block: 0.4rem;
+}
+
+.people .link {
+  justify-self: end;
+}
+
+.roles {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.roles dt {
+  font-weight: 600;
+}
+
+.team-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+.add-to-team {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4em;
+  margin-left: 0.4rem;
+  border-radius: 1em;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+@media (max-width: 34rem) {
+  .people li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .people li > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .people .link {
+    justify-self: start;
   }
 }

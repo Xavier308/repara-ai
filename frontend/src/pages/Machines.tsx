@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import Nameplate from '@/components/Nameplate';
 import { Failed, Loading } from '@/components/Status';
 import { useTexts } from '@/i18n';
@@ -9,6 +9,9 @@ import { api, type Tab } from '@/services/api';
 
 export default function Machines({ tab }: { tab: Tab }) {
   const t = useTexts();
+  const orgId = Number(useParams().orgId) || undefined;
+  const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs, enabled: orgId !== undefined });
+  const team = teams.data?.orgs.find((org) => org.id === orgId);
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const page = Math.max(1, Math.trunc(Number(params.get('p'))) || 1);
@@ -24,8 +27,8 @@ export default function Machines({ tab }: { tab: Tab }) {
   }, [typed, q, setParams]);
 
   const list = useQuery({
-    queryKey: ['machines', tab, q, page],
-    queryFn: () => api.machines(tab, q, page),
+    queryKey: ['machines', tab, orgId, q, page],
+    queryFn: () => api.machines(tab, q, page, orgId),
     placeholderData: keepPreviousData,
   });
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / list.data.page_size)) : 1;
@@ -34,19 +37,37 @@ export default function Machines({ tab }: { tab: Tab }) {
     window.scrollTo(0, 0);
   };
   const mine = tab === 'mine';
+  const canAdd = mine || (team !== undefined && team.role !== 'learner');
+  const empty =
+    tab === 'team'
+      ? { title: t.emptyTeam, text: canAdd ? t.emptyTeamText : t.emptyTeamLearner }
+      : mine
+        ? { title: t.emptyMine, text: t.emptyMineText }
+        : { title: t.emptyExamples, text: t.emptyExamplesText };
 
   return (
     <div className="page">
       <div className="page-head">
         <div>
-          <h1>{mine ? t.mine : t.examples}</h1>
-          {!mine && <p className="muted">{t.examplesIntro}</p>}
+          <h1>{tab === 'team' ? (team?.name ?? t.team) : mine ? t.mine : t.examples}</h1>
+          {tab === 'templates' && <p className="muted">{t.examplesIntro}</p>}
+          {team && <p className="muted">{t.yourRole(t[team.role])}</p>}
         </div>
-        {mine && (
-          <Link to="/maquinas/nueva" className="button primary">
-            <Plus aria-hidden /> {t.addMachine}
-          </Link>
-        )}
+        <div className="actions">
+          {tab === 'team' && (
+            <Link to={`/equipos/${orgId}/miembros`} className="button quiet">
+              <Users aria-hidden /> {t.members}
+            </Link>
+          )}
+          {canAdd && (
+            <Link
+              to={`/maquinas/nueva${orgId ? `?equipo=${orgId}` : ''}`}
+              className="button primary"
+            >
+              <Plus aria-hidden /> {t.addMachine}
+            </Link>
+          )}
+        </div>
       </div>
 
       {(q || typed || (list.data?.total ?? 0) > 0) && (
@@ -93,11 +114,13 @@ export default function Machines({ tab }: { tab: Tab }) {
           </div>
         ) : (
           <div className="empty">
-            <h2>{mine ? t.emptyMine : t.emptyExamples}</h2>
-            <p>{mine ? t.emptyMineText : t.emptyExamplesText}</p>
-            <Link to={mine ? '/ejemplos' : '/maquinas'} className="button dark">
-              {mine ? t.seeExamples : t.mine}
-            </Link>
+            <h2>{empty.title}</h2>
+            <p>{empty.text}</p>
+            {(canAdd || tab === 'templates') && (
+              <Link to={canAdd ? '/ejemplos' : '/maquinas'} className="button dark">
+                {canAdd ? t.seeExamples : t.mine}
+              </Link>
+            )}
           </div>
         ))}
 

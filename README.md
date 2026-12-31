@@ -53,6 +53,18 @@ En cada máquina se puede preguntar en español o inglés. Un modelo de lenguaje
 - Las herramientas son de solo lectura y se limitan a esa máquina.
 - Hay un máximo de preguntas por día, por cuenta y en total.
 
+### Equipos
+
+Varias personas comparten máquinas, manuales y fallas. Cada una tiene un rol:
+
+| Rol | Puede |
+|---|---|
+| Admin | Todo: invitar, cambiar roles y borrar máquinas |
+| Técnico | Añadir y editar máquinas, fallas y manuales |
+| Aprendiz | Ver todo y preguntar al asistente |
+
+El servidor comprueba el rol en cada petición. Una máquina de otro equipo responde como si no existiera.
+
 ### Voz
 
 Para cuando se tienen las manos ocupadas: se toca el micrófono, se habla y la app contesta en voz alta, con la respuesta completa y sus citas en pantalla. En voz alta va solo un resumen breve; el detalle queda en el texto.

@@ -11,12 +11,12 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import storage
-from repara.access import get_writable
+from repara.access import get_writable, not_found, writable
 from repara.config import get_settings
 from repara.db import SessionDep, SessionLocal
 from repara.documents import enqueue_reading
 from repara.jobs import enqueue, handler
-from repara.models import Document, File, Issue, Machine, Step, User
+from repara.models import Document, File, Issue, Machine, Solution, Step, User
 from repara.schemas import FileCreate, FileOut, Id, Reading, Upload
 from repara.security import CurrentUser
 
@@ -99,14 +99,15 @@ async def presign(data: FileCreate, session: SessionDep, user: CurrentUser) -> U
     if is_pdf and data.machine_id is None:
         raise HTTPException(422, "Los manuales PDF se adjuntan a una máquina")
 
+    on = data.on_machine_id
     # Si el issue o el paso es heredado, el archivo se adjunta a la copia del usuario.
     parent: dict[str, int | None] = {"machine_id": None, "issue_id": None, "step_id": None}
     if data.machine_id:
         parent["machine_id"] = (await get_writable(session, Machine, data.machine_id, user)).id
     elif data.issue_id:
-        parent["issue_id"] = (await get_writable(session, Issue, data.issue_id, user)).id
+        parent["issue_id"] = (await get_writable(session, Issue, data.issue_id, user, on)).id
     else:
-        parent["step_id"] = (await get_writable(session, Step, data.step_id, user)).id
+        parent["step_id"] = (await get_writable(session, Step, data.step_id, user, on)).id
 
     # Bloquea al usuario para que dos subidas simultáneas no se salten la cuota.
     await session.execute(select(User.id).where(User.id == user.id).with_for_update())
@@ -118,7 +119,9 @@ async def presign(data: FileCreate, session: SessionDep, user: CurrentUser) -> U
 
     key = f"users/{user.id}/{uuid.uuid4().hex}"
     post = storage.presign_upload(key, data.mime, data.size)
-    file = File(owner_id=user.id, storage_key=key, **data.model_dump() | parent)
+    file = File(
+        owner_id=user.id, storage_key=key, **data.model_dump(exclude={"on_machine_id"}) | parent
+    )
     session.add(file)
     await session.flush()
     enqueue(session, "expire_upload", {"file_id": file.id}, delay=UPLOAD_GRACE)
@@ -149,7 +152,19 @@ async def complete(
 
 @router.delete("/{id}", status_code=204)
 async def remove(id: Id, session: SessionDep, user: CurrentUser) -> None:
-    await session.delete(await own_file(session, id, user))
+    """Lo borra quien puede editar su máquina, aunque lo haya subido otro del equipo."""
+    file = await session.scalar(
+        select(File)
+        .outerjoin(Step, File.step_id == Step.id)
+        .outerjoin(Solution, Step.solution_id == Solution.id)
+        .outerjoin(Issue, Issue.id == func.coalesce(File.issue_id, Solution.issue_id))
+        .join(Machine, Machine.id == func.coalesce(File.machine_id, Issue.machine_id))
+        .where(File.id == id, writable(user))
+        .with_for_update(of=File)
+    )
+    if file is None:
+        raise not_found()
+    await session.delete(file)
     await session.commit()
 
 

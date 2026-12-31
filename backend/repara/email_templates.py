@@ -103,6 +103,31 @@ MANUAL = {
 }
 
 
+INVITATION = {
+    "es": {
+        "subject": "{inviter} te invitó al equipo {org}",
+        "title": "Te invitaron a un equipo",
+        "intro": "{inviter} quiere que entres a “{org}” en Repara AI como {role}. Allí están las "
+        "máquinas del equipo, con sus manuales y las fallas que ya saben resolver.",
+        "how": "Entra o crea tu cuenta con {address} y acepta la invitación en Equipos.",
+        "roles": {"admin": "admin", "technician": "técnico", "learner": "aprendiz"},
+        "button": "Ver la invitación",
+        "why": "Si no conoces a esta persona, ignora este mensaje: no pasa nada hasta que aceptes.",
+    },
+    "en": {
+        "subject": "{inviter} invited you to the {org} team",
+        "title": "You’ve been invited to a team",
+        "intro": "{inviter} wants you to join “{org}” on Repara AI as {role}. That’s where the "
+        "team keeps its machines, with their manuals and the issues they know how to fix.",
+        "how": "Log in or create your account with {address} and accept the invitation in Teams.",
+        "roles": {"admin": "an admin", "technician": "a technician", "learner": "a learner"},
+        "button": "See the invitation",
+        "why": "If you don’t know this person, ignore this message: nothing happens until you "
+        "accept.",
+    },
+}
+
+
 def _page(language: Language, preview: str, header: str, body: str, footer: str) -> str:
     return f"""<!doctype html>
 <html lang="{language}">
@@ -207,4 +232,23 @@ def manual(*, ready: bool, filename: str, machine: str, link: str, language: Lan
         subject=subject,
         text=f"{state['title']}\n\n{intro}\n\n{t['button']}: {link}\n\n{t['why']}\n",
         html=_page(language, safe, header, body, t["why"]),
+    )
+
+
+def invitation(
+    *, org: str, inviter: str, address: str, role: str, link: str, language: Language
+) -> Content:
+    t = INVITATION[language]
+    intro = t["intro"].format(inviter=inviter, org=org, role=t["roles"][role])
+    how = t["how"].format(address=address)
+    header = '<p style="margin:0;padding:18px 28px;font-size:22px;font-weight:700;">Repara AI</p>'
+    body = (
+        f'<h1 style="margin:0 0 12px;font-size:26px;line-height:1.2;">{t["title"]}</h1>'
+        f'<p style="margin:0 0 14px;">{escape(intro)}</p>'
+        f'<p style="margin:0 0 18px;">{escape(how)}</p>' + _button(link, t["button"])
+    )
+    return Content(
+        subject=" ".join(t["subject"].format(inviter=inviter, org=org).split()),
+        text=f"{t['title']}\n\n{intro}\n\n{how}\n\n{t['button']}: {link}\n\n{t['why']}\n",
+        html=_page(language, escape(intro), header, body, t["why"]),
     )

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import Field from '@/components/Field';
 import { Failed, Loading } from '@/components/Status';
 import { errorText, useTexts } from '@/i18n';
@@ -15,7 +15,7 @@ export function EditMachine() {
   const query = useQuery({ queryKey: ['machine', id], queryFn: () => api.machine(id) });
   if (query.isPending) return <Loading />;
   if (query.isError) return <Failed error={query.error} retry={query.refetch} />;
-  if (query.data.is_template) return <Navigate to={`/maquinas/${id}`} replace />;
+  if (!query.data.can_edit) return <Navigate to={`/maquinas/${id}`} replace />;
   return <MachineForm key={id} machine={query.data} />;
 }
 
@@ -23,6 +23,7 @@ function MachineForm({ machine }: { machine?: Machine }) {
   const t = useTexts();
   const navigate = useNavigate();
   const client = useQueryClient();
+  const orgId = Number(useSearchParams()[0].get('equipo')) || undefined;
   const [values, setValues] = useState({
     name: machine?.name ?? '',
     model: machine?.model ?? '',
@@ -39,7 +40,7 @@ function MachineForm({ machine }: { machine?: Machine }) {
       const data = Object.fromEntries(
         Object.entries(values).map(([name, value]) => [name, value.trim() || null]),
       ) as unknown as MachineInput;
-      return machine ? api.updateMachine(machine.id, data) : api.createMachine(data);
+      return machine ? api.updateMachine(machine.id, data) : api.createMachine(data, orgId);
     },
     onSuccess: async (saved) => {
       await client.invalidateQueries();
@@ -103,7 +104,9 @@ function MachineForm({ machine }: { machine?: Machine }) {
         <button type="submit" className="button primary" disabled={save.isPending}>
           {save.isPending ? t.saving : machine ? t.save : t.addMachine}
         </button>
-        <Link to={machine ? `/maquinas/${machine.id}` : '/maquinas'} className="button quiet">
+        <Link to={
+            machine ? `/maquinas/${machine.id}` : orgId ? `/equipos/${orgId}` : '/maquinas'
+          } className="button quiet">
           {t.cancel}
         </Link>
       </div>

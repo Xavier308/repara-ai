@@ -18,7 +18,7 @@ Desde `backend/`, con `docker compose up -d db` corriendo:
 Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 
 ## Decisiones tomadas
-- Solo usuarios. Sin organizaciones ni `org_id`.
+- Equipos con roles (tabla `organizations`). Una máquina es de una persona (`owner_id`) o de un equipo (`org_id`), nunca de ambos.
 - Se empieza con datos de ejemplo; no se migra la base vieja.
 - Todo en Railway: Postgres con pgvector y Storage Buckets (S3). Sin AWS ni Redis.
 - LLM por OpenRouter con modelos de pago baratos. Embeddings locales con `multilingual-e5-small`.
@@ -26,7 +26,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 
 ## Reglas
 - Los listados van paginados y sin N+1: máximo 5 queries por request, con un test que las cuente.
-- Todo acceso a datos filtra por el usuario actual. Un recurso ajeno responde 404, y hay un test por recurso.
+- Todo acceso a datos filtra por el usuario actual y sus equipos. Un recurso ajeno responde 404; uno del equipo que su rol no deja tocar, 403. Todo endpoint nuevo que escriba va en la lista `writes` de `tests/test_orgs.py`.
 - Sin uso, la app no debe generar tráfico (ni consultas periódicas, ni telemetría, ni conexiones abiertas), para que Railway la duerma y no gaste créditos.
 - Cada cambio de modelo lleva su migración.
 - GitHub Actions está desactivado (solo corre a mano). Antes de cada PR hay que correr todos los comandos de arriba; Railway valida la imagen de Docker al desplegar.
@@ -41,12 +41,13 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Emails (hecha): verificar cuentas y recuperar la contraseña con un código
 - F5 lectura de manuales (hecha): texto, OCR e índice de secciones
 - F6 asistente con citas (hecha): contesta, cita y propone fallas nuevas
-- **F8 voz (en curso)**: preguntar hablando y escuchar la respuesta
-- Siguen: F9 organizaciones y roles, F10 registro de reparaciones, F11 QR, F12 entrenamiento, F13 dashboard. La F7 (evaluación y README) va al final
+- F8 voz (hecha): preguntar hablando y escuchar un resumen
+- **F9 equipos y roles (en curso)**
+- Siguen: F10 registro de reparaciones, F11 QR, F12 entrenamiento, F13 dashboard. La F7 (evaluación y README) va al final
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
-- `access.py`: permisos y herencia. Para escribir, siempre `get_writable`, y seguir con la fila que devuelve: si era heredada, es una copia con otro id. Para leer issues de una máquina, `machine_issues` o `visible_issue`.
+- `access.py`: permisos, roles y herencia. Para escribir, siempre `get_writable`, y seguir con la fila que devuelve: si era heredada, es una copia con otro id. Para leer issues de una máquina, `machine_issues` o `visible_issue`.
 - `seed/`: templates de ejemplo. Editar `templates.json`; las `key` no se cambian, porque identifican la fila entre deploys.
 - `codes.py` y `email.py`: códigos por email con Emailit. Sin `EMAILIT_API_KEY` no se verifica nada. Para enviar, siempre la API por HTTPS: Railway bloquea SMTP. El diseño y los textos están en `email_templates.py`: tablas y estilos en línea, y que se entienda sin imágenes.
 - `machines.py`, `files.py`, `auth.py`: endpoints. `schemas.py`: entradas y salidas.
@@ -96,6 +97,13 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `POST /api/machines/{id}/chat/{message_id}/speech` lee `ChatMessage.spoken`, un resumen de una a tres frases que el asistente escribe en la última línea (`SPOKEN:`) de cada respuesta. Nunca se lee la respuesta entera. Voces en `llm.VOICES`. No usar `speechSynthesis`: suena robótico.
 - Ningún audio se guarda. Hay un máximo por día de grabaciones y de lecturas (`chat_usage`).
 - iOS solo deja sonar después de un toque: por eso `unlockSpeech` va en el clic, y siempre con el mismo elemento de audio.
+
+## Equipos (F9)
+- `orgs.py`: equipos, miembros e invitaciones. Roles: `admin` (todo), `technician` (edita; no borra máquinas) y `learner` (ve y pregunta). Siempre queda al menos un admin.
+- La invitación no lleva enlace secreto: la acepta quien entre con ese email, ya verificado. El email es solo un aviso, porque puede caer en spam. Un invitado de la app puede crear equipos, pero no invitar.
+- Un mismo ejemplo puede estar personalizado para la persona y para su equipo: al editar una falla heredada hay que enviar `machine_id` (en los archivos, `on_machine_id`).
+- `MachineOut.can_edit` y `can_delete` deciden qué botones muestra la pantalla; el servidor lo comprueba igual.
+- El chat con el asistente es de cada persona, también en las máquinas del equipo.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

@@ -21,10 +21,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from repara import embeddings
-from repara.access import not_found, readable, visible_issue
+from repara.access import not_found, own, readable, visible_issue
 from repara.db import SessionDep, SessionLocal
 from repara.jobs import handler
-from repara.models import Issue, Machine
+from repara.models import Issue, Machine, Membership
 from repara.schemas import BIGINT_MAX, SearchHit, SearchResult, text_type
 from repara.security import CurrentUser
 
@@ -112,8 +112,11 @@ def _scope(user_id: int, machine_id: int | None, vector: Any | None, codes: bool
         where = Machine.id == machine_id
     else:  # un template ya personalizado repetiría los issues que hereda la copia
         fork = aliased(Machine)
-        forked = select(fork.id).where(fork.owner_id == user_id, fork.forked_from_id == Machine.id)
-        where = or_(Machine.owner_id == user_id, Machine.is_template & ~forked.exists())
+        teams = select(Membership.org_id).where(Membership.user_id == user_id)
+        forked = select(fork.id).where(
+            or_(fork.owner_id == user_id, fork.org_id.in_(teams)), fork.forked_from_id == Machine.id
+        )
+        where = or_(own(user_id), Machine.is_template & ~forked.exists())
     names = func.concat_ws(" ", Machine.name, Machine.model, Machine.manufacturer)
     head = func.lower(Issue.title + " " + func.array_to_string(Issue.keywords, " "))
     # Sin separadores, para que "1a00 1200" encuentre 1A00-1200. Solo si se busca un código.
