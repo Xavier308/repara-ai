@@ -40,7 +40,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F4 pantallas (hecha, antes que la F3)
 - Emails (hecha): verificar cuentas y recuperar la contraseña con un código
 - F5 lectura de manuales (hecha): texto, OCR e índice de secciones
-- **F6 asistente con citas (siguiente)**
+- **F6 asistente con citas (en curso)**: contesta y cita; falta que proponga guardar una falla nueva
 - F7 evaluación y README
 
 ## Cómo está organizado `backend/repara/`
@@ -77,6 +77,13 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `llm.py`: OpenRouter. Modelos en `LLM_MODEL` y `LLM_FALLBACK_MODEL`, nunca `:free`. Toda respuesta se valida: el esquema es una petición, no una garantía. Cada llamada deja en el log los tokens y el costo.
 - Límites de gasto: 600,000 caracteres por manual de usuario (2 millones en los de ejemplo), recortando cada página en vez de saltarse páginas, y 10 manuales por usuario al día. Los de ejemplo se indexan una sola vez.
 - El seed de cada deploy vuelve a encolar los índices que fallaron o que se quedaron sin hacer por no tener clave.
+
+## Asistente (F6)
+- `assistant.py`: `GET`, `POST` y `DELETE /api/machines/{id}/chat`. El modelo recibe el índice de los manuales y tres herramientas de solo lectura, limitadas a esa máquina. `POST` responde JSON por líneas: pasos, y al final la respuesta entera o un error.
+- El modelo cita `[M1 p45]` o `[F12]`; `cite` lo cambia por `[[1]]` y quita lo que no se le mostró. Nunca enviar una cita sin comprobar. Por eso la respuesta no va palabra por palabra.
+- `manual_search.py`: busca palabras en las páginas y secciones, con más peso para las raras, y códigos exactos primero.
+- Límites por día en `chat_usage`: 30 preguntas por cuenta, 10 por invitado y 300 entre todos. Si falla, la pregunta se devuelve.
+- Los tests usan un modelo de mentira (`tests/test_assistant.py`). La calidad con el real se mide en la F7.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

@@ -673,6 +673,115 @@ input.code {
   font-size: 1.25rem;
 }
 
+.assistant {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.assistant header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.assistant header p {
+  flex-basis: 100%;
+}
+
+.assistant form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.assistant textarea:not([hidden]) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: 10rem;
+  resize: none;
+  field-sizing: content;
+}
+
+.assistant .examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.assistant .examples .button {
+  text-align: left;
+}
+
+.thread {
+  display: grid;
+  gap: 1.25rem;
+  max-height: 34rem;
+  padding-right: 0.5rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.thread .asked {
+  justify-self: end;
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  background: var(--floor);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.thread .answered {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.answered ol {
+  list-style: decimal;
+}
+
+.answered ul {
+  list-style: disc;
+}
+
+.answered ol,
+.answered ul {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.5rem;
+}
+
+.cite {
+  margin-inline: 0.15rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--teal-dark);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.cite:hover {
+  border-color: var(--teal-dark);
+}
+
+.assistant .working {
+  color: var(--muted);
+}
+
 .issues {
   border-top: 2px solid var(--ink);
 }

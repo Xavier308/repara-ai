@@ -102,6 +102,37 @@ export interface SearchHit {
   is_template: boolean;
 }
 
+export interface Citation {
+  title: string;
+  file_id?: number;
+  page?: number;
+  issue_id?: number;
+}
+
+export interface ChatMessage {
+  id: number;
+  role: 'user' | 'assistant';
+  /** [[1]] señala la primera de `citations`. */
+  content: string;
+  citations: Citation[];
+}
+
+export interface Chat {
+  available: boolean;
+  remaining: number;
+  messages: ChatMessage[];
+}
+
+export type ChatStep =
+  | { step: 'search'; query: string }
+  | { step: 'read'; first: number; last: number }
+  | { step: 'issues' };
+
+type ChatEvent =
+  | ({ type: 'step' } & ChatStep)
+  | { type: 'answer'; remaining: number; messages: ChatMessage[] }
+  | { type: 'error' };
+
 export type Tab = 'mine' | 'templates';
 export type MachineInput = Pick<
   Machine,
@@ -163,7 +194,8 @@ export const setSessionExpiredHandler = (fn: () => void) => {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Envía la petición y comprueba el status; quien llama lee el cuerpo. */
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -185,7 +217,33 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     onSessionExpired();
   }
   if (!res.ok) throw new ApiError(res.status);
+  return res;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await send(method, path, body);
   return res.status === 204 ? (undefined as T) : res.json();
+}
+
+/** La API va contando lo que hace, una línea de JSON por paso, y termina con la respuesta. */
+async function ask(machineId: number, question: string, onStep: (step: ChatStep) => void) {
+  const res = await send('POST', `/machines/${machineId}/chat`, { question });
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = '';
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => {
+      throw new ApiError(0);
+    });
+    if (done) throw new ApiError(500); // se cortó sin respuesta
+    const lines = (pending + value).split('\n');
+    pending = lines.pop()!;
+    for (const line of lines) {
+      const event: ChatEvent = JSON.parse(line);
+      if (event.type === 'answer') return event;
+      if (event.type === 'error') throw new ApiError(500);
+      onStep(event);
+    }
+  }
 }
 
 type Session = { token: string; user: User };
@@ -221,6 +279,10 @@ export const api = {
       'GET',
       `/search?${new URLSearchParams({ q, ...(machineId && { machine_id: String(machineId) }) })}`,
     ),
+
+  chat: (machineId: number) => request<Chat>('GET', `/machines/${machineId}/chat`),
+  clearChat: (machineId: number) => request<void>('DELETE', `/machines/${machineId}/chat`),
+  ask,
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),
