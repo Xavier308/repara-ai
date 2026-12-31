@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import Dialog from '@/components/Dialog';
 import Field from '@/components/Field';
 import { Failed, Loading } from '@/components/Status';
 import { errorText, useTexts } from '@/i18n';
-import { api, type Difficulty, type Issue, type IssueInput } from '@/services/api';
+import { api, type Difficulty, type Issue, type IssueDraft, type IssueInput } from '@/services/api';
 
 // `key` identifica cada fila en pantalla; `id` solo existe si ya está guardada.
 interface StepDraft {
@@ -54,6 +54,19 @@ const draftOf = (issue?: Issue) => ({
 });
 type Draft = ReturnType<typeof draftOf>;
 
+const fromAssistant = (proposed: IssueDraft): Draft => ({
+  title: proposed.title,
+  description: proposed.description,
+  keywords: proposed.keywords.join(', '),
+  solutions: [
+    {
+      ...newSolution(),
+      title: proposed.solution,
+      steps: proposed.steps.map((text) => ({ key: nextKey++, text })),
+    },
+  ],
+});
+
 function toInput(draft: Draft): IssueInput {
   const words = draft.keywords.split(',').map((word) => word.trim());
   return {
@@ -92,7 +105,9 @@ function Form({ machineId, issue }: { machineId: number; issue?: Issue }) {
   const t = useTexts();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [draft, setDraft] = useState(() => draftOf(issue));
+  const location = useLocation();
+  const proposed: IssueDraft | undefined = issue ? undefined : location.state?.draft;
+  const [draft, setDraft] = useState(() => (proposed ? fromAssistant(proposed) : draftOf(issue)));
   const [initial] = useState(() => JSON.stringify(toInput(draft)));
   const [discarding, setDiscarding] = useState(false);
   const dirty = JSON.stringify(toInput(draft)) !== initial;
@@ -133,6 +148,7 @@ function Form({ machineId, issue }: { machineId: number; issue?: Issue }) {
     >
       <h1>{issue ? t.editIssue : t.newIssue}</h1>
       {issue?.inherited && <p className="muted">{t.inheritedNote}</p>}
+      {proposed && <p className="muted">{t.draftNote}</p>}
       <Field label={t.issueTitle} hint={t.issueTitleHint}>
         {(ids) => (
           <input

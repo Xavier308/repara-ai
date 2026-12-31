@@ -49,6 +49,7 @@ En cada máquina se puede preguntar en español o inglés. Un modelo de lenguaje
 
 - **Citas comprobadas:** el servidor quita cualquier cita a una página que el modelo no tuvo delante. Cada una abre el PDF en su página.
 - Si el manual no lo cubre, debe decirlo. Una respuesta sin citas sale con un aviso.
+- Si resuelve algo que no estaba en las fallas conocidas, propone guardarlo. Se abre el formulario relleno y el usuario decide.
 - Las herramientas son de solo lectura y se limitan a esa máquina.
 - Hay un máximo de preguntas por día, por cuenta y en total.
 

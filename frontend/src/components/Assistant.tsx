@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { errorText, type Texts, useTexts } from '@/i18n';
 import {
   ApiError,
@@ -9,6 +10,7 @@ import {
   type ChatMessage,
   type ChatStep,
   type Citation,
+  type IssueDraft,
   type Machine,
 } from '@/services/api';
 
@@ -160,6 +162,7 @@ function failure(t: Texts, error: unknown): string {
 function describe(t: Texts, step: ChatStep | null): string {
   if (step?.step === 'search') return t.stepSearch(step.query);
   if (step?.step === 'read') return t.stepRead(step.first, step.last);
+  if (step?.step === 'draft') return t.stepDraft;
   return step ? t.stepIssues : t.stepThinking;
 }
 
@@ -188,7 +191,42 @@ function Answer({ message, machine }: { message: ChatMessage; machine: Machine }
         );
       })}
       {message.citations.length === 0 && <p className="hint">{t.uncited}</p>}
+      {message.draft && <SaveDraft draft={message.draft} machine={machine} />}
     </>
+  );
+}
+
+/** Abre el formulario ya relleno. Un ejemplo es de solo lectura: primero se personaliza. */
+function SaveDraft({ draft, machine }: { draft: IssueDraft; machine: Machine }) {
+  const t = useTexts();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const open = useMutation({
+    mutationFn: async () =>
+      machine.is_template ? (await api.forkMachine(machine.id)).id : machine.id,
+    onSuccess: (id) => {
+      if (machine.is_template) client.invalidateQueries({ queryKey: ['machines'] });
+      navigate(`/maquinas/${id}/fallas/nueva`, { state: { draft } });
+    },
+  });
+  if (machine.issues.some((issue) => issue.title === draft.title)) return null; // ya la guardó
+  return (
+    <div className="save-draft">
+      <button
+        type="button"
+        className="button quiet small"
+        disabled={open.isPending}
+        onClick={() => open.mutate()}
+      >
+        <Plus aria-hidden /> {t.saveDraft}
+      </button>
+      <p className="hint">{machine.is_template ? t.saveDraftExample : t.saveDraftHint}</p>
+      {open.isError && (
+        <p className="error" role="alert">
+          {errorText(t, open.error)}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -139,6 +139,11 @@ const es = {
   stepRead: (first: number, last: number) =>
     first === last ? `Leyendo la página ${first}…` : `Leyendo las páginas ${first} a ${last}…`,
   stepIssues: 'Revisando las fallas conocidas…',
+  stepDraft: 'Preparando la falla para guardarla…',
+  saveDraft: 'Guardar como falla conocida',
+  saveDraftHint: 'Podrás revisarla antes de guardar.',
+  saveDraftExample: 'Primero se añade esta máquina a las tuyas. Podrás revisarla antes de guardar.',
+  draftNote: 'La preparó el asistente. Compara los pasos con el manual antes de guardarla.',
   citePage: (page: number) => `pág. ${page}`,
   citeIssue: 'falla conocida',
   uncited: 'Esta respuesta no cita el manual. Compruébala antes de seguirla.',
@@ -345,6 +350,11 @@ const en: Texts = {
   stepRead: (first, last) =>
     first === last ? `Reading page ${first}…` : `Reading pages ${first} to ${last}…`,
   stepIssues: 'Checking the known issues…',
+  stepDraft: 'Preparing the issue so you can save it…',
+  saveDraft: 'Save as a known issue',
+  saveDraftHint: 'You can review it before saving.',
+  saveDraftExample: 'This machine is added to yours first. You can review the issue before saving.',
+  draftNote: 'The assistant prepared this. Check the steps against the manual before saving.',
   citePage: (page) => `p. ${page}`,
   citeIssue: 'known issue',
   uncited: 'This answer doesn’t cite the manual. Check it before you follow it.',

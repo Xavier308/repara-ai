@@ -111,12 +111,22 @@ export interface Citation {
   issue_id?: number;
 }
 
+/** Falla que propone el asistente. Se abre en el formulario; no se guarda sola. */
+export interface IssueDraft {
+  title: string;
+  description: string;
+  keywords: string[];
+  solution: string;
+  steps: string[];
+}
+
 export interface ChatMessage {
   id: number;
   role: 'user' | 'assistant';
   /** [[1]] señala la primera de `citations`. */
   content: string;
   citations: Citation[];
+  draft: IssueDraft | null;
 }
 
 export interface Chat {
@@ -128,7 +138,8 @@ export interface Chat {
 export type ChatStep =
   | { step: 'search'; query: string }
   | { step: 'read'; first: number; last: number }
-  | { step: 'issues' };
+  | { step: 'issues' }
+  | { step: 'draft' };
 
 type ChatEvent =
   | ({ type: 'step' } & ChatStep)

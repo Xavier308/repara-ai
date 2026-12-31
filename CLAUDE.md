@@ -40,8 +40,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F4 pantallas (hecha, antes que la F3)
 - Emails (hecha): verificar cuentas y recuperar la contraseña con un código
 - F5 lectura de manuales (hecha): texto, OCR e índice de secciones
-- **F6 asistente con citas (en curso)**: contesta y cita; falta que proponga guardar una falla nueva
-- F7 evaluación y README
+- F6 asistente con citas (hecha): contesta, cita y propone fallas nuevas
+- **F7 evaluación y README (siguiente)**
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
@@ -84,6 +84,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 ## Asistente (F6)
 - `assistant.py`: `GET`, `POST` y `DELETE /api/machines/{id}/chat`. El modelo recibe el índice de los manuales y tres herramientas de solo lectura, limitadas a esa máquina. `POST` responde JSON por líneas: pasos, y al final la respuesta entera o un error.
 - El modelo cita `[M1 p45]` o `[F12]`; `cite` lo cambia por `[[1]]` y quita lo que no se le mostró. Nunca enviar una cita sin comprobar. Por eso la respuesta no va palabra por palabra.
+- `propose_issue` no guarda nada: deja un borrador en `ChatMessage.draft` y la pantalla ofrece abrir el formulario ya relleno (`navigate(..., { state: { draft } })`). En un ejemplo, primero lo personaliza.
 - `manual_search.py`: busca palabras en las páginas y secciones, con más peso para las raras, y códigos exactos primero.
 - Límites por día en `chat_usage`: 30 preguntas por cuenta, 10 por invitado y 300 entre todos. Si falla, la pregunta se devuelve.
 - Los tests usan un modelo de mentira (`tests/test_assistant.py`). La calidad con el real se mide en la F7.
