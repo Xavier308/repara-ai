@@ -27,7 +27,7 @@ function uploadError(t: Texts, error: unknown): string {
 const MAX_SIDE = 2000;
 
 /** Las fotos de teléfono pesan demasiado: se reducen antes de subirlas. */
-async function shrink(file: File): Promise<File> {
+export async function shrink(file: File): Promise<File> {
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));

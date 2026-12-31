@@ -1,4 +1,4 @@
-"""Lee un PDF: `python -m repara.pdf text|ocr <archivo> [página]`.
+"""Lee un PDF: `python -m repara.pdf text|ocr|photo <archivo> [página]`.
 
 Corre siempre en otro proceso (ver `run`): los PDF los suben los usuarios y las librerías que
 los abren están en C. Si uno las rompe o pide demasiada memoria, la app sigue en pie, y al
@@ -118,6 +118,14 @@ async def read_scan(path: Path, page: int) -> str:
         return ""
 
 
+async def read_photo(path: Path) -> str:
+    """Texto de una foto de un documento; vacío si no se puede."""
+    try:
+        return (await run("photo", path, seconds=60)).decode()
+    except (subprocess.CalledProcessError, TimeoutError):
+        return ""
+
+
 # --- Lo que sigue corre en el proceso aparte ---
 
 
@@ -190,11 +198,20 @@ def _ocr(path: str, number: int) -> str:
     return clean(result.stdout.decode(errors="replace"))
 
 
+def _photo(path: str) -> str:
+    result = subprocess.run(
+        ["tesseract", path, "-", "-l", "eng+spa"], stdout=subprocess.PIPE, check=True
+    )
+    return clean(result.stdout.decode(errors="replace"))
+
+
 if __name__ == "__main__":
     os.nice(10)  # atender la web va primero
     with suppress(ValueError, OSError):  # macOS no admite este límite
         resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY, MAX_MEMORY))
     if sys.argv[1] == "text":
         json.dump(_text(sys.argv[2]), sys.stdout)
+    elif sys.argv[1] == "photo":
+        sys.stdout.buffer.write(_photo(sys.argv[2]).encode())
     else:
         sys.stdout.buffer.write(_ocr(sys.argv[2], int(sys.argv[3])).encode())

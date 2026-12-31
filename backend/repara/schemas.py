@@ -500,3 +500,70 @@ class RepairPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+# --- Entrenamiento ---
+
+
+MAX_TRAINING_ITEMS = 200
+
+
+class TrainingItemIn(Input):
+    id: BodyId | None = None
+    section: Short = ""
+    text: text_type(500, 1)
+
+
+class TrainingIn(Input):
+    """El checklist completo. Lo que no venga se quita, pero sus firmas se conservan."""
+
+    renew_months: Annotated[int, Field(ge=1, le=120)] | None = None
+    items: Annotated[list[TrainingItemIn], Field(max_length=MAX_TRAINING_ITEMS)]
+
+
+class TrainingItemOut(Output):
+    id: int
+    section: str
+    text: str
+
+
+class TraineeOut(BaseModel):
+    user_id: int
+    name: str | None
+    email: str | None
+    role: Role
+    is_me: bool
+
+
+class SignoffOut(Output):
+    id: int
+    item_id: int | None
+    item_text: str
+    trainee_id: int | None
+    signed_name: str
+    signed_email: str | None
+    created_at: datetime
+    expires_at: datetime | None = None
+    can_undo: bool = False  # la firmó este usuario hace menos de 24 horas
+
+
+class TrainingOut(BaseModel):
+    renew_months: int | None
+    items: list[TrainingItemOut]
+    can_sign: bool
+    people: list[TraineeOut]  # quien no puede firmar solo se ve a sí mismo
+    signoffs: list[SignoffOut]  # la última de cada tarea y persona
+
+
+class SignIn(Input):
+    user_id: BodyId
+    item_ids: Annotated[list[BodyId], Field(min_length=1, max_length=MAX_TRAINING_ITEMS)]
+
+
+class DraftItem(BaseModel):
+    section: str
+    text: str
+
+
+class TrainingDraft(BaseModel):
+    items: list[DraftItem]

@@ -21,6 +21,7 @@ from repara import (
     repairs,
     search,
     sections,
+    training,
     voice,
 )
 from repara.config import get_settings
@@ -83,6 +84,7 @@ for module in (
     activity,
     machines,
     repairs,
+    training,
     files,
     documents,
     sections,

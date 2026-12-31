@@ -146,6 +146,7 @@ class Machine(Base):
     department: Mapped[str | None]
     machine_type: Mapped[str | None]
     description: Mapped[str | None]
+    training_months: Mapped[int | None]  # cada cuánto se renueva el entrenamiento
     created_at: Mapped[CreatedAt]
 
     issues: Mapped[list["Issue"]] = relationship(order_by="Issue.id", lazy="raise")
@@ -273,6 +274,44 @@ class RepairNote(Base):
     signed_name: Mapped[str]
     signed_email: Mapped[str | None]
     text: Mapped[str]
+    created_at: Mapped[CreatedAt]
+
+
+class TrainingItem(Base):
+    """Tarea del checklist de una máquina de equipo. Ver repara/training.py."""
+
+    __tablename__ = "training_items"
+    __table_args__ = (Index("ix_training_items_machine_id", "machine_id", "position"),)
+
+    id: Mapped[PK]
+    machine_id: Mapped[int] = fk("machines.id")
+    position: Mapped[int]
+    section: Mapped[str] = mapped_column(server_default="")
+    text: Mapped[str]
+
+
+class Signoff(Base):
+    """Alguien firmó que una persona aprendió una tarea.
+
+    Renovar añade otra fila. Los textos se copian: consta lo que se firmó ese día, aunque después
+    cambie el checklist.
+    """
+
+    __tablename__ = "signoffs"
+    __table_args__ = (
+        CheckConstraint("trainee_id <> trainer_id", name="not_self"),
+        Index("ix_signoffs_machine_id", "machine_id", "trainee_id", "id"),
+    )
+
+    id: Mapped[PK]
+    machine_id: Mapped[int] = fk("machines.id")
+    item_id: Mapped[int | None] = fk("training_items.id", "SET NULL", index=True)
+    item_text: Mapped[str]
+    trainee_id: Mapped[int | None] = fk("users.id", "SET NULL", index=True)
+    trainee_name: Mapped[str]
+    trainer_id: Mapped[int | None] = fk("users.id", "SET NULL", index=True)
+    signed_name: Mapped[str]
+    signed_email: Mapped[str | None]
     created_at: Mapped[CreatedAt]
 
 

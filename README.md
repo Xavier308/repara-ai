@@ -73,6 +73,10 @@ Cada reparación o mantenimiento queda firmado, con fecha y hora, la falla que e
 
 Cada máquina tiene una etiqueta para imprimir y pegar. Al escanearla con la cámara del teléfono se abre su ficha, si la persona tiene acceso.
 
+### Entrenamiento
+
+Cada máquina de un equipo tiene su checklist de competencias: qué se le ha enseñado a cada persona, quién lo firmó y cuándo vence. Si la compañía de la máquina da un checklist, se sube en PDF o foto y la app saca las tareas; si no, propone uno a partir del manual. Siempre lo revisa una persona.
+
 ### Voz
 
 Para cuando se tienen las manos ocupadas: se toca el micrófono, se habla y la app contesta en voz alta, con la respuesta completa y sus citas en pantalla. En voz alta va solo un resumen breve; el detalle queda en el texto.
