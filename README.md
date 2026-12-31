@@ -2,7 +2,7 @@
 
 Diagnóstico de máquinas con sus propios manuales: historial de fallas, búsqueda híbrida y un asistente que cita manual y página.
 
-**Estado:** se puede entrar como invitado, personalizar siete máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Los manuales se leen al subirlos, también los escaneados. Falta el asistente que los cita.
+**Estado:** se puede entrar como invitado, personalizar siete máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Los manuales se leen al subirlos, también los escaneados. El asistente contesta preguntas sobre cada máquina citando el manual y la página.
 
 ## Arquitectura
 
@@ -42,6 +42,15 @@ Se busca una falla en todas las máquinas a la vez, en español o en inglés, de
 El modelo corre dentro de la app, sin servicios externos. En local es opcional: `uv run python -m repara.embeddings` descarga 135 MB. Sin él se busca solo por palabras.
 
 Con 35 consultas de prueba sobre los ejemplos, la mayoría en español contra textos en inglés, la falla correcta sale primera en 29 y entre las tres primeras en 34. Esas mismas consultas sirvieron para ajustar los límites, así que es una medida optimista.
+
+### Asistente
+
+En cada máquina se puede preguntar en español o inglés. Un modelo de lenguaje, por OpenRouter, trabaja con tres herramientas: buscar en el manual, leer páginas y buscar en las fallas conocidas. Primero mira el índice, luego lee solo las páginas que necesita.
+
+- **Citas comprobadas:** el servidor quita cualquier cita a una página que el modelo no tuvo delante. Cada una abre el PDF en su página.
+- Si el manual no lo cubre, debe decirlo. Una respuesta sin citas sale con un aviso.
+- Las herramientas son de solo lectura y se limitan a esa máquina.
+- Hay un máximo de preguntas por día, por cuenta y en total.
 
 ### Archivos
 

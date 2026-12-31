@@ -278,6 +278,32 @@ class SearchResult(BaseModel):
     items: list[SearchHit]
 
 
+class Question(Input):
+    question: text_type(1000, 1)
+
+
+class Citation(BaseModel):
+    """Página de un manual (`file_id` y `page`) o falla conocida (`issue_id`)."""
+
+    title: str
+    file_id: int | None = None
+    page: int | None = None
+    issue_id: int | None = None
+
+
+class MessageOut(Output):
+    id: int
+    role: Literal["user", "assistant"]
+    content: str
+    citations: list[Citation]
+
+
+class Chat(BaseModel):
+    available: bool
+    remaining: int
+    messages: list[MessageOut]
+
+
 class MachinePage(BaseModel):
     items: list[MachineItem]
     total: int

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any
 
 from pgvector.sqlalchemy import Vector
@@ -224,6 +224,9 @@ class DocumentPage(Base):
     page_no: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     text: Mapped[str]
     source: Mapped[str]
+    search: Mapped[Any] = mapped_column(
+        TSVECTOR, Computed("page_tsvector(text)", persisted=True), deferred=True
+    )
 
 
 class DocumentSection(Base):
@@ -238,6 +241,36 @@ class DocumentSection(Base):
     page_start: Mapped[int]
     page_end: Mapped[int]
     summary: Mapped[str] = mapped_column(server_default="")
+
+
+class ChatMessage(Base):
+    """Conversación de un usuario con el asistente sobre una máquina. Ver repara/assistant.py."""
+
+    __tablename__ = "chat_messages"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="role"),
+        Index("ix_chat_messages_user_id", "user_id", "machine_id", "id"),
+    )
+
+    id: Mapped[PK]
+    user_id: Mapped[int] = fk("users.id")
+    machine_id: Mapped[int] = fk("machines.id", index=True)
+    role: Mapped[str]
+    content: Mapped[str]  # [[1]] señala la primera de `citations`
+    citations: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
+    created_at: Mapped[CreatedAt]
+
+
+class ChatUsage(Base):
+    """Preguntas por día. Aparte de los mensajes: borrar la conversación no las devuelve."""
+
+    __tablename__ = "chat_usage"
+
+    user_id: Mapped[int] = fk("users.id", primary_key=True, autoincrement=False)
+    day: Mapped[date] = mapped_column(primary_key=True, index=True)
+    questions: Mapped[int]
 
 
 class Job(Base):

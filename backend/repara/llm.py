@@ -14,6 +14,8 @@ log = logging.getLogger("uvicorn.error")
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT = 180
 MAX_TOKENS = 16_000
+CHAT_TIMEOUT = 60  # hay alguien esperando
+CHAT_MAX_TOKENS = 5_000
 
 
 class LLMError(Exception):
@@ -28,7 +30,7 @@ def is_configured() -> bool:
     return bool(get_settings().openrouter_api_key)
 
 
-def _post(body: dict[str, Any]) -> dict[str, Any]:
+def _post(body: dict[str, Any], seconds: float) -> dict[str, Any]:
     settings = get_settings()
     request = urllib.request.Request(
         API_URL,
@@ -41,38 +43,31 @@ def _post(body: dict[str, Any]) -> dict[str, Any]:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        with urllib.request.urlopen(request, timeout=seconds) as response:
             return json.load(response)
     except urllib.error.HTTPError as exc:
         detail = exc.read(300).decode(errors="replace")
         raise LLMError(f"OpenRouter respondió {exc.code}: {detail}") from exc
     except TimeoutError as exc:
-        raise TooLong(f"OpenRouter no terminó en {TIMEOUT} s") from exc
+        raise TooLong(f"OpenRouter no terminó en {seconds} s") from exc
     except (OSError, ValueError) as exc:
         raise LLMError(f"Falló la llamada a OpenRouter: {exc}") from exc
 
 
-async def ask_json(system: str, user: str, name: str, schema: dict[str, Any]) -> Any:
-    """Respuesta en JSON. El esquema es una petición, no una garantía: hay que validarla."""
+async def _call(name: str, body: dict[str, Any], seconds: float) -> dict[str, Any]:
+    """Hace la llamada, anota lo que costó y devuelve la primera opción."""
     settings = get_settings()
     answer = await asyncio.to_thread(
         _post,
         {
             # Si el primero no responde, OpenRouter prueba con el siguiente.
             "models": [settings.llm_model, settings.llm_fallback_model],
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {"name": name, "strict": True, "schema": schema},
-            },
             "provider": {"require_parameters": True},
-            "max_tokens": MAX_TOKENS,
             # Pensar cuesta tokens de salida y es lo más lento. "none" lo rechazan algunos.
             "reasoning": {"effort": "low"},
+            **body,
         },
+        seconds,
     )
     if "choices" not in answer or not answer["choices"]:
         raise LLMError(f"OpenRouter no dio respuesta: {str(answer.get('error'))[:300]}")
@@ -89,9 +84,47 @@ async def ask_json(system: str, user: str, name: str, schema: dict[str, Any]) ->
     choice = answer["choices"][0]
     if choice.get("finish_reason") == "length":
         raise TooLong("Respuesta cortada: length")
-    if choice.get("finish_reason") not in ("stop", None):
+    if choice.get("finish_reason") not in ("stop", "tool_calls", None):
         raise LLMError(f"Respuesta incompleta: {choice.get('finish_reason')}")
+    if not isinstance(choice.get("message"), dict):
+        raise LLMError("Respuesta sin mensaje")
+    return choice["message"]
+
+
+async def ask_json(system: str, user: str, name: str, schema: dict[str, Any]) -> Any:
+    """Respuesta en JSON. El esquema es una petición, no una garantía: hay que validarla."""
+    message = await _call(
+        name,
+        {
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": name, "strict": True, "schema": schema},
+            },
+            "max_tokens": MAX_TOKENS,
+        },
+        TIMEOUT,
+    )
     try:
-        return json.loads(choice["message"]["content"])
+        return json.loads(message["content"])
     except (KeyError, TypeError, ValueError) as exc:
         raise LLMError("La respuesta no es JSON") from exc
+
+
+async def chat(
+    messages: list[dict[str, Any]], tools: list[dict[str, Any]], *, use_tools: bool
+) -> dict[str, Any]:
+    """Siguiente mensaje de una conversación, que puede pedir herramientas."""
+    return await _call(
+        "assistant",
+        {
+            "messages": messages,
+            "tools": tools,  # van siempre: ya aparecen en los mensajes anteriores
+            "tool_choice": "auto" if use_tools else "none",
+            "max_tokens": CHAT_MAX_TOKENS,
+        },
+        CHAT_TIMEOUT,
+    )

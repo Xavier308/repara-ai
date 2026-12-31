@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import Assistant from '@/components/Assistant';
 import Dialog from '@/components/Dialog';
 import Manuals from '@/components/Manuals';
 import Nameplate from '@/components/Nameplate';
@@ -145,6 +146,7 @@ function Detail({ machine }: { machine: Machine }) {
       </aside>
 
       <section>
+        <Assistant machine={machine} />
         <div className="page-head">
           <h2>{t.issues}</h2>
           {editable && machine.issues.length > 0 && (
@@ -228,6 +230,12 @@ function IssueRow({
   const t = useTexts();
   const client = useQueryClient();
   const [open, setOpen] = useState(wanted);
+  const [lastWanted, setLastWanted] = useState(wanted);
+  if (wanted !== lastWanted) {
+    // Se llegó a ella desde una cita del asistente, con la página ya abierta.
+    setLastWanted(wanted);
+    if (wanted) setOpen(true);
+  }
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (wanted) row.current?.scrollIntoView({ block: 'start' });
