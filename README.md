@@ -53,6 +53,12 @@ En cada máquina se puede preguntar en español o inglés. Un modelo de lenguaje
 - Las herramientas son de solo lectura y se limitan a esa máquina.
 - Hay un máximo de preguntas por día, por cuenta y en total.
 
+### Voz
+
+Para cuando se tienen las manos ocupadas: se toca el micrófono, se habla y la app contesta en voz alta, con la respuesta completa y sus citas en pantalla. Los pasos se leen de uno en uno.
+
+El navegador graba y convierte el audio, Whisper lo transcribe por OpenRouter y la voz del propio dispositivo lee la respuesta. El audio no se guarda.
+
 ### Archivos
 
 El navegador sube directo al bucket, sin pasar por la API:

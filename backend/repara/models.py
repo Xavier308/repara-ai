@@ -275,6 +275,7 @@ class ChatUsage(Base):
     user_id: Mapped[int] = fk("users.id", primary_key=True, autoincrement=False)
     day: Mapped[date] = mapped_column(primary_key=True, index=True)
     questions: Mapped[int]
+    recordings: Mapped[int] = mapped_column(server_default="0")  # ver repara/voice.py
 
 
 class Job(Base):

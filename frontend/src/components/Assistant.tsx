@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
-import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Mic, Plus, Square, Volume2 } from 'lucide-react';
+import { type CSSProperties, type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { blocks } from '@/answer';
+import Reader from '@/components/Reader';
 import { errorText, type Texts, useTexts } from '@/i18n';
 import {
   ApiError,
@@ -13,6 +15,7 @@ import {
   type IssueDraft,
   type Machine,
 } from '@/services/api';
+import { canRecord, canSpeak, type Recording, record, unlockSpeech } from '@/voice';
 
 /** Contesta preguntas sobre la máquina con su manual y sus fallas, y cita de dónde lo sacó. */
 export default function Assistant({ machine }: { machine: Machine }) {
@@ -23,18 +26,24 @@ export default function Assistant({ machine }: { machine: Machine }) {
   const [text, setText] = useState('');
   const [step, setStep] = useState<ChatStep | null>(null);
   const end = useRef<HTMLLIElement>(null);
+  const [reading, setReading] = useState<number | null>(null); // mensaje que se lee en voz alta
+  const byVoice = useRef(false);
 
   const ask = useMutation({
     mutationFn: (question: string) => api.ask(machine.id, question, setStep),
     onMutate: () => {
+      setReading(null);
       setStep(null);
       setText('');
     },
-    onSuccess: ({ remaining, messages }) =>
+    onSuccess: ({ remaining, messages }) => {
       client.setQueryData<Chat>(
         queryKey,
         (old) => old && { ...old, remaining, messages: [...old.messages, ...messages] },
-      ),
+      );
+      // A quien preguntó hablando se le contesta hablando.
+      if (byVoice.current && canSpeak()) setReading(messages.at(-1)?.id ?? null);
+    },
     onError: (_error, question) => setText(question), // para no tener que escribirla otra vez
   });
   const clear = useMutation({
@@ -54,10 +63,13 @@ export default function Assistant({ machine }: { machine: Machine }) {
 
   if (!chat.data?.available) return null; // sin clave de OpenRouter no hay asistente
   const { messages, remaining } = chat.data;
+  const spoken = messages.find((message) => message.id === reading);
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     const question = text.trim();
-    if (question && !ask.isPending) ask.mutate(question);
+    if (!question || ask.isPending) return;
+    byVoice.current = false;
+    ask.mutate(question);
   };
 
   return (
@@ -87,6 +99,15 @@ export default function Assistant({ machine }: { machine: Machine }) {
             ) : (
               <li key={message.id} className="answered">
                 <Answer message={message} machine={machine} />
+                {canSpeak() && reading !== message.id && (
+                  <button
+                    type="button"
+                    className="button quiet small listen"
+                    onClick={() => setReading(message.id)}
+                  >
+                    <Volume2 aria-hidden /> {t.listen}
+                  </button>
+                )}
               </li>
             ),
           )}
@@ -107,13 +128,20 @@ export default function Assistant({ machine }: { machine: Machine }) {
               <button
                 type="button"
                 className="button quiet small"
-                onClick={() => ask.mutate(example)}
+                onClick={() => {
+                  byVoice.current = false;
+                  ask.mutate(example);
+                }}
               >
                 {example}
               </button>
             </li>
           ))}
         </ul>
+      )}
+
+      {spoken && (
+        <Reader key={spoken.id} content={spoken.content} onClose={() => setReading(null)} />
       )}
 
       {remaining > 0 || ask.isPending ? (
@@ -135,6 +163,17 @@ export default function Assistant({ machine }: { machine: Machine }) {
           <button type="submit" className="button dark" disabled={ask.isPending || !text.trim()}>
             {t.ask}
           </button>
+          {canRecord() && (
+            <Microphone
+              machine={machine}
+              disabled={ask.isPending}
+              onStart={() => setReading(null)}
+              onText={(question) => {
+                byVoice.current = true;
+                ask.mutate(question);
+              }}
+            />
+          )}
         </form>
       ) : (
         <p className="muted">{t.assistantLimit}</p>
@@ -150,6 +189,85 @@ export default function Assistant({ machine }: { machine: Machine }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Se toca, se habla y se envía solo al callar. */
+function Microphone({
+  machine,
+  disabled,
+  onStart,
+  onText,
+}: {
+  machine: Machine;
+  disabled: boolean;
+  onStart: () => void;
+  onText: (text: string) => void;
+}) {
+  const t = useTexts();
+  const [state, setState] = useState<'idle' | 'recording' | 'sending'>('idle');
+  const [level, setLevel] = useState(0);
+  const [problem, setProblem] = useState('');
+  const current = useRef<Recording | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      current.current?.cancel(); // al salir de la página se apaga el micrófono
+    };
+  }, []);
+
+  const start = async () => {
+    onStart();
+    unlockSpeech();
+    setProblem('');
+    setState('recording');
+    try {
+      const recording = await record(setLevel);
+      current.current = recording;
+      if (!mounted.current) recording.cancel();
+      const audio = await recording.result;
+      if (!mounted.current) return;
+      if (!audio) {
+        setProblem(t.notHeard);
+        return;
+      }
+      setState('sending');
+      const { text } = await api.transcribe(machine.id, audio);
+      if (!mounted.current) return;
+      if (text) onText(text);
+      else setProblem(t.notHeard);
+    } catch (error) {
+      if (error instanceof ApiError)
+        setProblem(error.status === 429 ? t.assistantLimit : t.voiceFailed);
+      else setProblem(t.noMicrophone);
+    } finally {
+      current.current = null;
+      setLevel(0);
+      setState('idle');
+    }
+  };
+
+  const recording = state === 'recording';
+  return (
+    <>
+      <button
+        type="button"
+        className={recording ? 'microphone recording' : 'microphone'}
+        style={{ '--level': level } as CSSProperties}
+        aria-label={recording ? t.stopRecording : t.speakQuestion}
+        disabled={disabled || state === 'sending'}
+        onClick={() => (recording ? current.current?.stop() : void start())}
+      >
+        {recording ? <Square aria-hidden /> : <Mic aria-hidden />}
+      </button>
+      {(state !== 'idle' || problem) && (
+        <p className={problem ? 'error voice-status' : 'voice-status'} role="status">
+          {problem || (recording ? t.listening : t.understanding)}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -228,25 +346,6 @@ function SaveDraft({ draft, machine }: { draft: IssueDraft; machine: Machine }) 
       )}
     </div>
   );
-}
-
-type Block = { kind: 'text' | 'numbers' | 'dashes'; lines: string[]; start: number };
-
-/** Lo justo de Markdown que se le pide al modelo: párrafos y listas. */
-function blocks(content: string): Block[] {
-  const result: Block[] = [];
-  for (const raw of content.split('\n')) {
-    const line = raw.trim().replace(/^#+\s*/, '');
-    if (!line) continue;
-    const number = /^(\d+)[.)]\s+(.*)$/.exec(line);
-    const dash = /^[-*•]\s+(.*)$/.exec(line);
-    const kind = number ? 'numbers' : dash ? 'dashes' : 'text';
-    const body = number?.[2] ?? dash?.[1] ?? line;
-    const last = result.at(-1);
-    if (last && kind !== 'text' && last.kind === kind) last.lines.push(body);
-    else result.push({ kind, lines: [body], start: Number(number?.[1] ?? 1) });
-  }
-  return result;
 }
 
 function Cite({ citation, machine }: { citation: Citation; machine: Machine }) {

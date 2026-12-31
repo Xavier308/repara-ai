@@ -208,11 +208,16 @@ export const setSessionExpiredHandler = (fn: () => void) => {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Envía la petición y comprueba el status; quien llama lee el cuerpo. */
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<Response> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const init = { method, headers, body: body === undefined ? undefined : JSON.stringify(body) };
+  const raw = body instanceof Blob;
+  if (body !== undefined) headers['Content-Type'] = raw ? body.type : 'application/json';
+  const init = { method, headers, body: raw ? body : JSON.stringify(body) };
 
   let res: Response;
   for (let attempt = 0; ; attempt++) {
@@ -296,6 +301,8 @@ export const api = {
   chat: (machineId: number) => request<Chat>('GET', `/machines/${machineId}/chat`),
   clearChat: (machineId: number) => request<void>('DELETE', `/machines/${machineId}/chat`),
   ask,
+  transcribe: (machineId: number, audio: Blob) =>
+    request<{ text: string }>('POST', `/machines/${machineId}/transcribe`, audio),
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),
