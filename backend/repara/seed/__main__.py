@@ -17,6 +17,7 @@ from repara.access import WITH_STEPS
 from repara.config import get_settings
 from repara.db import SessionLocal, engine
 from repara.documents import retry_failed
+from repara.evaluation import start_evaluation
 from repara.manuals import DATA, enqueue_manual, manual_key
 from repara.models import File, Issue, Machine, Solution, Step
 from repara.sections import index_missing
@@ -107,6 +108,7 @@ async def main() -> None:
         await seed(session, templates)
         await retry_failed(session)
         await index_missing(session)
+        await start_evaluation(session)
         await session.commit()
     await engine.dispose()
     print(f"{len(templates)} templates listos")

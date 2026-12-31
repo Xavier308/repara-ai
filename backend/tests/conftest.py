@@ -34,7 +34,9 @@ async def session(migrated):
     from repara.db import SessionLocal
 
     async with SessionLocal() as s:
-        await s.execute(text("TRUNCATE users, organizations, machines, jobs, email_codes CASCADE"))
+        await s.execute(
+            text("TRUNCATE users, organizations, machines, jobs, email_codes, evaluations CASCADE")
+        )
         await s.commit()
         yield s
 

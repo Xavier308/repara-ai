@@ -46,8 +46,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F10 registro de reparaciones (hecha)
 - F11 etiquetas QR (hecha)
 - F12 entrenamiento (hecha): checklist firmado y repaso con preguntas del manual
-- **F13 panel (en curso)**
-- La F7 (evaluación y README) va al final
+- F13 panel (hecha)
+- **F7 evaluación y README en inglés (en curso)**
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
@@ -132,6 +132,12 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `dashboard.py` y `pages/Home.tsx` (`/inicio`). Una reparación sigue abierta hasta que se registra otra resuelta de la misma falla; si no decía cuál era, la cierra cualquier otra resuelta de esa máquina.
 - `demo.py` crea un equipo de ejemplo con datos inventados (`Organization.is_demo`), uno por persona. Las firmas dicen "(ejemplo)" y no son de ninguna cuenta: no quitar esa marca. Usa las `key` de `templates.json` y la posición de cada falla.
 - La gráfica es HTML, sin librería. Sus dos colores están validados para daltonismo; si se cambian, hay que volver a comprobarlos.
+
+## Evaluación (F7)
+- `evaluation/`: 40 preguntas con la respuesta y la página del manual, 6 de ellas sobre algo que el manual no dice. Corre como jobs, con el `Assistant` real, y no gasta las preguntas de nadie.
+- Solo arranca si la variable `EVALUATION` tiene un nombre nuevo, porque gasta créditos (máximo $1). El resultado queda en `GET /api/evaluation`, que es público.
+- La página citada se comprueba con código; la respuesta la califica `LLM_FALLBACK_MODEL`. Leer a mano las que fallen antes de publicar un número.
+- No ajustar el asistente a estas preguntas sin decirlo: la medida pasaría a ser optimista.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

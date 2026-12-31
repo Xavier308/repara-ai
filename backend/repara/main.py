@@ -17,6 +17,7 @@ from repara import (
     dashboard,
     demo,
     documents,
+    evaluation,
     files,
     machines,
     orgs,
@@ -97,6 +98,7 @@ for module in (
     search,
     assistant,
     voice,
+    evaluation,
 ):
     app.include_router(module.router)
 

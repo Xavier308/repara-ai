@@ -1,0 +1,434 @@
+[
+  {
+    "key": "haas-aire",
+    "machine": "haas",
+    "question": "¿Qué presión de aire mínima tiene que llegarle a la máquina?",
+    "reference": "At least 100 psi at the input of the regulator on the back of the machine (the regulator itself is set to 85 psi).",
+    "manual": 1,
+    "pages": [
+      191
+    ]
+  },
+  {
+    "key": "haas-transmision",
+    "machine": "haas",
+    "question": "Which oil goes in the transmission of a 40 taper VF, and how much?",
+    "reference": "Mobil DTE 25. About 34 oz (another page says 1¼ liters; either amount is right).",
+    "manual": 1,
+    "pages": [
+      195,
+      198
+    ]
+  },
+  {
+    "key": "haas-refrigerante",
+    "machine": "haas",
+    "question": "¿A qué concentración debo mantener el refrigerante?",
+    "reference": "Between 6% and 7%.",
+    "manual": 1,
+    "pages": [
+      195
+    ]
+  },
+  {
+    "key": "haas-ventanas",
+    "machine": "haas",
+    "question": "How often should the polycarbonate windows be replaced if they are not damaged?",
+    "reference": "Every two years.",
+    "manual": 1,
+    "pages": [
+      193
+    ]
+  },
+  {
+    "key": "haas-luz",
+    "machine": "haas",
+    "question": "La luz de trabajo no enciende. ¿Qué reviso primero?",
+    "reference": "The GFI circuit that feeds it, which can be reset at the side of the control panel.",
+    "manual": 1,
+    "pages": [
+      193
+    ]
+  },
+  {
+    "key": "haas-cambiador",
+    "machine": "haas",
+    "question": "The umbrella tool changer jammed. How do I clear it?",
+    "reference": "Press Emergency Stop, remove the cause of the jam, press RESET to clear the alarms, then press Tool Changer Restore.",
+    "manual": 1,
+    "pages": [
+      50
+    ]
+  },
+  {
+    "key": "haas-filtro-lubricante",
+    "machine": "haas",
+    "question": "¿Cada cuánto se cambia el filtro del aceite de lubricación de las guías?",
+    "reference": "Every year or every 2000 hours of operation.",
+    "manual": 1,
+    "pages": [
+      196
+    ]
+  },
+  {
+    "key": "haas-alarma-102",
+    "machine": "haas",
+    "question": "The mill shows alarm 102 SERVOS OFF right after I turn it on. Is it broken?",
+    "reference": "No. It is normal at power-up; pressing Reset a couple of times (or Power Up/Restart) clears it. It may need service only if the alarm can't be cleared.",
+    "manual": 1,
+    "pages": [
+      36
+    ]
+  },
+  {
+    "key": "haas-torque-piso",
+    "machine": "haas",
+    "question": "¿Con qué torque se aprietan los tornillos que anclan la máquina al piso?",
+    "reference": "NOT IN THE MANUAL. It gives no torque for anchoring the machine.",
+    "manual": null,
+    "pages": []
+  },
+  {
+    "key": "bambu-volumen",
+    "machine": "bambu",
+    "question": "¿Cuál es el tamaño máximo de pieza que puede imprimir?",
+    "reference": "256 x 256 x 256 mm.",
+    "manual": 1,
+    "pages": [
+      13
+    ]
+  },
+  {
+    "key": "bambu-fibra",
+    "machine": "bambu",
+    "question": "I have the base X1, not the X1-Carbon. Can I print carbon fiber filament?",
+    "reference": "It is not recommended on the X1 (it is ideal on the X1-Carbon).",
+    "manual": 1,
+    "pages": [
+      13
+    ]
+  },
+  {
+    "key": "bambu-espuma",
+    "machine": "bambu",
+    "question": "¿Cuándo puedo quitar la espuma que está debajo de la cama caliente?",
+    "reference": "Only after the initial calibration is complete.",
+    "manual": 1,
+    "pages": [
+      8
+    ]
+  },
+  {
+    "key": "bambu-grasa",
+    "machine": "bambu",
+    "question": "Which grease should I use on the rods, and how often?",
+    "reference": "NOT IN THE MANUAL. This quick start guide says nothing about lubrication.",
+    "manual": null,
+    "pages": []
+  },
+  {
+    "key": "cobas-lampara",
+    "machine": "cobas",
+    "question": "¿Cada cuánto hay que cambiar la lámpara del fotómetro?",
+    "reference": "Every six months, after 750 hours of powered-on time, or when the photometer check exceeds 14000, whichever comes first.",
+    "manual": 1,
+    "pages": [
+      486,
+      487,
+      522,
+      524,
+      558
+    ]
+  },
+  {
+    "key": "cobas-ise",
+    "machine": "cobas",
+    "question": "How often is a full ISE calibration required?",
+    "reference": "At least every 24 hours.",
+    "manual": 1,
+    "pages": [
+      304
+    ]
+  },
+  {
+    "key": "cobas-ambiente",
+    "machine": "cobas",
+    "question": "¿Entre qué temperaturas debe estar el cuarto para usar el equipo?",
+    "reference": "Between 18 and 32 °C (64.4 to 89.6 °F).",
+    "manual": 1,
+    "pages": [
+      134,
+      651,
+      653,
+      654,
+      658
+    ]
+  },
+  {
+    "key": "cobas-incubador",
+    "machine": "cobas",
+    "question": "What temperature should the c 501 incubator bath be at?",
+    "reference": "37 ± 0.1 °C (98.6 ± 0.2 °F).",
+    "manual": 1,
+    "pages": [
+      37,
+      99,
+      140,
+      496,
+      695,
+      696,
+      701,
+      1137,
+      1139
+    ]
+  },
+  {
+    "key": "cobas-mezcladores",
+    "machine": "cobas",
+    "question": "¿Cada cuánto se limpian los mezcladores ultrasónicos?",
+    "reference": "Every three months or after 225,000 tests, whichever comes first.",
+    "manual": 1,
+    "pages": [
+      99,
+      486,
+      522,
+      523,
+      524
+    ]
+  },
+  {
+    "key": "cobas-tras-lampara",
+    "machine": "cobas",
+    "question": "I just installed a new photometer lamp. What do I do before running samples?",
+    "reference": "Wait 30 minutes for the lamp to stabilize, then run maintenance item (4) Cell Blank Measurement.",
+    "manual": 1,
+    "pages": [
+      486
+    ]
+  },
+  {
+    "key": "cobas-creatinina",
+    "machine": "cobas",
+    "question": "¿Cuál es el rango normal de creatinina en una mujer adulta?",
+    "reference": "NOT IN THE MANUAL. Reference ranges are set by each laboratory; the manual gives none for creatinine.",
+    "manual": null,
+    "pages": []
+  },
+  {
+    "key": "ars-aire",
+    "machine": "ars",
+    "question": "¿Cuánta presión de aire debe marcar el compresor como mínimo?",
+    "reference": "125 PSI.",
+    "manual": 1,
+    "pages": [
+      12
+    ]
+  },
+  {
+    "key": "ars-elevadores",
+    "machine": "ars",
+    "question": "The bucket elevators run for a short time and then shut off. What should I check?",
+    "reference": "The zero speed sensor and the belt: a slipping belt (tension and tracking), a dirty sensor lens, a sensor out of alignment (no more than 1/4 inch from the rod) or a failed sensor. Naming the belt and at least one of the sensor causes is enough.",
+    "manual": 1,
+    "pages": [
+      43,
+      44
+    ]
+  },
+  {
+    "key": "ars-arrancadores",
+    "machine": "ars",
+    "question": "La unidad apaga uno o más arrancadores de motor, pero no dispara el breaker. ¿Qué puede ser?",
+    "reference": "Low voltage, usually because a dirty fuel filter starves the generator. Change the fuel filter.",
+    "manual": 1,
+    "pages": [
+      43
+    ]
+  },
+  {
+    "key": "ars-pto",
+    "machine": "ars",
+    "question": "On the diesel unit, how often do I grease the PTO bearings?",
+    "reference": "The topmost bearing one pump every 16 hours of operation; the other three one pump every 40 hours.",
+    "manual": 1,
+    "pages": [
+      7
+    ]
+  },
+  {
+    "key": "ars-almacenada",
+    "machine": "ars",
+    "question": "La máquina va a estar guardada varios meses. ¿Qué hay que hacerle al soplador cada mes?",
+    "reference": "Rotate its shaft a quarter turn, to protect the bearings.",
+    "manual": 1,
+    "pages": [
+      42
+    ]
+  },
+  {
+    "key": "ars-rpm",
+    "machine": "ars",
+    "question": "What engine speed should the diesel unit be at when I start vacuuming?",
+    "reference": "1800 RPM.",
+    "manual": 1,
+    "pages": [
+      14
+    ]
+  },
+  {
+    "key": "ars-aceite-motor",
+    "machine": "ars",
+    "question": "¿Cuántos cuartos de aceite lleva el motor diésel del soplador?",
+    "reference": "NOT IN THE MANUAL. It only refers to section 8.05 and the engine maker's manual, which are not included.",
+    "manual": null,
+    "pages": []
+  },
+  {
+    "key": "breville-tamper",
+    "machine": "breville",
+    "question": "How hard should I tamp the coffee?",
+    "reference": "About 30 to 40 lbs (15 to 20 kg), and consistently.",
+    "manual": 1,
+    "pages": [
+      14,
+      22,
+      29,
+      30,
+      32,
+      49,
+      58,
+      65,
+      66
+    ]
+  },
+  {
+    "key": "breville-luz-limpieza",
+    "machine": "breville",
+    "question": "La luz de CLEAN / DESCALE a veces parpadea y a veces queda fija. ¿Qué significa cada una?",
+    "reference": "Flashing: a cleaning cycle is needed. Solid: descaling is needed.",
+    "manual": 1,
+    "pages": [
+      24,
+      25,
+      60,
+      61
+    ]
+  },
+  {
+    "key": "breville-reposo",
+    "machine": "breville",
+    "question": "How long until it goes to sleep and turns itself off?",
+    "reference": "Sleep mode after 1 hour and auto off after 3 hours.",
+    "manual": 1,
+    "pages": [
+      18,
+      53
+    ]
+  },
+  {
+    "key": "breville-borde",
+    "machine": "breville",
+    "question": "El café se sale por el borde del portafiltro. ¿Qué reviso?",
+    "reference": "That the portafilter is fully inserted and tight, coffee grounds on the basket rim, too much coffee in the basket, and a worn silicone seal around the shower screen. Naming at least two of these is enough.",
+    "manual": 1,
+    "pages": [
+      30,
+      66
+    ]
+  },
+  {
+    "key": "breville-filtro",
+    "machine": "breville",
+    "question": "¿Cada cuánto se cambia el filtro de agua?",
+    "reference": "Every two months (more often with hard water).",
+    "manual": 1,
+    "pages": [
+      11,
+      24,
+      46,
+      60
+    ]
+  },
+  {
+    "key": "breville-wifi",
+    "machine": "breville",
+    "question": "How do I connect it to my home WiFi?",
+    "reference": "NOT IN THE MANUAL. The machine has no such function in the manual.",
+    "manual": null,
+    "pages": []
+  },
+  {
+    "key": "vitros-250-cartuchos",
+    "machine": "vitros-250",
+    "question": "¿Cuánto hay que esperar para usar un cartucho de slides que estaba en el congelador?",
+    "reference": "At least 60 minutes, still wrapped, to reach room temperature (30 if it was in the refrigerator).",
+    "manual": 1,
+    "pages": [
+      80,
+      92,
+      93,
+      95,
+      226
+    ]
+  },
+  {
+    "key": "vitros-250-siete-dias",
+    "machine": "vitros-250",
+    "question": "The analyzer was off for more than a week. Which fluids do I have to replace when I start it?",
+    "reference": "The BSA and the urine electrolyte diluent (diluents), besides what is replaced after 24 hours: the reference fluid and its micro tip, immuno-wash fluid and special diluent. The BSA and urine electrolyte diluent are required.",
+    "manual": 1,
+    "pages": [
+      75,
+      573
+    ]
+  },
+  {
+    "key": "vitros-250-micropunta",
+    "machine": "vitros-250",
+    "question": "¿Cada cuánto se cambian la micropunta y el depósito del líquido de referencia?",
+    "reference": "The micro tip every 8 hours and the reservoir every 24 hours.",
+    "manual": 2,
+    "pages": [
+      36
+    ]
+  },
+  {
+    "key": "vitros-250-pantalla",
+    "machine": "vitros-250",
+    "question": "¿Puedo limpiar la pantalla táctil con alcohol?",
+    "reference": "No. Alcohol, ammonia, solvents and glass cleaners can damage it. Use a lint-free cloth dampened with distilled water.",
+    "manual": 2,
+    "pages": [
+      15,
+      57
+    ]
+  },
+  {
+    "key": "vitros-250-filtro-aire",
+    "machine": "vitros-250",
+    "question": "I washed the air filter. Can I put it back while it is still damp?",
+    "reference": "No. It must dry completely; a damp filter can reduce airflow and cause temperature problems.",
+    "manual": 2,
+    "pages": [
+      59
+    ]
+  },
+  {
+    "key": "vitros-250-inmunolavado",
+    "machine": "vitros-250",
+    "question": "¿Cuánto dura como máximo un depósito de líquido de inmunolavado puesto en el analizador?",
+    "reference": "72 hours.",
+    "manual": 2,
+    "pages": [
+      46
+    ]
+  },
+  {
+    "key": "vitros-250-telefono",
+    "machine": "vitros-250",
+    "question": "¿A qué número llamo para pedir servicio técnico en Puerto Rico?",
+    "reference": "NOT IN THE MANUAL. It gives no phone number.",
+    "manual": null,
+    "pages": []
+  }
+]
