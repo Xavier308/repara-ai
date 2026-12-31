@@ -225,6 +225,48 @@ export interface RepairInput {
   done_at: string | null;
 }
 
+export interface TrainingItem {
+  id: number;
+  section: string;
+  text: string;
+}
+
+export interface Signoff {
+  id: number;
+  item_id: number | null;
+  item_text: string;
+  trainee_id: number | null;
+  signed_name: string;
+  signed_email: string | null;
+  created_at: string;
+  expires_at: string | null;
+  can_undo: boolean;
+}
+
+export interface Trainee {
+  user_id: number;
+  name: string | null;
+  email: string | null;
+  role: Role;
+  is_me: boolean;
+}
+
+export interface Training {
+  renew_months: number | null;
+  items: TrainingItem[];
+  can_sign: boolean;
+  people: Trainee[];
+  /** La última firma de cada tarea y persona. */
+  signoffs: Signoff[];
+}
+
+export interface TrainingInput {
+  renew_months: number | null;
+  items: { id?: number; section: string; text: string }[];
+}
+
+type TrainingDraft = { items: { section: string; text: string }[] };
+
 export interface Activity {
   id: number;
   actor: string;
@@ -458,6 +500,22 @@ export const api = {
   deleteRepair: (id: number) => request<void>('DELETE', `/repairs/${id}`),
   addNote: (id: number, text: string) =>
     request<Repair>('POST', `/repairs/${id}/notes`, { text }),
+
+  training: (machineId: number) => request<Training>('GET', `/machines/${machineId}/training`),
+  saveTraining: (machineId: number, data: TrainingInput) =>
+    request<Training>('PUT', `/machines/${machineId}/training`, data),
+  importTraining: (machineId: number, file: Blob) =>
+    request<TrainingDraft>('POST', `/machines/${machineId}/training/import`, file),
+  suggestTraining: (machineId: number, language: 'es' | 'en') =>
+    request<TrainingDraft>('POST', `/machines/${machineId}/training/suggest?language=${language}`),
+  signTraining: (machineId: number, userId: number, itemIds: number[]) =>
+    request<Training>('POST', `/machines/${machineId}/training/signoffs`, {
+      user_id: userId,
+      item_ids: itemIds,
+    }),
+  undoSignoff: (id: number) => request<void>('DELETE', `/signoffs/${id}`),
+  trainingHistory: (machineId: number, userId: number) =>
+    request<Signoff[]>('GET', `/machines/${machineId}/training/history/${userId}`),
 
   createIssue: (machineId: number, data: IssueInput) =>
     request<Issue>('POST', `/machines/${machineId}/issues`, data),

@@ -26,6 +26,7 @@ dependencies = [
 dev = [
     "httpx>=0.29",
     "moto[server]>=5.2",
+    "pillow>=13.0.0",
     "pytest>=9.2",
     "pytest-asyncio>=1.5",
     "ruff>=0.17",

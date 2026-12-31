@@ -13,6 +13,8 @@ import Search from '@/pages/Search';
 import Team from '@/pages/Team';
 import TeamActivity from '@/pages/TeamActivity';
 import Teams from '@/pages/Teams';
+import Training from '@/pages/Training';
+import TrainingEdit from '@/pages/TrainingEdit';
 import Welcome from '@/pages/Welcome';
 import { useSession } from '@/session';
 
@@ -39,6 +41,8 @@ export default function App() {
             <Route path="maquinas/:id/fallas/:issueId/editar" element={<IssueForm />} />
             <Route path="maquinas/:id/reparaciones/nueva" element={<RepairForm />} />
             <Route path="maquinas/:id/reparaciones/:repairId/editar" element={<RepairForm />} />
+            <Route path="maquinas/:id/entrenamiento" element={<Training />} />
+            <Route path="maquinas/:id/entrenamiento/editar" element={<TrainingEdit />} />
             <Route path="equipos" element={<Teams />} />
             <Route path="equipos/:orgId" element={<Machines key="team" tab="team" />} />
             <Route path="equipos/:orgId/miembros" element={<Team />} />

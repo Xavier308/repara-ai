@@ -44,8 +44,9 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F8 voz (hecha): preguntar hablando y escuchar un resumen
 - F9 equipos, roles, permisos y actividad (hecha)
 - F10 registro de reparaciones (hecha)
-- **F11 QR (en curso)**
-- Siguen: F12 entrenamiento, F13 dashboard. La F7 (evaluación y README) va al final
+- F11 etiquetas QR (hecha)
+- **F12 entrenamiento (en curso)**: checklist firmado (hecho); falta el repaso con preguntas del manual
+- Sigue: F13 dashboard. La F7 (evaluación y README) va al final
 
 ## Cómo está organizado `backend/repara/`
 - `security.py`: contraseñas, JWT, `CurrentUser` y límites por IP (en memoria: un solo proceso web).
@@ -118,6 +119,11 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 ## Etiquetas QR (F11)
 - `pages/Labels.tsx` (`/etiquetas?maquina=` o `?equipo=`): se generan en el navegador y se imprimen con `window.print`. El QR lleva `/maquinas/{id}`: no cambiar esa ruta, porque ya habrá etiquetas pegadas. No da acceso a nadie: quien no lo tenga ve un 404.
 - Al escanear sin sesión, la portada lo avisa y, al entrar, la app sigue en esa máquina.
+
+## Entrenamiento (F12)
+- `training.py`: un checklist por máquina de equipo. Firma `admin` o `technician`, y nadie lo suyo (también lo impide la base). Se deshace durante 24 horas; después queda fijo. Un aprendiz solo ve lo suyo.
+- Renovar añade otra fila en `signoffs`; el vencimiento se calcula al leer, con `Machine.training_months`. Quitar una tarea deja sus firmas con `item_id` nulo: salen en "Todas las firmas".
+- `import` lee un PDF o una foto (`pdf.read_photo`, en otro proceso) y `suggest` usa el índice de los manuales. Los dos gastan una pregunta del día y no guardan nada: la persona lo revisa.
 
 ## Pendiente
 - La copia de un issue o paso heredado no arrastra archivos. Hoy no importa, porque los templates solo tienen archivos en la máquina.

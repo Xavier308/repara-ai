@@ -1937,3 +1937,175 @@ fieldset legend {
     break-inside: avoid;
   }
 }
+
+/* Entrenamiento */
+.training {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 56rem;
+}
+
+.training > .team-link {
+  justify-self: start;
+}
+
+.training .page-head {
+  margin-bottom: 0;
+}
+
+progress {
+  width: 100%;
+  height: 0.6rem;
+  appearance: none;
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--line);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+progress::-webkit-progress-value {
+  background: var(--teal);
+}
+
+progress::-moz-progress-bar {
+  background: var(--teal);
+}
+
+.progress-rows a {
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 14rem) auto;
+}
+
+.person-head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.training form {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.tasks {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.tasks li {
+  padding-block: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+.tasks label {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0.75rem;
+  font-weight: 500;
+}
+
+.tasks label:has(input) {
+  cursor: pointer;
+}
+
+.tasks input {
+  width: 1.6rem;
+  height: 1.6rem;
+  accent-color: var(--teal);
+}
+
+.tasks .hint {
+  padding-left: 2.35rem;
+}
+
+.tasks .hint .link {
+  margin-left: 0.6rem;
+  font-size: inherit;
+}
+
+.task-mark {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+
+.valid .task-mark,
+.soon .task-mark {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: #fff;
+}
+
+/* Siempre a la vista: un checklist puede ser largo. */
+.sign-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px 6px 0 0;
+  background: var(--paper);
+}
+
+.sign-bar label {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.history summary {
+  padding-block: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history li {
+  display: grid;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.task-editor {
+  display: grid;
+  gap: 1rem;
+}
+
+.task-editor li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+}
+
+.task-editor li > div {
+  display: grid;
+  gap: 0.4rem;
+}
+
+@media screen and (max-width: 34rem) {
+  .progress-rows a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .progress-rows progress {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .task-editor li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .task-editor .step-tools {
+    grid-column: 2;
+  }
+}
