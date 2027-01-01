@@ -2932,3 +2932,55 @@ progress::-moz-progress-bar {
     order: 0;
   }
 }
+
+/* Un manual que parece de otra máquina */
+.manuals li > .wrong-manual {
+  display: grid;
+  align-items: start;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--danger);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.wrong-manual p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--danger);
+}
+
+.working ul {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.working ul li {
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+
+.working svg {
+  margin-top: 0.15em;
+  color: var(--teal);
+}
+
+.working .now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.working .now svg {
+  animation: turn 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .working .now svg {
+    animation: none;
+  }
+}

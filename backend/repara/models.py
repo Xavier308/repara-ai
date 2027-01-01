@@ -371,6 +371,9 @@ class Document(Base):
     error: Mapped[str | None]  # password, damaged, too_long o internal
     sha256: Mapped[str | None] = mapped_column(index=True)  # del PDF completo
     copied: Mapped[bool] = mapped_column(server_default=text("false"))  # de otro PDF idéntico
+    # De qué máquina es, y si parece de otra y nadie lo ha confirmado. Ver manual_check.py.
+    about: Mapped[str | None]
+    mismatch: Mapped[bool] = mapped_column(server_default=text("false"))
     language: Mapped[str | None]  # el de la pantalla al subirlo, para el email
     notify: Mapped[bool] = mapped_column(server_default=text("false"))  # ver repara/notices.py
     # Índice de secciones. Ver repara/sections.py. `none`: sin clave o pasó el límite diario.

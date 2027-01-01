@@ -81,6 +81,12 @@ MANUAL = {
             "intro": "Algo falló al leer “{filename}”, de {machine}. Bórralo de la máquina y "
             "súbelo otra vez.",
         },
+        "wrong": {
+            "subject": "Revisa el manual de {machine}",
+            "title": "¿Es el manual correcto?",
+            "intro": "“{filename}” parece ser el manual de {about}, no de {machine}. El asistente "
+            "no lo usará hasta que lo cambies o confirmes que es el correcto.",
+        },
         "button": "Abrir la máquina",
         "why": "Recibes este email porque subiste un manual que tardaba en procesarse.",
     },
@@ -96,6 +102,12 @@ MANUAL = {
             "title": "We couldn’t read your manual",
             "intro": "Something went wrong while reading “{filename}”, for {machine}. Delete it "
             "from the machine and upload it again.",
+        },
+        "wrong": {
+            "subject": "Check the manual for {machine}",
+            "title": "Is this the right manual?",
+            "intro": "“{filename}” looks like the manual for {about}, not for {machine}. The "
+            "assistant won’t use it until you replace it or confirm it’s the right one.",
         },
         "button": "Open the machine",
         "why": "You’re getting this email because you uploaded a manual that took a while.",
@@ -217,20 +229,23 @@ def welcome(email: str, url: str, language: Language) -> Content:
     )
 
 
-def manual(*, ready: bool, filename: str, machine: str, link: str, language: Language) -> Content:
+def manual(
+    *, state: str, filename: str, machine: str, link: str, language: Language, about: str = ""
+) -> Content:
+    """`state`: ready, failed o wrong (parece de otra máquina, `about`)."""
     t = MANUAL[language]
-    state = t["ready" if ready else "failed"]
-    intro = state["intro"].format(filename=filename, machine=machine)
+    texts = t[state]
+    intro = texts["intro"].format(filename=filename, machine=machine, about=about)
     safe = escape(intro)
     header = '<p style="margin:0;padding:18px 28px;font-size:22px;font-weight:700;">Repara AI</p>'
     body = (
-        f'<h1 style="margin:0 0 12px;font-size:26px;line-height:1.2;">{state["title"]}</h1>'
+        f'<h1 style="margin:0 0 12px;font-size:26px;line-height:1.2;">{texts["title"]}</h1>'
         f'<p style="margin:0 0 18px;">{safe}</p>' + _button(link, t["button"])
     )
-    subject = " ".join(state["subject"].format(machine=machine).split())
+    subject = " ".join(texts["subject"].format(machine=machine).split())
     return Content(
         subject=subject,
-        text=f"{state['title']}\n\n{intro}\n\n{t['button']}: {link}\n\n{t['why']}\n",
+        text=f"{texts['title']}\n\n{intro}\n\n{t['button']}: {link}\n\n{t['why']}\n",
         html=_page(language, safe, header, body, t["why"]),
     )
 

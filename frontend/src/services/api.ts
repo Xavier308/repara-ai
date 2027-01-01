@@ -17,6 +17,10 @@ export interface Reading {
   indexed_pages: number;
   /** Se le avisará por email al terminar. */
   notify: boolean;
+  /** De qué máquina es, según sus primeras páginas. */
+  about: string | null;
+  /** Parece de otra máquina: no se usa hasta que alguien lo confirme. */
+  mismatch: boolean;
 }
 
 export interface Section {
@@ -622,6 +626,7 @@ export const api = {
     request<MachineInfo>('POST', `/machines/${id}/move`, { org_id: orgId }),
   updateMachine: (id: number, data: MachineInput) =>
     request<MachineInfo>('PATCH', `/machines/${id}`, data),
+  confirmManual: (fileId: number) => request<Reading>('POST', `/files/${fileId}/reading/confirm`),
   findPhotos: (id: number) => request<PhotoOption[]>('POST', `/machines/${id}/photos/find`),
   addPhoto: (id: number, token: string) =>
     request<FileInfo>('POST', `/machines/${id}/photos`, { token }),

@@ -108,7 +108,9 @@ function Detail({ machine }: { machine: Machine }) {
               <GraduationCap aria-hidden /> {t.training}
             </Link>
           )}
-          {manuals.some((file) => file.reading?.index_status === 'ready') && (
+          {manuals.some(
+            ({ reading }) => reading?.index_status === 'ready' && !reading.mismatch,
+          ) && (
             <Link to={`/maquinas/${machine.id}/repaso`} className="button quiet small">
               <Lightbulb aria-hidden /> {t.review}
             </Link>
@@ -141,7 +143,7 @@ function Detail({ machine }: { machine: Machine }) {
           </>
         )}
         {(editable || manuals.length > 0) && <h2 className="aside-title">{t.manual}</h2>}
-        {manuals.length > 0 && <Manuals files={manuals} />}
+        {manuals.length > 0 && <Manuals files={manuals} machineName={machine.name} editable={editable} />}
         {editable && (
           <>
             <Upload parent={{ machine_id: machine.id }} kind="manual" />

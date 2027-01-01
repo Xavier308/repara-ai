@@ -29,6 +29,8 @@ def model(key, monkeypatch):
     calls, answers = [], []
 
     async def ask_json(system, user, name, schema):
+        if name == "manual_check":  # tests/test_manual_check.py
+            return {"about": "", "verdict": "unsure"}
         calls.append((name, user))
         answer = answers.pop(0)
         if isinstance(answer, Exception):
@@ -234,6 +236,8 @@ async def test_one_manual_at_a_time_shortest_first(ana, session, bucket, key, mo
 
     async def ask_json(system, user, name, schema):
         nonlocal together, running
+        if name == "manual_check":
+            return {"about": "", "verdict": "unsure"}
         running += 1
         together = max(together, running)
         await asyncio.sleep(0.02)

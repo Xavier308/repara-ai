@@ -380,6 +380,7 @@ async def suggest(
             .where(
                 File.machine_id.in_([m for m in (machine.id, machine.forked_from_id) if m]),
                 Document.index_status == "ready",
+                ~Document.mismatch,
             )
             .order_by(File.id, DocumentSection.page_start, DocumentSection.id)
         )

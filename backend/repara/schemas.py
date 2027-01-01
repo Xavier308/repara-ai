@@ -152,6 +152,8 @@ class Reading(Output):
     index_status: Literal["none", "processing", "ready", "failed"]
     indexed_pages: int
     notify: bool  # se avisará por email al terminar
+    about: str | None  # de qué máquina es, según sus primeras páginas
+    mismatch: bool  # parece de otra, y no se usa hasta confirmarlo
 
 
 class SectionOut(Output):
