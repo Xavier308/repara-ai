@@ -1,11 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Printer } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Failed, Loading } from '@/components/Status';
 import { useTexts } from '@/i18n';
-import { api, type MachineInfo } from '@/services/api';
+import { api, type MachineInfo, otherModel } from '@/services/api';
 
 const SIZES = ['small', 'medium', 'large'] as const;
 
@@ -27,9 +27,18 @@ export default function Labels() {
   const orgId = Number(params.get('equipo')) || undefined;
   const [size, setSize] = useState<(typeof SIZES)[number]>('medium');
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
+  const client = useQueryClient();
   const query = useQuery({
     queryKey: ['labels', machineId, orgId],
-    queryFn: async () => (machineId ? [await api.machine(machineId)] : all(orgId)),
+    queryFn: async () => 
+      machineId
+        ? [
+            await client.fetchQuery({
+              queryKey: ['machine', machineId],
+              queryFn: () => api.machine(machineId),
+            }),
+          ]
+        : all(orgId),
   });
   if (query.isPending) return <Loading />;
   if (query.isError) return <Failed error={query.error} retry={query.refetch} />;
@@ -75,7 +84,7 @@ export default function Labels() {
                   checked={!skipped.has(machine.id)}
                   onChange={() => toggle(machine.id)}
                 />
-                {machine.name} <span className="muted">{machine.model}</span>
+                {machine.name} <span className="muted">{otherModel(machine)}</span>
               </label>
             ))}
           </fieldset>
@@ -106,7 +115,7 @@ export default function Labels() {
 function Label({ machine }: { machine: MachineInfo }) {
   const t = useTexts();
   const url = `${window.location.origin}/maquinas/${machine.id}`;
-  const maker = [machine.manufacturer, machine.model].filter(Boolean).join(', ');
+  const maker = [machine.manufacturer, otherModel(machine)].filter(Boolean).join(', ');
   return (
     <article className="label-card">
       <Code value={url} title={t.qrOf(machine.name)} />

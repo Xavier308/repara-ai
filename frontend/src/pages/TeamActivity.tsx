@@ -34,9 +34,11 @@ export default function TeamActivity() {
 
   return (
     <div className="page teams">
-      <div>
-        <h1>{org.data.name}</h1>
-        <p className="muted">{t.yourRole(t[org.data.role])}</p>
+      <div className="page-head">
+        <div>
+          <h1>{org.data.name}</h1>
+          <p className="muted">{t.yourRole(t[org.data.role])}</p>
+        </div>
       </div>
       <TeamTabs id={id} role={org.data.role} />
       <div className="filters">

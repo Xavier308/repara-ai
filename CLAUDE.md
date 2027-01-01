@@ -47,6 +47,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F11 etiquetas QR (hecha)
 - F12 entrenamiento (hecha): checklist firmado y repaso con preguntas del manual
 - F13 panel (hecha)
+- F15 botones y cards (en curso): ver `.page.form` y el menú en `Layout.tsx`
 - F7 evaluación y README en inglés (hecha). `README.md` es la portada para recruiters; el detalle y los comandos están en `README.es.md`
 
 ## Cómo está organizado `backend/repara/`
@@ -63,6 +64,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `i18n.tsx`: todos los textos, en español e inglés. TypeScript falla si falta uno. Nunca mostrar el `detail` de la API: traducir según el status con `errorText`.
 - `session.tsx`: sesión y token. `pages/` y `components/`: pantallas y piezas compartidas.
 - `index.css`: un solo archivo, con los colores en variables. La placa metálica (`Nameplate`) es la seña de identidad; lo demás se mantiene sobrio.
+- `Layout.tsx`: el menú marca Equipos, Ejemplos o Mis máquinas según de quién es la máquina (`useSection`), mirando la consulta `['machine', id]` que ya hizo la pantalla.
+- Lo que borra lleva `button quiet small delete` (rojo). Las pantallas de una columna usan la misma caja que las demás, para que el título no salte.
 - Sin sondeos (`refetchInterval`): impedirían que Railway duerma la app. La única excepción es el progreso de un manual (`Manuals.tsx`), que pregunta solo mientras se está leyendo y con un tope.
 - El formulario de una falla guarda todo de una vez con `PUT /api/issues/{id}`.
 

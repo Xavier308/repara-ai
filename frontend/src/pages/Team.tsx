@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import Dialog from '@/components/Dialog';
@@ -164,11 +165,15 @@ function Members({ org }: { org: OrgDetail }) {
       </dl>
 
       {admin && (
-        <p>
-          <button type="button" className="link" onClick={() => setConfirming({ kind: 'delete' })}>
-            {t.deleteTeam}
+        <div className="actions">
+          <button
+            type="button"
+            className="button quiet small delete"
+            onClick={() => setConfirming({ kind: 'delete' })}
+          >
+            <Trash2 aria-hidden /> {t.deleteTeam}
           </button>
-        </p>
+        </div>
       )}
 
       {confirming && (

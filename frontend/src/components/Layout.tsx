@@ -1,10 +1,10 @@
 import { LogOut, Search } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import Dialog from '@/components/Dialog';
 import { useLanguage } from '@/i18n';
-import { api } from '@/services/api';
+import { api, type Machine } from '@/services/api';
 import { useSession } from '@/session';
 
 export function Logo() {
@@ -28,11 +28,34 @@ export function LanguageButton() {
   );
 }
 
+/** A qué parte del menú pertenece la pantalla: una máquina puede ser propia, de un equipo o un ejemplo. */
+function useSection(): string | undefined {
+  const { pathname, search } = useLocation();
+  const params = new URLSearchParams(search);
+  const labels = pathname === '/etiquetas';
+  const id = Number(labels ? params.get('maquina') : pathname.match(/^\/maquinas\/(\d+)/)?.[1]);
+  // Sin pedir nada: la pantalla ya carga la máquina, y aquí solo se mira.
+  const machine = useQuery<Machine>({
+    queryKey: ['machine', id],
+    queryFn: () => api.machine(id),
+    enabled: false,
+  }).data;
+  if (id) {
+    if (!machine) return undefined;
+    return machine.is_template ? '/ejemplos' : machine.org_id ? '/equipos' : '/maquinas';
+  }
+  if (labels || pathname === '/maquinas/nueva') return params.get('equipo') ? '/equipos' : '/maquinas';
+  return `/${pathname.split('/')[1]}`;
+}
+
 export default function Layout() {
   const { t } = useLanguage();
   const { user, close } = useSession();
   const [leaving, setLeaving] = useState(false);
   const navigate = useNavigate();
+  const section = useSection();
+  const tab = (to: string) =>
+    section === to ? ({ to, className: 'active', 'aria-current': 'page' } as const) : { to };
   const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs });
   const invitations = teams.data?.invitations.length ?? 0;
   const leave = () => {
@@ -46,17 +69,17 @@ export default function Layout() {
           <Logo />
         </Link>
         <nav>
-          <NavLink to="/inicio">{t.home}</NavLink>
-          <NavLink to="/maquinas">{t.mine}</NavLink>
-          <NavLink to="/equipos">
+          <Link {...tab('/inicio')}>{t.home}</Link>
+          <Link {...tab('/maquinas')}>{t.mine}</Link>
+          <Link {...tab('/equipos')}>
             {t.teams}
             {invitations > 0 && (
               <span className="count" aria-label={t.invitationCount(invitations)}>
                 {invitations}
               </span>
             )}
-          </NavLink>
-          <NavLink to="/ejemplos">{t.examples}</NavLink>
+          </Link>
+          <Link {...tab('/ejemplos')}>{t.examples}</Link>
           {user?.is_guest && (
             <NavLink to="/cuenta" className="keep-link">
               {t.keepAccount}

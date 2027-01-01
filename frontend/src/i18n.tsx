@@ -45,7 +45,7 @@ const es = {
   guestLogoutText: 'No podrás volver a entrar en ella y perderás tus máquinas.',
   examplesIntro: 'Elige una para usarla en tus máquinas o en tu equipo, y adáptala a tu taller.',
 
-  search: 'Buscar por nombre, modelo o fabricante',
+  search: 'Nombre, modelo o fabricante',
   addMachine: 'Añadir máquina',
   noResults: (q: string) => `Ninguna máquina coincide con “${q}”.`,
   clearSearch: 'Borrar búsqueda',
@@ -553,7 +553,7 @@ const en: Texts = {
   guestLogoutText: 'You won’t be able to get back in, and you’ll lose your machines.',
   examplesIntro: 'Pick one to use it in your machines or your team, and adapt it to your shop.',
 
-  search: 'Search by name, model or manufacturer',
+  search: 'Name, model or manufacturer',
   addMachine: 'Add machine',
   noResults: (q) => `No machine matches “${q}”.`,
   clearSearch: 'Clear search',
