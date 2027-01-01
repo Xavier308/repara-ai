@@ -673,6 +673,11 @@ h1 + .muted {
   align-items: start;
 }
 
+.detail-team {
+  grid-column: 1 / -1;
+  margin-bottom: -1.25rem;
+}
+
 .detail aside {
   display: grid;
   gap: 1rem;
@@ -1386,16 +1391,8 @@ fieldset legend {
   margin-top: 1.5rem;
 }
 
-@media (max-width: 52rem) {
-  .welcome > main,
-  .detail {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .welcome-plate {
-    display: none;
-  }
-
+/* En una tableta o un teléfono, el menú va en su propia fila. */
+@media (max-width: 64rem) {
   .bar {
     flex-wrap: wrap;
     column-gap: 0.5rem;
@@ -1420,6 +1417,21 @@ fieldset legend {
   .bar-end .bar-button {
     justify-content: center;
     min-width: 2.75rem;
+  }
+
+  .bar-end {
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 52rem) {
+  .welcome > main,
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .welcome-plate {
+    display: none;
   }
 
   /* Las fallas van justo debajo de la placa; fotos y manuales, después. */
@@ -1449,8 +1461,8 @@ fieldset legend {
     gap: 1.25rem;
   }
 
-  .bar-end {
-    gap: 0.75rem;
+  .detail-team {
+    margin-bottom: -0.25rem;
   }
 }
 

@@ -70,14 +70,15 @@ function Detail({ machine }: { machine: Machine }) {
 
   return (
     <div className="page detail">
+      {/* Fuera de las columnas, para que las dos empiecen a la misma altura. */}
+      {machine.org_id && (
+        <p className="detail-team">
+          <Link to={home} className="team-link">
+            <Users aria-hidden /> {machine.org_name}
+          </Link>
+        </p>
+      )}
       <aside>
-        {machine.org_id && (
-          <p className="first">
-            <Link to={home} className="team-link">
-              <Users aria-hidden /> {machine.org_name}
-            </Link>
-          </p>
-        )}
         <Nameplate
           machine={machine}
           photo={photos[0]?.url ?? null}
