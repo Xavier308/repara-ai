@@ -1695,8 +1695,11 @@
         ]
       }
     ],
-    "image": null,
-    "image_source": null,
+    "image": "prusa-core-one.webp",
+    "image_source": {
+      "page": "https://www.prusa3d.com/product/prusa-core-one/",
+      "credit": "Prusa Research"
+    },
     "manuals": [
       {
         "filename": "Prusa CORE One+ - 3D printing handbook.pdf",
@@ -1895,8 +1898,11 @@
         ]
       }
     ],
-    "image": null,
-    "image_source": null,
+    "image": "hyperforma-sub.webp",
+    "image_source": {
+      "page": "https://www.thermofisher.com",
+      "credit": "Thermo Fisher Scientific"
+    },
     "manuals": [
       {
         "filename": "HyPerforma 5-1 Single-Use Bioreactor - User guide.pdf",
@@ -2086,8 +2092,11 @@
         ]
       }
     ],
-    "image": null,
-    "image_source": null,
+    "image": "tuttnauer-labsci.webp",
+    "image_source": {
+      "page": "https://tuttnauer.com",
+      "credit": "Tuttnauer"
+    },
     "manuals": [
       {
         "filename": "Tuttnauer LABSCI 11L - Operation and maintenance manual.pdf",
@@ -2282,8 +2291,11 @@
         ]
       }
     ],
-    "image": null,
-    "image_source": null,
+    "image": "thermo-tsx.webp",
+    "image_source": {
+      "page": "https://www.thermofisher.com",
+      "credit": "Thermo Fisher Scientific"
+    },
     "manuals": [
       {
         "filename": "Thermo TSX - Installation and operation.pdf",
