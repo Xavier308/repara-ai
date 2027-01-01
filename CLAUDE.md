@@ -66,6 +66,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `index.css`: un solo archivo, con los colores en variables. La placa metálica (`Nameplate`) es la seña de identidad; lo demás se mantiene sobrio.
 - `Layout.tsx`: el menú marca Equipos, Ejemplos o Mis máquinas según de quién es la máquina (`useSection`), mirando la consulta `['machine', id]` que ya hizo la pantalla.
 - Lo que borra lleva `button quiet small delete` (rojo). Las pantallas de una columna usan la misma caja que las demás, para que el título no salte.
+- Las listas (`select`) llevan su propia flecha en `index.css`, para todas. Una contraseña va siempre con `PasswordInput`, que tiene el botón para verla.
 - Sin sondeos (`refetchInterval`): impedirían que Railway duerma la app. La única excepción es el progreso de un manual (`Manuals.tsx`), que pregunta solo mientras se está leyendo y con un tope.
 - El formulario de una falla guarda todo de una vez con `PUT /api/issues/{id}`.
 

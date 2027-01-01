@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import Field from '@/components/Field';
+import PasswordInput from '@/components/PasswordInput';
 import { errorText, useLanguage } from '@/i18n';
 import { ApiError, api } from '@/services/api';
 import { useSession } from '@/session';
@@ -158,9 +159,9 @@ export default function AccountForm({ onDone }: { onDone: (session: Session, mod
         hint={isNew ? t.passwordHint : undefined}
       >
         {(ids) => (
-          <input
+          <PasswordInput
             {...ids}
-            type="password"
+            key={mode}
             autoComplete={isNew ? 'new-password' : 'current-password'}
             required
             minLength={isNew ? 8 : undefined}

@@ -24,6 +24,8 @@ const row = (item: Omit<Row, 'key'>): Row => ({ ...item, key: nextKey++ });
 
 export default function TrainingEdit() {
   const id = Number(useParams().id);
+  // El menú la mira para saber de quién es la máquina, también al recargar aquí.
+  useQuery({ queryKey: ['machine', id], queryFn: () => api.machine(id) });
   const query = useQuery({ queryKey: ['training', id], queryFn: () => api.training(id) });
   if (query.isPending) return <Loading />;
   if (query.isError) return <Failed error={query.error} retry={query.refetch} />;

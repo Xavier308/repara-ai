@@ -1260,6 +1260,55 @@ textarea {
   background: #fff;
 }
 
+/* Flecha propia, en su franja: la del navegador queda pegada al borde. */
+select {
+  padding-right: 3.4rem;
+  appearance: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23061025' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      right 0.7rem center / 1.2rem no-repeat,
+    linear-gradient(var(--line), var(--line)) right 2.6rem center / 1px 100% no-repeat,
+    linear-gradient(var(--floor), var(--floor)) right / 2.6rem 100% no-repeat,
+    #fff;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+select:hover:enabled {
+  border-color: var(--ink);
+}
+
+select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 3.25rem;
+}
+
+.password .icon {
+  position: absolute;
+  top: 0;
+  right: 0.15rem;
+  width: 2.75rem;
+  height: 100%;
+}
+
+.password .icon:hover:enabled {
+  background: none;
+}
+
+/* Edge añade su propio ojo. */
+.password ::-ms-reveal {
+  display: none;
+}
+
 textarea:not([hidden]) {
   field-sizing: content;
   min-height: 4.5rem;
@@ -2555,5 +2604,9 @@ progress::-moz-progress-bar {
   .repair-when {
     gap: 0.25rem 0.5rem;
     font-size: 0.95rem;
+  }
+
+  .filters select {
+    flex: 1 1 8rem;
   }
 }
