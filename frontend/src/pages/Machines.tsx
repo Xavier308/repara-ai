@@ -50,6 +50,27 @@ export default function Machines({ tab }: { tab: Tab }) {
         ? { title: t.emptyMine, text: t.emptyMineText }
         : { title: t.noExamples, text: '' };
 
+  const actions = (
+    <div className="actions">
+      {tab !== 'templates' && (list.data?.total ?? 0) > 0 && (
+        <Link
+          to={`/etiquetas${orgId ? `?equipo=${orgId}` : ''}`}
+          className="button quiet"
+        >
+          <QrCode aria-hidden /> {t.qrLabels}
+        </Link>
+      )}
+      {canAdd && (
+        <Link
+          to={`/maquinas/nueva${orgId ? `?equipo=${orgId}` : ''}`}
+          className="button primary"
+        >
+          <Plus aria-hidden /> {t.addMachine}
+        </Link>
+      )}
+    </div>
+  );
+
   return (
     <div className="page">
       <div className="page-head">
@@ -58,27 +79,11 @@ export default function Machines({ tab }: { tab: Tab }) {
           {tab === 'templates' && <p className="muted">{t.examplesIntro}</p>}
           {team && <p className="muted">{t.yourRole(t[team.role])}</p>}
         </div>
-        <div className="actions">
-          {tab !== 'templates' && (list.data?.total ?? 0) > 0 && (
-            <Link
-              to={`/etiquetas${orgId ? `?equipo=${orgId}` : ''}`}
-              className="button quiet"
-            >
-              <QrCode aria-hidden /> {t.qrLabels}
-            </Link>
-          )}
-          {canAdd && (
-            <Link
-              to={`/maquinas/nueva${orgId ? `?equipo=${orgId}` : ''}`}
-              className="button primary"
-            >
-              <Plus aria-hidden /> {t.addMachine}
-            </Link>
-          )}
-        </div>
+        {tab === 'mine' && actions}
       </div>
 
       {orgId && <TeamTabs id={orgId} role={team?.role} />}
+      {tab === 'team' && actions}
 
       {(q || typed || (list.data?.total ?? 0) > 0) && (
         <div className="search">
@@ -103,7 +108,6 @@ export default function Machines({ tab }: { tab: Tab }) {
               <li key={machine.id}>
                 <Link to={`/maquinas/${machine.id}${forTeam ? `?equipo=${forTeam}` : ''}`}>
                   <Nameplate machine={machine} photo={machine.thumbnail_url}>
-                    <p className="plate-foot">{t.issueCount(machine.issue_count)}</p>
                     {machine.used_in.length > 0 && (
                       <ul className="tags">
                         {machine.used_in.map((used) => (
@@ -111,6 +115,7 @@ export default function Machines({ tab }: { tab: Tab }) {
                         ))}
                       </ul>
                     )}
+                    <p className="plate-foot">{t.issueCount(machine.issue_count)}</p>
                   </Nameplate>
                 </Link>
                 {machine.can_delete && (

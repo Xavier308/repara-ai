@@ -112,7 +112,7 @@ function Detail({ machine }: { machine: Machine }) {
           {machine.can_delete && (
             <button
               type="button"
-              className="button quiet small"
+              className="button quiet small delete"
               onClick={() => setDeleting(true)}
             >
               <Trash2 aria-hidden /> {t.delete}
@@ -286,7 +286,7 @@ function IssueRow({
               </Link>
               <button
                 type="button"
-                className="button quiet small"
+                className="button quiet small delete"
                 onClick={() => setDeleting(true)}
               >
                 <Trash2 aria-hidden /> {t.delete}

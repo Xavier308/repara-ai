@@ -626,3 +626,7 @@ export const api = {
   sections: (fileId: number) => request<Section[]>('GET', `/files/${fileId}/sections`),
   deleteFile: (id: number) => request<void>('DELETE', `/files/${id}`),
 };
+
+/** El modelo, salvo que el nombre ya lo diga ("Vitros 250", "250"). */
+export const otherModel = ({ name, model }: MachineInfo) =>
+  model && !name.toLowerCase().split(/\s+/).includes(model.toLowerCase()) ? model : null;

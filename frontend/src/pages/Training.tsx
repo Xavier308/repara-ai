@@ -7,6 +7,7 @@ import { errorText, useLanguage, useTexts } from '@/i18n';
 import {
   api,
   type Machine,
+  otherModel,
   type Signoff,
   type Trainee,
   type Training as Data,
@@ -69,7 +70,7 @@ export default function Training() {
         <div>
           <h1>{t.training}</h1>
           <p className="muted">
-            {[machine.data.name, machine.data.model, machine.data.org_name]
+            {[machine.data.name, otherModel(machine.data), machine.data.org_name]
               .filter(Boolean)
               .join(', ')}
           </p>

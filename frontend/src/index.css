@@ -177,6 +177,14 @@ a.button.quiet:hover {
   border-color: var(--ink);
 }
 
+.button.delete {
+  color: var(--danger);
+}
+
+.button.delete:hover:enabled {
+  border-color: var(--danger);
+}
+
 .button.small {
   min-height: 2.5rem;
   padding: 0.3rem 0.8rem;
@@ -522,6 +530,18 @@ input.code {
   max-width: 76rem;
   margin: 0 auto;
   padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1rem, 4vw, 2.5rem) 4rem;
+}
+
+/* Las pantallas de una columna empiezan donde las demás: al cambiar, el título no salta. */
+.page.form,
+.page.teams,
+.page.training,
+.page.quiz {
+  grid-template-columns: minmax(0, 52rem);
+}
+
+h1 + .muted {
+  margin-top: 0.35rem;
 }
 
 .page-head {
@@ -1205,7 +1225,6 @@ a.cite:hover {
 .form {
   display: grid;
   gap: 1.25rem;
-  max-width: 50rem;
 }
 
 .columns {
@@ -1410,7 +1429,10 @@ fieldset legend {
 .teams {
   display: grid;
   gap: 2rem;
-  max-width: 52rem;
+}
+
+.teams > .page-head {
+  margin-bottom: -0.5rem; /* con el espacio de la rejilla, igual que en la lista */
 }
 
 .teams .panel {
@@ -1474,6 +1496,7 @@ fieldset legend {
 }
 
 .team-link {
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -1525,7 +1548,7 @@ fieldset legend {
 }
 
 .plate .tags {
-  padding: 0.5rem 0.75rem 0;
+  padding: 0.9rem 0.75rem 0;
 }
 
 .plate-delete {
@@ -1541,7 +1564,8 @@ fieldset legend {
   border-bottom: 1px solid var(--line);
 }
 
-.page > .tabs {
+.page > .tabs,
+.tabs + .actions {
   margin-bottom: 1.5rem;
 }
 
@@ -1942,7 +1966,6 @@ fieldset legend {
 .training {
   display: grid;
   gap: 1.25rem;
-  max-width: 56rem;
 }
 
 .training > .team-link {
@@ -2115,7 +2138,6 @@ progress::-moz-progress-bar {
   display: grid;
   justify-items: start;
   gap: 1rem;
-  max-width: 46rem;
 }
 
 .quiz > section,
@@ -2224,6 +2246,10 @@ progress::-moz-progress-bar {
 
 .home h2 {
   margin-bottom: 0.6rem;
+}
+
+.home .panel h2 {
+  margin-bottom: 0;
 }
 
 .home > .hint,
@@ -2440,6 +2466,8 @@ progress::-moz-progress-bar {
 }
 
 .week-chart summary {
+  width: fit-content;
+  padding-block: 0.6rem;
   color: var(--muted);
   cursor: pointer;
 }
@@ -2474,6 +2502,7 @@ progress::-moz-progress-bar {
 }
 
 .ranking a {
+  padding-block: 0.3rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -2501,5 +2530,30 @@ progress::-moz-progress-bar {
   /* Con cinco enlaces el menú no cabe; el panel ya le ofrece guardar la cuenta. */
   .bar nav .keep-link {
     display: none;
+  }
+}
+
+/* En el teléfono, los botones de un grupo llenan el ancho y quedan parejos. */
+@media (max-width: 34rem) {
+  .page-head > .actions,
+  .page-head > .button,
+  .detail aside > .actions {
+    width: 100%;
+  }
+
+  .page-head > .actions > .button,
+  .tabs + .actions > .button,
+  .choice label {
+    flex: 1 1 auto;
+    padding-inline: 0.75rem;
+  }
+
+  .detail aside > .actions > .button {
+    flex: 1 1 40%;
+  }
+
+  .repair-when {
+    gap: 0.25rem 0.5rem;
+    font-size: 0.95rem;
   }
 }
