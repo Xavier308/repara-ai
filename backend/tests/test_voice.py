@@ -187,3 +187,9 @@ def test_vocabulary_fits_what_the_model_accepts():
 )
 def test_splits_the_summary(content, expected):
     assert assistant.split_spoken(content) == expected
+
+
+async def test_dictates_without_a_machine(ana, client):
+    r = await ana.post("/api/transcribe", content=b"x")
+    assert r.status_code == 503  # sin clave
+    assert (await client.post("/api/transcribe", content=b"x")).status_code == 401

@@ -279,6 +279,33 @@ const es = {
   shareWith: 'Compartir con un equipo',
   shareIt: 'Pasar al equipo',
   fromExample: 'Partir de un ejemplo',
+  buildWithAi: 'Móntala con la IA',
+  buildWithAiText:
+    'Dile qué máquina es. La busca en internet y te prepara un borrador con fallas y soluciones, para que lo revises antes de guardar.',
+  whichMachine: '¿Qué máquina es?',
+  whichMachineHint: 'Marca y modelo. Por ejemplo: Haas VF-2',
+  build: 'Montar máquina',
+  building: 'Montando…',
+  searchingWeb: 'Buscando en internet. Tarda un minuto o dos; no cierres esta pantalla.',
+  writingDraft: 'Encontré información. Escribiendo el borrador…',
+  machineNotFound: 'No encontré esa máquina. Prueba con la marca y el modelo exactos.',
+  buildFailed: 'No se pudo montar. No gastaste el intento: prueba otra vez.',
+  buildsLeft: (n: number) =>
+    n === 0
+      ? 'Hoy ya no quedan máquinas por montar. Mañana puedes seguir.'
+      : n === 1
+        ? 'Te queda 1 máquina por montar hoy.'
+        : `Te quedan ${n} máquinas por montar hoy.`,
+  reviewDraft: 'Revisa el borrador',
+  reviewDraftText:
+    'Salió de internet y puede tener errores. Compruébalo con el manual, corrige lo que haga falta y quita lo que no sirva. Todavía no se ha guardado.',
+  fromInternet: 'Sacado de internet, compruébalo con el manual:',
+  issueN: (n: number) => `Falla ${n}`,
+  removeIssue: 'Quitar falla',
+  stepPerLine: 'Un paso por línea',
+  noDraftIssues: 'No hay fallas. Puedes añadirlas después de guardar la máquina.',
+  discardDraftTitle: '¿Descartar el borrador?',
+  discardDraftText: 'Se pierde, y montar la máquina otra vez gasta otro intento.',
   fromExampleText: 'Ya trae su manual y sus fallas conocidas.',
   fromMine: 'Pasar una de tus máquinas',
   fromScratch: 'Empezar de cero',
@@ -787,6 +814,33 @@ const en: Texts = {
   shareWith: 'Share with a team',
   shareIt: 'Move to the team',
   fromExample: 'Start from an example',
+  buildWithAi: 'Let the AI set it up',
+  buildWithAiText:
+    'Tell it which machine it is. It searches the web and prepares a draft with issues and solutions for you to review before saving.',
+  whichMachine: 'Which machine is it?',
+  whichMachineHint: 'Brand and model. For example: Haas VF-2',
+  build: 'Set up machine',
+  building: 'Setting it up…',
+  searchingWeb: 'Searching the web. It takes a minute or two; keep this screen open.',
+  writingDraft: 'Found information. Writing the draft…',
+  machineNotFound: 'I couldn’t find that machine. Try the exact brand and model.',
+  buildFailed: 'It couldn’t be set up. You didn’t use up your try: try again.',
+  buildsLeft: (n) =>
+    n === 0
+      ? 'No machines left to set up today. You can continue tomorrow.'
+      : n === 1
+        ? 'You can set up 1 more machine today.'
+        : `You can set up ${n} more machines today.`,
+  reviewDraft: 'Review the draft',
+  reviewDraftText:
+    'It came from the web and may have mistakes. Check it against the manual, fix what you need and remove what doesn’t help. It hasn’t been saved yet.',
+  fromInternet: 'From the web, check it against the manual:',
+  issueN: (n) => `Issue ${n}`,
+  removeIssue: 'Remove issue',
+  stepPerLine: 'One step per line',
+  noDraftIssues: 'No issues. You can add them after saving the machine.',
+  discardDraftTitle: 'Discard the draft?',
+  discardDraftText: 'It will be lost, and setting up the machine again uses another try.',
   fromExampleText: 'It already has its manual and known issues.',
   fromMine: 'Move one of your machines',
   fromScratch: 'Start from scratch',

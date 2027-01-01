@@ -47,7 +47,8 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F11 etiquetas QR (hecha)
 - F12 entrenamiento (hecha): checklist firmado y repaso con preguntas del manual
 - F13 panel (hecha)
-- F15 botones y cards (en curso): ver `.page.form` y el menú en `Layout.tsx`
+- F15 botones y cards (hecha): ver `.page.form` y el menú en `Layout.tsx`
+- F14 montar una máquina con la IA (en curso): hecho el borrador con fuentes; faltan fotos (Wikimedia Commons, con crédito) y manual
 - F7 evaluación y README en inglés (hecha). `README.md` es la portada para recruiters; el detalle y los comandos están en `README.es.md`
 
 ## Cómo está organizado `backend/repara/`
@@ -136,6 +137,13 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `dashboard.py` y `pages/Home.tsx` (`/inicio`). Una reparación sigue abierta hasta que se registra otra resuelta de la misma falla; si no decía cuál era, la cierra cualquier otra resuelta de esa máquina.
 - `demo.py` crea un equipo de ejemplo con datos inventados (`Organization.is_demo`), uno por persona. Las firmas dicen "(ejemplo)" y no son de ninguna cuenta: no quitar esa marca. Usa las `key` de `templates.json` y la posición de cada falla.
 - La gráfica es HTML, sin librería. Sus dos colores están validados para daltonismo; si se cambian, hay que volver a comprobarlos.
+
+## Montar una máquina con la IA (F14)
+- `research.py`: `POST /api/research` responde JSON por líneas y no guarda nada. Tres búsquedas a la vez con `llm.search` (`openrouter:web_search`, motor Exa) y otra llamada que escribe el borrador.
+- Las páginas salen de `annotations`, nunca del texto del modelo. `check` quita toda falla que no señale una de ellas: no quitar esa comprobación.
+- Se guarda con `POST /api/machines`, que acepta `issues` y `sources`: todo o nada. `sources` (máquina y falla) solo se pone al crear; editar la falla no lo borra.
+- Límites por día en `chat_usage.researches`: 3 por cuenta, 1 por invitado y 20 entre todos. Un fallo técnico se devuelve; "no encontrada" no, porque ya se pagó. El log dice cuánto costó cada una.
+- El borrador queda en `sessionStorage`, por cuenta, hasta guardarlo o descartarlo.
 
 ## Evaluación (F7)
 - `evaluation/`: 40 preguntas con la respuesta y la página del manual, 6 de ellas sobre algo que el manual no dice. Corre como jobs, con el `Assistant` real, y no gasta las preguntas de nadie.

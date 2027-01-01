@@ -29,6 +29,7 @@ TIMEOUT = 180
 MAX_TOKENS = 16_000
 CHAT_TIMEOUT = 60  # hay alguien esperando
 CHAT_MAX_TOKENS = 5_000
+SEARCH_TIMEOUT = 90
 
 
 _costs: ContextVar[list[float] | None] = ContextVar("costs", default=None)
@@ -163,6 +164,29 @@ async def chat(
             "max_tokens": CHAT_MAX_TOKENS,
         },
         CHAT_TIMEOUT,
+    )
+
+
+async def search(system: str, query: str) -> dict[str, Any]:
+    """Busca en internet. Las páginas encontradas vienen en `annotations` del mensaje."""
+    return await _call(
+        "web_search",
+        {
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": query},
+            ],
+            # La ejecuta OpenRouter: cada búsqueda cuesta $0.007 con hasta 10 resultados.
+            "tools": [
+                {
+                    "type": "openrouter:web_search",
+                    "parameters": {"engine": "exa", "max_results": 8, "max_characters": 4_000},
+                }
+            ],
+            "max_tool_calls": 2,
+            "max_tokens": CHAT_MAX_TOKENS,
+        },
+        SEARCH_TIMEOUT,
     )
 
 

@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import Path
 from pydantic import (
@@ -36,6 +37,21 @@ Short = text_type(100)
 Long = text_type(10_000)
 StepText = text_type(5_000, 1)
 Keyword = text_type(50, 1)
+
+
+def web_address(value: str) -> str:
+    """Se muestra como enlace: nada de `javascript:` ni direcciones sin servidor."""
+    try:
+        parts = urlsplit(value)
+        valid = parts.scheme in ("http", "https") and bool(parts.hostname)
+    except ValueError:
+        valid = False
+    if not valid:
+        raise ValueError("No es una dirección web")
+    return value
+
+
+WebAddress = Annotated[text_type(2_000, 1), AfterValidator(web_address)]
 Difficulty = Literal["easy", "medium", "hard"]
 Id = Annotated[int, Path(ge=1, le=BIGINT_MAX)]
 BodyId = Annotated[int, Field(ge=1, le=BIGINT_MAX)]
@@ -221,6 +237,22 @@ class IssueSave(IssueBase):
     solutions: Annotated[list[SolutionSave], Field(max_length=30)] = []
 
 
+class Source(BaseModel):
+    """Página de internet de donde salió algo."""
+
+    title: text_type(300) = ""
+    url: WebAddress
+
+
+Sources = Annotated[list[Source], Field(max_length=10)]
+
+
+class IssueNew(IssueSave):
+    """Falla que llega junto con su máquina. Las fuentes solo se ponen al crearla."""
+
+    sources: Sources = []
+
+
 class IssuePatch(IssueBase):
     title: Title = None
 
@@ -233,6 +265,7 @@ class IssueOut(Output):
     title: str
     description: str
     keywords: list[str]
+    sources: list[Source] = []
     created_at: datetime
     solutions: list[SolutionOut]
     files: list[FileOut] = []
@@ -254,6 +287,8 @@ class MachineBase(Input):
 class MachineCreate(MachineBase):
     name: Name
     model: Name
+    sources: Sources = []
+    issues: Annotated[list[IssueNew], Field(max_length=20)] = []
 
 
 class MachinePatch(MachineBase):
@@ -327,6 +362,29 @@ class IssueDraft(BaseModel):
     steps: Annotated[list[StepText], Field(min_length=1, max_length=30)]
 
 
+class ResearchedIssue(IssueDraft):
+    sources: Annotated[list[Source], Field(min_length=1)]
+
+
+class MachineDraft(MachineBase):
+    """Máquina montada por la IA, sin guardar."""
+
+    name: Name
+    model: Name
+    sources: list[Source]
+    issues: list[ResearchedIssue]
+
+
+class ResearchQuestion(Input):
+    query: text_type(200, 2)
+    language: Literal["es", "en"] = "en"
+
+
+class ResearchStatus(BaseModel):
+    available: bool
+    remaining: int
+
+
 class MessageOut(Output):
     id: int
     role: Literal["user", "assistant"]
@@ -355,6 +413,7 @@ class MachineOut(MachineInfo):
     can_edit: bool
     can_delete: bool
     description: str | None
+    sources: list[Source] = []
     issues: list[IssueOut]
     files: list[FileOut] = []
 
