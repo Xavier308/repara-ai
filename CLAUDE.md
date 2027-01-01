@@ -98,6 +98,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - El modelo cita `[M1 p45]` o `[F12]`; `cite` lo cambia por `[[1]]` y quita lo que no se le mostró. Nunca enviar una cita sin comprobar. Por eso la respuesta no va palabra por palabra.
 - `propose_issue` no guarda nada: deja un borrador en `ChatMessage.draft` y la pantalla ofrece abrir el formulario ya relleno (`navigate(..., { state: { draft } })`). En un ejemplo, primero lo personaliza.
 - `manual_search.py`: busca palabras en las páginas y secciones, con más peso para las raras, y códigos exactos primero.
+- El SOP del lugar manda sobre el manual del fabricante. Bajo la última respuesta con citas sale siempre ese recordatorio (lo pone la pantalla, no el modelo), y si el SOP está subido, el asistente lo sigue primero. Pedido por Xavier: no quitarlo.
 - Mientras contesta, la pantalla enseña los pasos que el servidor ya terminó, en pasado, y debajo lo que hace ahora. Nunca dejar el último paso como si siguiera en marcha: casi todo el tiempo se va en escribir la respuesta.
 - Límites por día en `chat_usage`: 30 preguntas por cuenta, 10 por invitado y 300 entre todos. Si falla, la pregunta se devuelve.
 - Los tests usan un modelo de mentira (`tests/test_assistant.py`). La calidad con el real se mide en la F7.
