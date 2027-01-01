@@ -4,7 +4,7 @@
 
 Diagnóstico de máquinas con sus propios manuales: historial de fallas, búsqueda híbrida y un asistente que cita manual y página.
 
-**Estado:** se puede entrar como invitado, personalizar ocho máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Los manuales se leen al subirlos, también los escaneados. El asistente contesta preguntas sobre cada máquina citando el manual y la página.
+**Estado:** se puede entrar como invitado, personalizar quince máquinas de ejemplo, añadir las propias y seguir cada reparación paso a paso, en español o inglés y desde el teléfono. Los manuales se leen al subirlos, también los escaneados. El asistente contesta preguntas sobre cada máquina citando el manual y la página.
 
 ## Arquitectura
 
@@ -91,7 +91,7 @@ También hay un repaso con preguntas sacadas del manual. Cada pregunta trae la f
 
 ### Panel
 
-Al entrar se ve primero lo que necesita atención: reparaciones sin resolver y entrenamientos vencidos. Después, el trabajo por semana, las fallas que se repiten y las máquinas que más tiempo quitan. Para verlo lleno sin registrar nada, se puede crear un laboratorio de ejemplo con datos inventados.
+Al entrar se ve primero lo que necesita atención: reparaciones sin resolver y entrenamientos vencidos. Después, el trabajo por semana, las fallas que se repiten y las máquinas que más tiempo quitan. Para verlo lleno sin registrar nada, se puede abrir un laboratorio, una granja de impresión 3D o una planta biofarmacéutica de ejemplo, con datos inventados.
 
 ### Voz
 

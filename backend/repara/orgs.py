@@ -80,7 +80,8 @@ async def list_orgs(session: SessionDep, user: CurrentUser) -> Orgs:
         .order_by(Organization.name, Organization.id)
     )
     orgs = [
-        OrgOut(id=o.id, name=o.name, is_demo=o.is_demo, role=role, members=n) for o, role, n in rows
+        OrgOut(id=o.id, name=o.name, is_demo=o.is_demo, scenario=o.scenario, role=role, members=n)
+        for o, role, n in rows
     ]
     if not user.email:
         return Orgs(orgs=orgs, invitations=[])

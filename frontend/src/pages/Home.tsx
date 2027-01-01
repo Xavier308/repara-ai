@@ -1,10 +1,11 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronRight, CircleAlert, CircleCheck, Clock, GraduationCap } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
+import Scenarios from '@/components/Scenarios';
 import { Failed, Loading } from '@/components/Status';
 import WeekChart from '@/components/WeekChart';
-import { errorText, type Texts, useLanguage } from '@/i18n';
-import { api, type Dashboard } from '@/services/api';
+import { type Texts, useLanguage } from '@/i18n';
+import { api, type Dashboard, type Org } from '@/services/api';
 import { useSession } from '@/session';
 
 /** Panel: lo pendiente primero, y después cómo van las máquinas. */
@@ -25,7 +26,8 @@ export default function Home() {
   const data = query.data;
   const orgs = teams.data?.orgs ?? [];
   const hasDemo = orgs.some((org) => org.is_demo);
-  const showsDemo = hasDemo && scope !== 'mias' && !orgs.some((o) => !o.is_demo && String(o.id) === scope);
+  const current = orgs.find((org) => String(org.id) === scope);
+  const showsDemo = hasDemo && scope !== 'mias' && (!current || current.is_demo);
   const nothing = data.machines === 0 && scope === '';
   return (
     <div className="page home">
@@ -53,10 +55,15 @@ export default function Home() {
         </p>
       )}
       {nothing ? (
-        <Start />
+        <Start orgs={orgs} />
       ) : (
         <>
-          {showsDemo && <p className="demo-note">{t.demoNote}</p>}
+          {showsDemo && (
+            <section className="demo-bar">
+              <Scenarios orgs={orgs} current={current} />
+              <p className="hint">{t.demoNote}</p>
+            </section>
+          )}
           <Attention data={data} />
           <Figures data={data} />
           <section>
@@ -106,50 +113,22 @@ export default function Home() {
         <section className="panel">
           <h2>{t.demoTitle}</h2>
           <p>{t.demoText}</p>
-          <DemoButton />
+          <Scenarios orgs={orgs} />
         </section>
       )}
     </div>
   );
 }
 
-function DemoButton({ primary = false }: { primary?: boolean }) {
-  const { t, language } = useLanguage();
-  const client = useQueryClient();
-  const create = useMutation({
-    mutationFn: () => api.createDemo(language),
-    onSuccess: () => client.invalidateQueries(),
-  });
-  return (
-    <>
-      <div className="actions">
-        <button
-          type="button"
-          className={primary ? 'button primary' : 'button dark'}
-          disabled={create.isPending}
-          onClick={() => create.mutate()}
-        >
-          {create.isPending ? t.creatingDemo : t.seeDemo}
-        </button>
-      </div>
-      {create.isError && (
-        <p className="error" role="alert">
-          {errorText(t, create.error)}
-        </p>
-      )}
-    </>
-  );
-}
-
 /** Quien acaba de llegar no tiene nada que resumir. */
-function Start() {
+function Start({ orgs }: { orgs: Org[] }) {
   const { t } = useLanguage();
   return (
     <div className="home-start">
       <section className="panel">
         <h2>{t.demoTitle}</h2>
         <p>{t.demoText}</p>
-        <DemoButton primary />
+        <Scenarios orgs={orgs} />
       </section>
       <section className="panel">
         <h2>{t.startExample}</h2>

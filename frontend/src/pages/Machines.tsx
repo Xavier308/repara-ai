@@ -9,15 +9,28 @@ import TeamTabs from '@/components/TeamTabs';
 import { useTexts } from '@/i18n';
 import { api, type MachineItem, type Tab } from '@/services/api';
 
+/** En Ejemplos se pueden ver también las propias y las de los equipos. */
+const SHOWN = [
+  { key: '', tab: 'templates' },
+  { key: 'todas', tab: 'all' },
+  { key: 'mias', tab: 'mine' },
+  { key: 'equipos', tab: 'teams' },
+] as const;
+
 export default function Machines({ tab }: { tab: Tab }) {
   const t = useTexts();
   const orgId = Number(useParams().orgId) || undefined;
-  const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs, enabled: orgId !== undefined });
-  const team = teams.data?.orgs.find((org) => org.id === orgId);
   const [params, setParams] = useSearchParams();
   const [deleting, setDeleting] = useState<MachineItem | null>(null);
   const forTeam = tab === 'templates' && Number(params.get('equipo')); // se elige uno para él
-  const keep: Record<string, string> = forTeam ? { equipo: String(forTeam) } : {};
+  const show = tab === 'templates' && !forTeam ? (params.get('ver') ?? '') : '';
+  const listed = SHOWN.find((option) => option.key === show)?.tab ?? tab;
+  const keep: Record<string, string> = {
+    ...(forTeam && { equipo: String(forTeam) }),
+    ...(show && { ver: show }),
+  };
+  const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs, enabled: orgId !== undefined || listed !== tab });
+  const team = teams.data?.orgs.find((org) => org.id === orgId);
   const q = params.get('q') ?? '';
   const page = Math.max(1, Math.trunc(Number(params.get('p'))) || 1);
   const [typed, setTyped] = useState(q);
@@ -29,11 +42,11 @@ export default function Machines({ tab }: { tab: Tab }) {
       setParams({ ...keep, ...(typed.trim() && { q: typed.trim() }) }, { replace: true });
     }, 300);
     return () => clearTimeout(timer);
-  }, [typed, q, setParams]);
+  }, [typed, q, show, setParams]);
 
   const list = useQuery({
-    queryKey: ['machines', tab, orgId, q, page],
-    queryFn: () => api.machines(tab, q, page, orgId),
+    queryKey: ['machines', listed, orgId, q, page],
+    queryFn: () => api.machines(listed, q, page, orgId),
     placeholderData: keepPreviousData,
   });
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / list.data.page_size)) : 1;
@@ -44,7 +57,9 @@ export default function Machines({ tab }: { tab: Tab }) {
   const mine = tab === 'mine';
   const canAdd = mine || (team !== undefined && team.role !== 'learner');
   const empty =
-    tab === 'team'
+    show
+      ? { title: t.nothingHere, text: '' }
+      : tab === 'team'
       ? { title: t.emptyTeam, text: canAdd ? t.emptyTeamText : t.emptyTeamLearner }
       : mine
         ? { title: t.emptyMine, text: t.emptyMineText }
@@ -99,6 +114,21 @@ export default function Machines({ tab }: { tab: Tab }) {
         </div>
       )}
 
+      {tab === 'templates' && !forTeam && (
+        <div className="filters" role="group" aria-label={t.showing}>
+          {SHOWN.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={show === option.key}
+              onClick={() => setParams({ ...(q && { q }), ...(option.key && { ver: option.key }) })}
+            >
+              {t.shown[option.tab]}
+            </button>
+          ))}
+        </div>
+      )}
+
       {list.isPending && <Loading />}
       {list.isError && <Failed error={list.error} retry={list.refetch} />}
       {list.data &&
@@ -108,7 +138,15 @@ export default function Machines({ tab }: { tab: Tab }) {
               <li key={machine.id}>
                 <Link to={`/maquinas/${machine.id}${forTeam ? `?equipo=${forTeam}` : ''}`}>
                   <Nameplate machine={machine} photo={machine.thumbnail_url}>
-                    {machine.used_in.length > 0 && (
+                    {listed !== tab && !machine.is_template && (
+                      <ul className="tags">
+                        <li>
+                          {teams.data?.orgs.find((org) => org.id === machine.org_id)?.name ??
+                            (machine.org_id ? t.team : t.mine)}
+                        </li>
+                      </ul>
+                    )}
+                    {listed === tab && machine.used_in.length > 0 && (
                       <ul className="tags">
                         {machine.used_in.map((used) => (
                           <li key={used.machine_id}>{t.inUse(used.org_name ?? t.mine)}</li>
@@ -149,7 +187,7 @@ export default function Machines({ tab }: { tab: Tab }) {
           <div className="empty">
             <h2>{empty.title}</h2>
             <p>{empty.text}</p>
-            {(canAdd || tab === 'templates') && (
+            {(canAdd || tab === 'templates') && !show && (
               <Link to={canAdd ? `/ejemplos${orgId ? `?equipo=${orgId}` : ''}` : '/maquinas'} className="button dark">
                 {canAdd ? t.seeExamples : t.mine}
               </Link>

@@ -123,7 +123,7 @@ def used_in(user: User) -> Any:
 async def list_machines(
     session: SessionDep,
     user: CurrentUser,
-    tab: Literal["mine", "templates", "team"] = "mine",
+    tab: Literal["mine", "templates", "team", "teams", "all"] = "mine",
     org_id: QueryId = None,
     q: Annotated[text_type(100), Query()] = "",
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
@@ -136,8 +136,13 @@ async def list_machines(
             raise HTTPException(422, "Falta org_id")
         await require_role(session, org_id, user)
         where = [Machine.org_id == org_id]
-    else:
+    elif tab == "templates":
         where = [Machine.is_template]
+    else:
+        teams = select(Membership.org_id).where(Membership.user_id == user.id)
+        where = [Machine.org_id.in_(teams)]
+        if tab == "all":
+            where = [or_(Machine.is_template, Machine.owner_id == user.id, *where)]
     if q:
         columns = (Machine.name, Machine.model, Machine.manufacturer)
         where.append(or_(*(c.icontains(q, autoescape=True) for c in columns)))
@@ -165,7 +170,7 @@ async def list_machines(
     rows = await session.execute(
         select(Machine, issue_count, thumbnail, used_in(user), deletable(user))
         .where(*where)
-        .order_by(Machine.id.desc())
+        .order_by(Machine.is_template, Machine.id.desc())  # los ejemplos, al final
         .limit(page_size)
         .offset((page - 1) * page_size)
     )

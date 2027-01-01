@@ -1525,5 +1525,1414 @@
         "sha256": "bffe9860ae963dd0c025c5d144eb8d32b453ef31c150cea529893a960ea3e217"
       }
     ]
+  },
+  {
+    "key": "prusa-core-one",
+    "name": "Prusa CORE One+",
+    "model": "CORE One+",
+    "series": "CORE One",
+    "manufacturer": "Prusa Research",
+    "category": "3D Printer",
+    "department": "Production",
+    "machine_type": "FDM Printer",
+    "description": "The Prusa CORE One+ is an enclosed CoreXY 3D printer with automatic bed leveling through a load cell in the nozzle.",
+    "issues": [
+      {
+        "key": "CORE1-001",
+        "title": "First Layer Peeling Off",
+        "description": "The first layer doesn't stick to the print sheet.",
+        "keywords": [
+          "CORE1-001",
+          "first layer",
+          "adhesion",
+          "primera capa",
+          "no pega"
+        ],
+        "solutions": [
+          {
+            "title": "Clean the Sheet",
+            "steps": [
+              "Let the sheet cool",
+              "Degrease it with isopropyl alcohol, or wash it with water and dish soap and dry it well",
+              "Check that the sheet type suits the filament",
+              "Never use acetone on textured or satin sheets"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "CORE1-002",
+        "title": "Nozzle Stops Extruding During a Print",
+        "description": "The print goes on but no plastic comes out.",
+        "keywords": [
+          "CORE1-002",
+          "extrusion",
+          "clog",
+          "tangled filament",
+          "filamento enredado",
+          "boquilla tapada"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Filament Path",
+            "steps": [
+              "Check the spool for tangles",
+              "Unload the filament and let the printer cool",
+              "Check the steel filament guide for deformation",
+              "Load the filament again, and if nothing comes out, clear the clog in the nozzle"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "CORE1-003",
+        "title": "Mesh Bed Leveling Fails",
+        "description": "The printer can't finish leveling before the print.",
+        "keywords": [
+          "CORE1-003",
+          "mesh bed leveling",
+          "LoadCell",
+          "nivelación",
+          "cama"
+        ],
+        "solutions": [
+          {
+            "title": "Calibrate Again",
+            "steps": [
+              "Run Auto Home and the Z-axis calibration from the Control menu",
+              "Check that the sheet is seated correctly",
+              "Repeat the LoadCell calibration and start the print again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "CORE1-004",
+        "title": "Homing Failed",
+        "description": "An axis can't reach its home position.",
+        "keywords": [
+          "CORE1-004",
+          "homing",
+          "axis",
+          "Auto Home",
+          "ejes"
+        ],
+        "solutions": [
+          {
+            "title": "Find the Blockage",
+            "steps": [
+              "Run Auto Home and watch each axis",
+              "Turn the printer off and remove whatever blocks the movement",
+              "Run Auto Home again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "CORE1-005",
+        "title": "USB Drive Not Recognized",
+        "description": "The printer doesn't show the drive or its files.",
+        "keywords": [
+          "CORE1-005",
+          "USB",
+          "FAT32",
+          "G-code",
+          "memoria USB"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Drive",
+            "steps": [
+              "Restart the printer",
+              "Use a 4 to 16 GB drive with one FAT32 partition",
+              "Try a short file name, such as model.gcode",
+              "Try another drive, and contact support if none works"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "CORE1-006",
+        "title": "Fan Error",
+        "description": "The printer reports an error in a print-head fan.",
+        "keywords": [
+          "CORE1-006",
+          "fan",
+          "ventilador",
+          "fan error"
+        ],
+        "solutions": [
+          {
+            "title": "Clean the Fans",
+            "steps": [
+              "Turn the printer off",
+              "Check both print-head fans for debris and clean them",
+              "Check the fan cables if the error comes back"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "CORE1-007",
+        "title": "Loose Belts",
+        "description": "Round objects come out oval or layers shift.",
+        "keywords": [
+          "CORE1-007",
+          "belts",
+          "layer shift",
+          "correas",
+          "capas corridas"
+        ],
+        "solutions": [
+          {
+            "title": "Adjust the Tension",
+            "steps": [
+              "Print a round object and check its shape",
+              "Check both belts",
+              "Adjust the tension following Prusa's guide"
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "prusa-core-one.webp",
+    "image_source": {
+      "page": "https://www.prusa3d.com/product/prusa-core-one/",
+      "credit": "Prusa Research"
+    },
+    "manuals": [
+      {
+        "filename": "Prusa CORE One+ - 3D printing handbook.pdf",
+        "url": "https://www.scld.org/wp-content/docs/services/prusa3d_manual_core_one_plus_1_02_en.pdf",
+        "sha256": null
+      }
+    ]
+  },
+  {
+    "key": "hyperforma-sub",
+    "name": "HyPerforma 5:1 S.U.B.",
+    "model": "5:1 Single-Use Bioreactor",
+    "series": "HyPerforma",
+    "manufacturer": "Thermo Scientific",
+    "category": "Bioprocessing",
+    "department": "Upstream",
+    "machine_type": "Single-Use Bioreactor",
+    "description": "The HyPerforma 5:1 is a stirred bioreactor for cell culture with a single-use bag, in sizes from 50 to 2,000 liters. The steel tank has a water jacket, load cells and a mixing motor.",
+    "issues": [
+      {
+        "key": "SUB-001",
+        "title": "Temperature Below Target or Slow to Respond",
+        "description": "The culture doesn't reach the setpoint or takes too long.",
+        "keywords": [
+          "SUB-001",
+          "temperature",
+          "RTD",
+          "thermowell",
+          "TCU",
+          "temperatura"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Heating Loop",
+            "steps": [
+              "Check that the RTD is fully seated in the thermowell and that the thermowell has glycerol",
+              "Check that the temperature control unit is running with all ball valves open",
+              "Check that there is enough media to touch the heated area"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "SUB-002",
+        "title": "Erratic Dissolved Oxygen Readings",
+        "description": "The DO signal jumps without a change in the process.",
+        "keywords": [
+          "SUB-002",
+          "DO",
+          "dissolved oxygen",
+          "PID",
+          "oxígeno disuelto"
+        ],
+        "solutions": [
+          {
+            "title": "Stabilize the Signal",
+            "steps": [
+              "Tune the controller's PID values for the working volume",
+              "Add a grounding lead between the tank and the DO probe or the sample line connector"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "SUB-003",
+        "title": "Low or Slow Dissolved Oxygen Readings",
+        "description": "DO reads lower than expected or reacts late.",
+        "keywords": [
+          "SUB-003",
+          "DO",
+          "sparger",
+          "probe calibration",
+          "sonda",
+          "calibración"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Probe and the Gas",
+            "steps": [
+              "Check the condition of the probe and its zero and span calibration",
+              "Check the gas flow",
+              "Inspect the sparger lines for restrictions"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "SUB-004",
+        "title": "pH Reading Out of Range",
+        "description": "The pH value is doubtful or outside the range.",
+        "keywords": [
+          "SUB-004",
+          "pH",
+          "CO2",
+          "off-line sample",
+          "muestra"
+        ],
+        "solutions": [
+          {
+            "title": "Verify the Probe",
+            "steps": [
+              "Compare the probe with an off-line sample",
+              "Correct the probe calibration if they differ",
+              "Adjust the pH with CO2, bicarbonate or liquid titrant, as the batch record allows"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "SUB-005",
+        "title": "Too Much Foam in the Headspace",
+        "description": "Foam rises toward the exhaust filter.",
+        "keywords": [
+          "SUB-005",
+          "foam",
+          "antifoam",
+          "espuma",
+          "exhaust filter"
+        ],
+        "solutions": [
+          {
+            "title": "Control the Foam",
+            "steps": [
+              "Reduce the air sparge rate",
+              "Add antifoam if the process allows it",
+              "Keep foam away from the exhaust filter, because a blocked filter can burst the bag"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "SUB-006",
+        "title": "Bag Seems Too Tight",
+        "description": "The BioProcess Container is inflated more than normal.",
+        "keywords": [
+          "SUB-006",
+          "BPC",
+          "pressure",
+          "exhaust filter",
+          "bolsa",
+          "presión"
+        ],
+        "solutions": [
+          {
+            "title": "Relieve the Pressure",
+            "steps": [
+              "Check that the container is venting",
+              "Reduce the overlay and sparge gas flow",
+              "Inspect the exhaust filter for a blockage"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "SUB-007",
+        "title": "Sparger Not Working",
+        "description": "Gas is flowing but no bubbles come out of the sparger.",
+        "keywords": [
+          "SUB-007",
+          "sparger",
+          "gas",
+          "membrane",
+          "difusor"
+        ],
+        "solutions": [
+          {
+            "title": "Clear the Sparger",
+            "steps": [
+              "Run gas through the sparger for several minutes to push out liquid behind the membrane",
+              "If that doesn't work, raise the flow briefly within the limits in the user's guide"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "SUB-008",
+        "title": "System Doesn't Turn On",
+        "description": "The hardware has no power.",
+        "keywords": [
+          "SUB-008",
+          "power",
+          "emergency stop",
+          "breaker",
+          "no enciende"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Power",
+            "steps": [
+              "Check the wall plug, the main disconnect and the emergency stop",
+              "Check the facility breaker",
+              "Have qualified staff check the fuses in the controller's electrical box",
+              "Keep the system on its own circuit"
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "hyperforma-sub.webp",
+    "image_source": {
+      "page": "https://www.thermofisher.com",
+      "credit": "Thermo Fisher Scientific"
+    },
+    "manuals": [
+      {
+        "filename": "HyPerforma 5-1 Single-Use Bioreactor - User guide.pdf",
+        "url": "https://documents.thermofisher.com/TFS-Assets/BPD/manuals/5to1-single-use-bioreactor-users-guide.pdf",
+        "sha256": null
+      }
+    ]
+  },
+  {
+    "key": "tuttnauer-labsci",
+    "name": "Tuttnauer LABSCI 11L",
+    "model": "LABSCI 11L",
+    "series": "LABSCI",
+    "manufacturer": "Tuttnauer",
+    "category": "Sterilization",
+    "department": "Support Services",
+    "machine_type": "Laboratory Autoclave",
+    "description": "The Tuttnauer LABSCI 11L is an electronic laboratory autoclave that sterilizes with steam. It is not a medical device.",
+    "issues": [
+      {
+        "key": "LABSCI-001",
+        "title": "Low Temp During Sterilization",
+        "description": "The temperature fell below the sterilization temperature and the cycle failed.",
+        "keywords": [
+          "LABSCI-001",
+          "Low Temp",
+          "temperature",
+          "temperatura baja",
+          "esterilización"
+        ],
+        "solutions": [
+          {
+            "title": "Repeat the Cycle",
+            "steps": [
+              "Treat the load as not sterile",
+              "Wait for the end of the cycle before you open the door",
+              "Run a new cycle",
+              "Call service if the error comes back"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "LABSCI-002",
+        "title": "Heat Time Error",
+        "description": "The chamber didn't reach the temperature in the time allowed.",
+        "keywords": [
+          "LABSCI-002",
+          "Heat Time Error",
+          "overload",
+          "sobrecarga"
+        ],
+        "solutions": [
+          {
+            "title": "Reduce the Load",
+            "steps": [
+              "Treat the load as not sterile",
+              "Check that the chamber isn't overloaded",
+              "Run a new cycle with a smaller load"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "LABSCI-003",
+        "title": "Low Vacuum",
+        "description": "The autoclave didn't reach the vacuum level within 20 minutes of air removal.",
+        "keywords": [
+          "LABSCI-003",
+          "Low Vacuum",
+          "air removal",
+          "vacío"
+        ],
+        "solutions": [
+          {
+            "title": "Repeat the Cycle",
+            "steps": [
+              "Run a new cycle",
+              "Call service if the message comes back"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "LABSCI-004",
+        "title": "Mineral-Free Water Reservoir Empty",
+        "description": "The level electrode doesn't detect water in the reservoir.",
+        "keywords": [
+          "LABSCI-004",
+          "reservoir",
+          "mineral free water",
+          "tanque de agua vacío"
+        ],
+        "solutions": [
+          {
+            "title": "Refill the Reservoir",
+            "steps": [
+              "Refill the reservoir with mineral-free water",
+              "Start the cycle again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "LABSCI-005",
+        "title": "No Water",
+        "description": "The chamber electrode didn't detect water in time.",
+        "keywords": [
+          "LABSCI-005",
+          "No Water",
+          "electrode",
+          "inlet filter",
+          "electrodo",
+          "sin agua"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Water Supply",
+            "steps": [
+              "Check the supply of mineral-free water",
+              "Check the inlet filter",
+              "Turn the autoclave off, let it cool and clean the electrode"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "LABSCI-006",
+        "title": "Door Is Open During the Cycle",
+        "description": "The door opened or its switch lost contact while the cycle was running.",
+        "keywords": [
+          "LABSCI-006",
+          "door",
+          "puerta abierta",
+          "cycle failed"
+        ],
+        "solutions": [
+          {
+            "title": "Close the Door and Repeat",
+            "steps": [
+              "Treat the load as not sterile",
+              "Close the door completely",
+              "Run a new cycle"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "LABSCI-007",
+        "title": "Analog Input Error",
+        "description": "A temperature or pressure sensor is disconnected or out of range.",
+        "keywords": [
+          "LABSCI-007",
+          "Analog Input Error",
+          "sensor",
+          "servicio"
+        ],
+        "solutions": [
+          {
+            "title": "Call Service",
+            "steps": [
+              "Don't use the autoclave",
+              "Write down the message and the cycle number",
+              "Call authorized service"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "LABSCI-008",
+        "title": "Periodical Check Time Exceeded",
+        "description": "The scheduled maintenance date has passed.",
+        "keywords": [
+          "LABSCI-008",
+          "maintenance due",
+          "Periodical check",
+          "mantenimiento vencido"
+        ],
+        "solutions": [
+          {
+            "title": "Schedule the Maintenance",
+            "steps": [
+              "Call authorized service for the periodic maintenance",
+              "Follow your site's procedure to take the equipment out of use if its qualification expired"
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "tuttnauer-labsci.webp",
+    "image_source": {
+      "page": "https://tuttnauer.com",
+      "credit": "Tuttnauer"
+    },
+    "manuals": [
+      {
+        "filename": "Tuttnauer LABSCI 11L - Operation and maintenance manual.pdf",
+        "url": "https://tuttnauer.com/sites/default/files/2026-03/MAN205-0450004EN%20Rev.%20O%2815%29LABSCI-s.pdf",
+        "sha256": null
+      }
+    ]
+  },
+  {
+    "key": "thermo-tsx",
+    "name": "Thermo TSX -80 Freezer",
+    "model": "TSX60086",
+    "series": "TSX",
+    "manufacturer": "Thermo Scientific",
+    "category": "Cold Storage",
+    "department": "Cell Banking",
+    "machine_type": "Ultra-Low Temperature Freezer",
+    "description": "The Thermo Scientific TSX is an ultra-low temperature freezer that stores samples between -50 and -86 °C. Its alarms warn about temperature, door, power and battery.",
+    "issues": [
+      {
+        "key": "TSX-001",
+        "title": "Warm Alarm",
+        "description": "The cabinet went above the warm alarm setpoint.",
+        "keywords": [
+          "TSX-001",
+          "warm alarm",
+          "temperature",
+          "alarma de temperatura alta",
+          "congelador"
+        ],
+        "solutions": [
+          {
+            "title": "Recover the Temperature",
+            "steps": [
+              "Check that the door is closed and latched",
+              "Check whether warm material was just loaded or the door was open for long",
+              "Check the filter, the condenser and the room temperature",
+              "If it keeps warming up, move the contents to a backup freezer and call service"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "TSX-002",
+        "title": "Door Open Alarm",
+        "description": "The door has been open for more than 3 minutes.",
+        "keywords": [
+          "TSX-002",
+          "door open",
+          "puerta abierta",
+          "latch"
+        ],
+        "solutions": [
+          {
+            "title": "Close the Door",
+            "steps": [
+              "Close the door and latch it fully",
+              "Clear any frost from the gasket if it doesn't close"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "TSX-003",
+        "title": "Clean Filter Alarm",
+        "description": "The freezer asks you to clean the condenser filter.",
+        "keywords": [
+          "TSX-003",
+          "clean filter",
+          "condenser",
+          "limpiar filtro",
+          "condensador"
+        ],
+        "solutions": [
+          {
+            "title": "Clean the Filter",
+            "steps": [
+              "Open the grille door and remove the filters",
+              "Shake out the dust and rinse them in clean water",
+              "Shake off the water, put the filters back and close the door",
+              "Vacuum the condenser every 6 months"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "TSX-004",
+        "title": "Power Failure Alarm",
+        "description": "The freezer is running on its battery.",
+        "keywords": [
+          "TSX-004",
+          "power failure",
+          "breaker",
+          "sin corriente",
+          "batería"
+        ],
+        "solutions": [
+          {
+            "title": "Restore the Power",
+            "steps": [
+              "Keep the door closed",
+              "Check the plug, the breaker and the supply voltage",
+              "If the power doesn't return soon, follow your site's plan to move the contents"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "TSX-005",
+        "title": "System Battery Low",
+        "description": "The battery voltage is low or its replacement date has passed.",
+        "keywords": [
+          "TSX-005",
+          "battery",
+          "batería baja",
+          "PM expiry"
+        ],
+        "solutions": [
+          {
+            "title": "Replace the Battery",
+            "steps": [
+              "Replace the battery",
+              "Reset the battery timer"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "TSX-006",
+        "title": "Doesn't Reach the Setpoint",
+        "description": "The freezer stays above the temperature you set.",
+        "keywords": [
+          "TSX-006",
+          "setpoint",
+          "no enfría",
+          "failure to reach setpoint"
+        ],
+        "solutions": [
+          {
+            "title": "Look for the Cause",
+            "steps": [
+              "Give it time to stabilize after loading or opening the door",
+              "Check for a hot room, a dirty condenser or blocked airflow",
+              "Check the gasket for leaks",
+              "Call service if it goes on"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "TSX-007",
+        "title": "Frost Keeps the Door from Sealing",
+        "description": "Ice on the gasket or the inner doors stops the door from closing well.",
+        "keywords": [
+          "TSX-007",
+          "frost",
+          "gasket",
+          "defrost",
+          "escarcha",
+          "junta"
+        ],
+        "solutions": [
+          {
+            "title": "Remove the Frost",
+            "steps": [
+              "Scrape the frost off and wipe the gasket with a soft cloth",
+              "Check the gasket for tears",
+              "Defrost once a year, or when the ice is thicker than 3/8 inch, with the contents in another freezer"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "TSX-008",
+        "title": "Control Probe Failure",
+        "description": "The freezer can't show the cabinet temperature.",
+        "keywords": [
+          "TSX-008",
+          "probe failure",
+          "control probe",
+          "sonda"
+        ],
+        "solutions": [
+          {
+            "title": "Call Service",
+            "steps": [
+              "Check the contents with an independent thermometer",
+              "Move the contents to a backup freezer if you can't confirm the temperature",
+              "Call service"
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "thermo-tsx.webp",
+    "image_source": {
+      "page": "https://www.thermofisher.com",
+      "credit": "Thermo Fisher Scientific"
+    },
+    "manuals": [
+      {
+        "filename": "Thermo TSX - Installation and operation.pdf",
+        "url": "https://documents.thermofisher.com/TFS-Assets/LPD/manuals/TSX%20User%20Manual%20EN_revM.pdf",
+        "sha256": null
+      }
+    ]
+  },
+  {
+    "key": "snapmaker-u1",
+    "name": "Snapmaker U1",
+    "model": "U1",
+    "series": null,
+    "manufacturer": "Snapmaker",
+    "category": "3D Printer",
+    "department": "Production",
+    "machine_type": "FDM Printer",
+    "description": "The Snapmaker U1 is an FDM 3D printer with four toolheads that it swaps during a print, so each one keeps its own filament loaded.",
+    "issues": [
+      {
+        "key": "U1-001",
+        "title": "Filament Not Detected by the Feeder",
+        "description": "The feeder light stays off after you insert the filament.",
+        "keywords": [
+          "U1-001",
+          "filament",
+          "feeder",
+          "filamento",
+          "alimentador"
+        ],
+        "solutions": [
+          {
+            "title": "Insert the Filament Again",
+            "steps": [
+              "Take the filament out of the feeder",
+              "Cut off the bent or curled end with the diagonal pliers",
+              "Insert it again until the feeder light turns on"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U1-002",
+        "title": "Poor Electrical Contact at a Toolhead Cable",
+        "description": "A toolhead isn't recognized or drops out because its cable isn't fastened well.",
+        "keywords": [
+          "U1-002",
+          "toolhead",
+          "cable",
+          "contact",
+          "cabezal",
+          "falso contacto"
+        ],
+        "solutions": [
+          {
+            "title": "Fasten the Cable",
+            "steps": [
+              "Turn the printer off; never plug or unplug cables with the power on",
+              "Check both ends of the toolhead cable",
+              "On the machine side use two M2.5 x 16 screws, and on the toolhead two ST2.6 x 10 screws",
+              "Don't mix screw types, because that causes poor contact"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U1-003",
+        "title": "Toolhead Doesn't Seat on the Rack",
+        "description": "A toolhead isn't held firmly or the red mark on its slider is still visible.",
+        "keywords": [
+          "U1-003",
+          "toolhead",
+          "slider",
+          "parking",
+          "cabezal",
+          "deslizador"
+        ],
+        "solutions": [
+          {
+            "title": "Seat the Toolhead",
+            "steps": [
+              "Move the slider to its end position with the hex key if needed",
+              "Insert the rear dowel and then the side dowel, until the magnets hold the toolhead",
+              "Check that the red mark is no longer visible",
+              "Don't pick up or return toolheads by moving the swapper by hand"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U1-004",
+        "title": "Heated Bed Doesn't Move on the Z Axis",
+        "description": "The bed can't move during the first setup.",
+        "keywords": [
+          "U1-004",
+          "Z axis",
+          "bed",
+          "transport screws",
+          "eje Z",
+          "tornillos de transporte"
+        ],
+        "solutions": [
+          {
+            "title": "Remove the Transport Parts",
+            "steps": [
+              "Turn the printer off",
+              "Remove the 3 screws that lock the Z axis",
+              "Remove the 6 screws of the support brackets, and take the brackets out",
+              "Take out the remaining padding and tape"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U1-005",
+        "title": "Loose Belts",
+        "description": "Vibration and changes in temperature during shipping can loosen the belts.",
+        "keywords": [
+          "U1-005",
+          "belts",
+          "tension",
+          "correas",
+          "tensión"
+        ],
+        "solutions": [
+          {
+            "title": "Tension the Belts Again",
+            "steps": [
+              "Loosen the two belt screws about two turns, without removing them",
+              "Move the toolhead swapper along its path for about two cycles",
+              "Tighten the two screws again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U1-006",
+        "title": "Printer Doesn't Appear in the Snapmaker App",
+        "description": "The app can't bind the printer.",
+        "keywords": [
+          "U1-006",
+          "Wi-Fi",
+          "2.4 GHz",
+          "app",
+          "QR code",
+          "conexión"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Network",
+            "steps": [
+              "Connect the printer and the phone to the same 2.4 GHz Wi-Fi network",
+              "In the app, go to Device and then Scan QR Code to Bind",
+              "Scan the code on the printer's screen"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U1-007",
+        "title": "Print Stuck to the Sheet",
+        "description": "The finished part doesn't come off the PEI sheet.",
+        "keywords": [
+          "U1-007",
+          "PEI sheet",
+          "remove print",
+          "pieza pegada",
+          "lámina"
+        ],
+        "solutions": [
+          {
+            "title": "Cool and Bend the Sheet",
+            "steps": [
+              "Wait until the nozzle and the bed are at room temperature",
+              "Take out the PEI sheet",
+              "Bend it slightly until the part comes off"
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "snapmaker-u1.webp",
+    "image_source": {
+      "page": "https://www.snapmaker.com",
+      "credit": "Snapmaker"
+    },
+    "manuals": [
+      {
+        "filename": "Snapmaker U1 - Quick start guide.pdf",
+        "url": null,
+        "sha256": "e399d19becf35a9d7d4e778f29a68c1d357fc6069b0202fba4421edbadc66723"
+      }
+    ]
+  },
+  {
+    "key": "vitros-eciq",
+    "name": "Vitros ECiQ",
+    "model": "ECiQ",
+    "series": "VITROS",
+    "manufacturer": "Ortho Clinical Diagnostics",
+    "category": "Clinical Laboratory",
+    "department": "Immunoassay",
+    "machine_type": "Immunodiagnostic Analyzer",
+    "description": "The Vitros ECi/ECiQ is an immunoassay analyzer that uses chemiluminescence. It runs tests such as troponin I and TSH, in random access, batch or STAT.",
+    "issues": [
+      {
+        "key": "ECIQ-001",
+        "title": "Code NF: No Fluid Detected",
+        "description": "The sample metering subsystem didn't detect any sample fluid.",
+        "keywords": [
+          "ECIQ-001",
+          "NF",
+          "no fluid",
+          "fibrin",
+          "fibrina",
+          "muestra"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Sample",
+            "steps": [
+              "Check that the container has enough sample",
+              "Look for fibrin in the sample",
+              "Check for fibrin in the sample metering subsystem",
+              "Process the sample again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ECIQ-002",
+        "title": "Code DE: Drop Error",
+        "description": "The sample wasn't dispensed correctly from the tip.",
+        "keywords": [
+          "ECIQ-002",
+          "DE",
+          "drop error",
+          "fibrin",
+          "tip",
+          "punta"
+        ],
+        "solutions": [
+          {
+            "title": "Check for Fibrin",
+            "steps": [
+              "Look for fibrin in the sample",
+              "Check for fibrin in the sample metering subsystem",
+              "Process the sample again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ECIQ-003",
+        "title": "Codes CE or NC: Calibration Expired or Missing",
+        "description": "CE marks results from an assay whose calibration expired. NC means the assay isn't calibrated and no result is reported.",
+        "keywords": [
+          "ECIQ-003",
+          "CE",
+          "NC",
+          "calibration expired",
+          "calibración vencida"
+        ],
+        "solutions": [
+          {
+            "title": "Calibrate the Assay",
+            "steps": [
+              "Find the assay with the code",
+              "Calibrate it",
+              "Process quality controls and the samples again as your laboratory's procedure requires"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ECIQ-004",
+        "title": "Codes II or NI: Not Enough Reagent or Wells",
+        "description": "There wasn't enough inventory of wells or reagents for the assay.",
+        "keywords": [
+          "ECIQ-004",
+          "II",
+          "NI",
+          "inventory",
+          "reagent pack",
+          "inventario",
+          "reactivo"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Inventory",
+            "steps": [
+              "Open Reagent Management and then View Supplies",
+              "Check the inventory of the assay that was marked",
+              "Load a new reagent pack",
+              "Process the sample again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ECIQ-005",
+        "title": "Code NT: No Tip in the Tray",
+        "description": "The universal sample tray doesn't have a tip for the sample.",
+        "keywords": [
+          "ECIQ-005",
+          "NT",
+          "no tip",
+          "sample tray",
+          "puntas",
+          "bandeja"
+        ],
+        "solutions": [
+          {
+            "title": "Add Tips",
+            "steps": [
+              "Add tips to the sample tray",
+              "Process the sample again"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ECIQ-006",
+        "title": "Code IT: Incubator Temperature Out of Range",
+        "description": "The incubator temperature is outside specifications.",
+        "keywords": [
+          "ECIQ-006",
+          "IT",
+          "incubator",
+          "temperature",
+          "incubador",
+          "temperatura"
+        ],
+        "solutions": [
+          {
+            "title": "Check the Temperature",
+            "steps": [
+              "Read the condition codes on the status console for causes and actions",
+              "Open environmental monitoring and look for temperatures out of range",
+              "Hold the affected results until the cause is solved"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ECIQ-007",
+        "title": "Code LS: Automatic Reagent Lot Switch",
+        "description": "The system changed to another reagent lot because the previous one ran out.",
+        "keywords": [
+          "ECIQ-007",
+          "LS",
+          "lot switch",
+          "quality control",
+          "cambio de lote"
+        ],
+        "solutions": [
+          {
+            "title": "Verify the New Lot",
+            "steps": [
+              "Check that quality controls were processed with the new lot",
+              "If they weren't, process them before you report results",
+              "Follow your laboratory's procedure for lot changes"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ECIQ-008",
+        "title": "Liquid Waste Bottle Full",
+        "description": "The liquid waste bottle holds 5 liters and has to be emptied before sampling can go on.",
+        "keywords": [
+          "ECIQ-008",
+          "liquid waste",
+          "waste bottle",
+          "desecho líquido",
+          "botella"
+        ],
+        "solutions": [
+          {
+            "title": "Empty the Liquid Waste",
+            "steps": [
+              "Wait until no samples are being metered and no assays are in process",
+              "Open the front doors and move the upper and then the lower toggle switch to Off",
+              "Pull the liquid supply tray out and disconnect the tubes from the waste bottle",
+              "Inspect the tubes for cracks, leaks or discoloration",
+              "Dispose of the liquid following local rules, and reassemble as the operator's guide shows"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ECIQ-009",
+        "title": "System Needs a Reset",
+        "description": "A condition message on the status console asks for a system reset.",
+        "keywords": [
+          "ECIQ-009",
+          "reset",
+          "status console",
+          "reiniciar",
+          "condition message"
+        ],
+        "solutions": [
+          {
+            "title": "Reset the System",
+            "steps": [
+              "Follow steps 1 to 5 of the normal shutdown",
+              "Open the right front door and press the Reset button",
+              "Close the door and wait for the system to start",
+              "Use the emergency shutdown only if a normal one isn't possible, because it can damage the fixed disk"
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "vitros-eciq.webp",
+    "image_source": {
+      "page": "https://www.quidelortho.com/us/en/products/vitros-systems/vitros-eciq-immunodiagnostic-system",
+      "credit": "QuidelOrtho"
+    },
+    "manuals": [
+      {
+        "filename": "Vitros ECiQ - Operators guide.pdf",
+        "url": null,
+        "sha256": "570398d50711c24dc47c39bd41f628109279b84c3b00747bd8a31b34313cd8c8"
+      }
+    ]
+  },
+  {
+    "key": "mission-u500",
+    "name": "Mission U500",
+    "model": "U500",
+    "series": "Mission",
+    "manufacturer": "ACON Laboratories",
+    "category": "Clinical Laboratory",
+    "department": "Urinalysis",
+    "machine_type": "Urine Analyzer",
+    "description": "The Mission U500 is a semi-automatic reflectance photometer that reads urinalysis reagent strips. It reads a strip every 7 seconds, up to 500 tests per hour, and stores 2,000 results.",
+    "issues": [
+      {
+        "key": "U500-001",
+        "title": "Strip Type Error",
+        "description": "The strip on the platform doesn't match the strip type selected on the analyzer.",
+        "keywords": [
+          "U500-001",
+          "strip type",
+          "reagent strip",
+          "Error Tipo Tira",
+          "tira reactiva"
+        ],
+        "solutions": [
+          {
+            "title": "Match the Strip Type",
+            "steps": [
+              "Check the strip type on the canister label",
+              "From the Main Menu, open Strip Type and select the same one",
+              "Confirm the strips are Mission strips and that every pad was dipped in the sample",
+              "If you are running the calibration strip, select the QC test mode",
+              "Run a new strip"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U500-002",
+        "title": "Dry Strip",
+        "description": "The analyzer reports a dry strip because one or more pads didn't get wet.",
+        "keywords": [
+          "U500-002",
+          "dry strip",
+          "pads",
+          "Tira Seca",
+          "almohadillas"
+        ],
+        "solutions": [
+          {
+            "title": "Repeat with a New Strip",
+            "steps": [
+              "Mix the urine sample well",
+              "Dip every pad of a new strip for 2 seconds",
+              "Draw the edge of the strip along the container and blot it on absorbent paper",
+              "Place the strip on the platform with the pads facing up"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U500-003",
+        "title": "Waste Tray Full",
+        "description": "The analyzer beeps and stops taking strips. The warning starts when more than 140 strips are in the tray.",
+        "keywords": [
+          "U500-003",
+          "waste tray",
+          "Depósito de Basura Lleno",
+          "waste full"
+        ],
+        "solutions": [
+          {
+            "title": "Empty the Waste Tray",
+            "steps": [
+              "Wait until the last strip has been processed, and leave the analyzer on",
+              "Put on gloves and pull out the strip platform and waste tray",
+              "Discard the used strips following local biohazard rules",
+              "Push the tray back in until it is flush with the cover"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U500-004",
+        "title": "Strip Platform Out of Place",
+        "description": "An error says the strip platform was removed or isn't seated.",
+        "keywords": [
+          "U500-004",
+          "strip platform",
+          "Error en el Retiro de la Plataforma",
+          "plataforma de la tira"
+        ],
+        "solutions": [
+          {
+            "title": "Seat the Platform",
+            "steps": [
+              "Check that the optical read head is back in its center position",
+              "Push the platform and waste tray in until they are flush with the outer cover"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U500-005",
+        "title": "Internal Printer Not Printing",
+        "description": "Results show on the screen but nothing comes out of the built-in printer, or it reports no paper.",
+        "keywords": [
+          "U500-005",
+          "printer",
+          "paper",
+          "impresora",
+          "papel"
+        ],
+        "solutions": [
+          {
+            "title": "Reload the Paper",
+            "steps": [
+              "Open the printer cover and take out the roll",
+              "Load the roll so it prints on the outer side",
+              "Feed about 10 cm of paper through and close the cover"
+            ]
+          },
+          {
+            "title": "Check the Print Setting",
+            "steps": [
+              "From the Main Menu, open System Setup",
+              "Set the print option to Internal and save"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U500-006",
+        "title": "Touchscreen Not Responding Correctly",
+        "description": "The screen ignores touches or registers them in the wrong place.",
+        "keywords": [
+          "U500-006",
+          "touchscreen",
+          "calibration",
+          "Pantalla Táctil",
+          "calibrar"
+        ],
+        "solutions": [
+          {
+            "title": "Recalibrate the Touchscreen",
+            "steps": [
+              "Turn the analyzer off and on",
+              "Before the first screen appears, touch anywhere on the screen",
+              "Lift your finger and press each + sign as it moves around the screen",
+              "Use only your finger; hard objects damage the screen"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U500-007",
+        "title": "Blank Screen or Electronic Self-Test Failure",
+        "description": "The analyzer doesn't start, or the electronic self-test fails.",
+        "keywords": [
+          "U500-007",
+          "no power",
+          "fuse",
+          "fusible",
+          "self-test",
+          "pantalla sin imagen"
+        ],
+        "solutions": [
+          {
+            "title": "Check Power and Fuse",
+            "steps": [
+              "Check that the power cord is firmly connected and the switch is on",
+              "Turn the analyzer off and unplug it",
+              "Open the fuse cover on the back and check the fuse",
+              "Replace a damaged fuse with a new 2.0 A fuse, close the cover and turn the analyzer on"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "U500-008",
+        "title": "Mechanical Self-Test Failure",
+        "description": "The mechanical self-test fails at power-on.",
+        "keywords": [
+          "U500-008",
+          "self-test",
+          "mechanical",
+          "examen mecánico",
+          "obstrucción"
+        ],
+        "solutions": [
+          {
+            "title": "Clear the Strip Path",
+            "steps": [
+              "Remove anything blocking the strip platform",
+              "Keep your hands off the platform while it moves",
+              "Turn the analyzer off and on to repeat the self-test"
+            ]
+          }
+        ]
+      }
+    ],
+    "image": "mission-u500.webp",
+    "image_source": {
+      "page": "https://www.aconlabs.com",
+      "credit": "ACON Laboratories"
+    },
+    "manuals": [
+      {
+        "filename": "Mission U500 - Manual de instrucciones.pdf",
+        "url": null,
+        "sha256": "ea81c7db905200e0d36f5185e15b9832e50242b118b0f3cab0773298d9ee0129"
+      }
+    ]
   }
 ]

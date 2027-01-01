@@ -25,7 +25,7 @@ It works in English and Spanish, and on a phone.
 - **Prints QR labels** that open a machine's page when scanned.
 - **Shows what needs attention**: unsolved repairs, expired training, recurring issues.
 
-To see it with data, enter as a guest and create the sample lab from Home.
+To see it with data, enter as a guest and pick a clinical lab, a 3D print farm or a biopharma plant on Home.
 
 ![Dashboard with unsolved repairs, expired training and work per week](docs/dashboard.png)
 

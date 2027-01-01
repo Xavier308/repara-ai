@@ -22,7 +22,7 @@ from repara.manuals import DATA, enqueue_manual, manual_key
 from repara.models import File, Issue, Machine, Solution, Step
 from repara.sections import index_missing
 
-NOT_COLUMNS = {"key", "issues", "image", "manuals"}
+NOT_COLUMNS = {"key", "issues", "image", "image_source", "manuals"}
 LOCK = 7_246_001  # evita que dos deploys simultáneos corran el seed a la vez
 
 
@@ -66,6 +66,7 @@ async def seed_files(session: AsyncSession, machine: Machine, data: dict[str, An
                 mime="image/webp",
                 size=(storage.MEDIA_DIR / image).stat().st_size,
                 status="ready",
+                source=data.get("image_source"),
             )
             .on_conflict_do_nothing(index_elements=["storage_key"])
         )

@@ -1,0 +1,602 @@
+[
+  {
+    "key": "lab",
+    "name": {
+      "es": "Laboratorio de ejemplo",
+      "en": "Sample lab"
+    },
+    "training": {
+      "machine": "vitros-250",
+      "items": {
+        "es": [
+          [
+            "Seguridad",
+            "Apagar el equipo en una emergencia"
+          ],
+          [
+            "Diario",
+            "Encender el equipo y revisar los avisos"
+          ],
+          [
+            "Diario",
+            "Cambiar el fluido de referencia"
+          ],
+          [
+            "Mensual",
+            "Limpiar el incubador"
+          ],
+          [
+            "Fallas",
+            "Resolver un error de lectura del cartucho"
+          ]
+        ],
+        "en": [
+          [
+            "Safety",
+            "Shut the analyzer down in an emergency"
+          ],
+          [
+            "Daily",
+            "Start the analyzer and check its messages"
+          ],
+          [
+            "Daily",
+            "Replace the reference fluid"
+          ],
+          [
+            "Monthly",
+            "Clean the incubator"
+          ],
+          [
+            "Faults",
+            "Clear a cartridge reading error"
+          ]
+        ]
+      }
+    },
+    "log": [
+      {
+        "machine": "vitros-250",
+        "days": 80,
+        "issue": null,
+        "minutes": 25,
+        "resolved": true,
+        "es": "Limpieza mensual del incubador",
+        "en": "Monthly incubator cleaning"
+      },
+      {
+        "machine": "vitros-250",
+        "days": 66,
+        "issue": "VITROS-006",
+        "minutes": 40,
+        "resolved": true,
+        "es": "Se recalibró la pantalla y respondió",
+        "en": "Recalibrated the screen and it responded"
+      },
+      {
+        "machine": "vitros-250",
+        "days": 47,
+        "issue": "VITROS-001",
+        "minutes": 15,
+        "resolved": true,
+        "es": "Se limpió el lector de códigos",
+        "en": "Cleaned the bar code reader"
+      },
+      {
+        "machine": "vitros-250",
+        "days": 33,
+        "issue": "VITROS-001",
+        "minutes": 20,
+        "resolved": true,
+        "es": "Se cambió el cartucho dañado",
+        "en": "Replaced the damaged cartridge"
+      },
+      {
+        "machine": "vitros-250",
+        "days": 19,
+        "issue": null,
+        "minutes": 30,
+        "resolved": true,
+        "es": "Cambio del fluido de referencia",
+        "en": "Replaced the reference fluid"
+      },
+      {
+        "machine": "vitros-250",
+        "days": 12,
+        "issue": "VITROS-001",
+        "minutes": 35,
+        "resolved": true,
+        "es": "Volvió a fallar; se ajustó el lector",
+        "en": "Failed again; adjusted the reader"
+      },
+      {
+        "machine": "vitros-250",
+        "days": 3,
+        "issue": "VITROS-006",
+        "minutes": 45,
+        "resolved": false,
+        "es": "La pantalla no responde en una esquina",
+        "en": "One corner of the screen doesn't respond"
+      },
+      {
+        "machine": "vitros-eciq",
+        "days": 73,
+        "issue": "ECIQ-001",
+        "minutes": 30,
+        "resolved": true,
+        "es": "Había fibrina en la muestra; se volvió a centrifugar",
+        "en": "Fibrin in the sample; spun it again"
+      },
+      {
+        "machine": "vitros-eciq",
+        "days": 54,
+        "issue": null,
+        "minutes": 60,
+        "resolved": true,
+        "es": "Limpieza del subsistema con el paquete de mantenimiento",
+        "en": "Subsystem cleaning with the maintenance pack"
+      },
+      {
+        "machine": "vitros-eciq",
+        "days": 40,
+        "issue": "ECIQ-003",
+        "minutes": 50,
+        "resolved": true,
+        "es": "Calibración de TSH vencida; se calibró y pasaron los controles",
+        "en": "TSH calibration expired; calibrated and controls passed"
+      },
+      {
+        "machine": "vitros-eciq",
+        "days": 26,
+        "issue": "ECIQ-008",
+        "minutes": 20,
+        "resolved": true,
+        "es": "Se vació la botella de desecho líquido",
+        "en": "Emptied the liquid waste bottle"
+      },
+      {
+        "machine": "vitros-eciq",
+        "days": 9,
+        "issue": "ECIQ-001",
+        "minutes": 25,
+        "resolved": true,
+        "es": "Código NF otra vez; se limpió el área de muestreo",
+        "en": "NF code again; cleaned the sampling area"
+      },
+      {
+        "machine": "vitros-eciq",
+        "days": 5,
+        "issue": "ECIQ-006",
+        "minutes": 70,
+        "resolved": false,
+        "es": "Temperatura del incubador fuera de rango; se llamó a servicio",
+        "en": "Incubator temperature out of range; called service"
+      },
+      {
+        "machine": "mission-u500",
+        "days": 60,
+        "issue": "U500-005",
+        "minutes": 10,
+        "resolved": true,
+        "es": "El papel estaba al revés",
+        "en": "The paper was loaded backwards"
+      },
+      {
+        "machine": "mission-u500",
+        "days": 37,
+        "issue": null,
+        "minutes": 15,
+        "resolved": true,
+        "es": "Limpieza de la plataforma y el depósito",
+        "en": "Cleaned the platform and the waste tray"
+      },
+      {
+        "machine": "mission-u500",
+        "days": 23,
+        "issue": "U500-001",
+        "minutes": 10,
+        "resolved": true,
+        "es": "Se corrigió el tipo de tira tras el cambio de lote",
+        "en": "Corrected the strip type after the lot change"
+      },
+      {
+        "machine": "mission-u500",
+        "days": 8,
+        "issue": null,
+        "minutes": 15,
+        "resolved": true,
+        "es": "Limpieza de la plataforma y el depósito",
+        "en": "Cleaned the platform and the waste tray"
+      }
+    ],
+    "note": {
+      "es": "El técnico de servicio viene el lunes",
+      "en": "The service engineer comes on Monday"
+    }
+  },
+  {
+    "key": "print-farm",
+    "name": {
+      "es": "Granja 3D de ejemplo",
+      "en": "Sample 3D print farm"
+    },
+    "training": {
+      "machine": "snapmaker-u1",
+      "items": {
+        "es": [
+          [
+            "Seguridad",
+            "Apagar la impresora antes de tocar los cables"
+          ],
+          [
+            "Diario",
+            "Cargar el filamento y revisar la luz del alimentador"
+          ],
+          [
+            "Diario",
+            "Sacar la pieza con la cama fría"
+          ],
+          [
+            "Mensual",
+            "Revisar la tensión de las correas"
+          ],
+          [
+            "Fallas",
+            "Volver a asentar un cabezal"
+          ]
+        ],
+        "en": [
+          [
+            "Safety",
+            "Turn the printer off before touching the cables"
+          ],
+          [
+            "Daily",
+            "Load filament and check the feeder light"
+          ],
+          [
+            "Daily",
+            "Remove the print once the bed is cold"
+          ],
+          [
+            "Monthly",
+            "Check the belt tension"
+          ],
+          [
+            "Faults",
+            "Seat a toolhead again"
+          ]
+        ]
+      }
+    },
+    "log": [
+      {
+        "machine": "snapmaker-u1",
+        "days": 78,
+        "issue": null,
+        "minutes": 20,
+        "resolved": true,
+        "es": "Limpieza y lubricación de los ejes",
+        "en": "Cleaned and lubricated the axes"
+      },
+      {
+        "machine": "snapmaker-u1",
+        "days": 61,
+        "issue": "U1-003",
+        "minutes": 25,
+        "resolved": true,
+        "es": "El cabezal 3 no estaba asentado",
+        "en": "Toolhead 3 wasn't seated"
+      },
+      {
+        "machine": "snapmaker-u1",
+        "days": 44,
+        "issue": "U1-001",
+        "minutes": 10,
+        "resolved": true,
+        "es": "Se cortó la punta doblada del filamento",
+        "en": "Cut the bent end of the filament"
+      },
+      {
+        "machine": "snapmaker-u1",
+        "days": 27,
+        "issue": "U1-003",
+        "minutes": 30,
+        "resolved": true,
+        "es": "El cabezal 3 otra vez; se ajustó el deslizador",
+        "en": "Toolhead 3 again; adjusted the slider"
+      },
+      {
+        "machine": "snapmaker-u1",
+        "days": 11,
+        "issue": null,
+        "minutes": 20,
+        "resolved": true,
+        "es": "Se ajustaron las correas",
+        "en": "Tensioned the belts"
+      },
+      {
+        "machine": "snapmaker-u1",
+        "days": 4,
+        "issue": "U1-002",
+        "minutes": 40,
+        "resolved": false,
+        "es": "El cabezal 2 se desconecta; se pidió el cable",
+        "en": "Toolhead 2 drops out; ordered the cable"
+      },
+      {
+        "machine": "bambu-h2c",
+        "days": 70,
+        "issue": "H2C-005",
+        "minutes": 35,
+        "resolved": true,
+        "es": "Se destapó la boquilla",
+        "en": "Cleared the nozzle"
+      },
+      {
+        "machine": "bambu-h2c",
+        "days": 52,
+        "issue": "H2C-006",
+        "minutes": 15,
+        "resolved": true,
+        "es": "Se lavó la placa",
+        "en": "Washed the plate"
+      },
+      {
+        "machine": "bambu-h2c",
+        "days": 34,
+        "issue": "H2C-005",
+        "minutes": 40,
+        "resolved": true,
+        "es": "Se cambió la boquilla",
+        "en": "Replaced the nozzle"
+      },
+      {
+        "machine": "bambu-h2c",
+        "days": 18,
+        "issue": null,
+        "minutes": 25,
+        "resolved": true,
+        "es": "Mantenimiento mensual",
+        "en": "Monthly maintenance"
+      },
+      {
+        "machine": "bambu-h2c",
+        "days": 6,
+        "issue": "H2C-005",
+        "minutes": 30,
+        "resolved": true,
+        "es": "Tapada otra vez con filamento con fibra",
+        "en": "Clogged again with fiber-filled filament"
+      },
+      {
+        "machine": "prusa-core-one",
+        "days": 66,
+        "issue": "CORE1-001",
+        "minutes": 15,
+        "resolved": true,
+        "es": "Se limpió la lámina con alcohol",
+        "en": "Cleaned the sheet with alcohol"
+      },
+      {
+        "machine": "prusa-core-one",
+        "days": 39,
+        "issue": null,
+        "minutes": 30,
+        "resolved": true,
+        "es": "Limpieza de ventiladores y varillas",
+        "en": "Cleaned the fans and rods"
+      },
+      {
+        "machine": "prusa-core-one",
+        "days": 21,
+        "issue": "CORE1-007",
+        "minutes": 20,
+        "resolved": true,
+        "es": "Se ajustaron las dos correas",
+        "en": "Adjusted both belts"
+      },
+      {
+        "machine": "prusa-core-one",
+        "days": 2,
+        "issue": "CORE1-006",
+        "minutes": 35,
+        "resolved": false,
+        "es": "El ventilador no gira; hay que cambiarlo",
+        "en": "The fan doesn't spin; needs replacing"
+      }
+    ],
+    "note": {
+      "es": "El repuesto llega el lunes",
+      "en": "The part arrives on Monday"
+    }
+  },
+  {
+    "key": "biopharma",
+    "name": {
+      "es": "Planta biofarmacéutica de ejemplo",
+      "en": "Sample biopharma plant"
+    },
+    "training": {
+      "machine": "hyperforma-sub",
+      "items": {
+        "es": [
+          [
+            "Seguridad",
+            "Usar el paro de emergencia"
+          ],
+          [
+            "Antes del lote",
+            "Instalar la bolsa y revisar que no tenga daños"
+          ],
+          [
+            "Antes del lote",
+            "Calibrar las sondas de pH y oxígeno"
+          ],
+          [
+            "Durante el lote",
+            "Comparar el pH con una muestra"
+          ],
+          [
+            "Fallas",
+            "Actuar si la espuma llega al filtro"
+          ]
+        ],
+        "en": [
+          [
+            "Safety",
+            "Use the emergency stop"
+          ],
+          [
+            "Before the batch",
+            "Install the bag and check it for damage"
+          ],
+          [
+            "Before the batch",
+            "Calibrate the pH and oxygen probes"
+          ],
+          [
+            "During the batch",
+            "Compare the pH with an off-line sample"
+          ],
+          [
+            "Faults",
+            "Act when foam reaches the filter"
+          ]
+        ]
+      }
+    },
+    "log": [
+      {
+        "machine": "hyperforma-sub",
+        "days": 79,
+        "issue": null,
+        "minutes": 90,
+        "resolved": true,
+        "es": "Inspección del eje después del lote",
+        "en": "Inspected the drive shaft after the batch"
+      },
+      {
+        "machine": "hyperforma-sub",
+        "days": 62,
+        "issue": "SUB-002",
+        "minutes": 55,
+        "resolved": true,
+        "es": "Se conectó a tierra la sonda de oxígeno",
+        "en": "Grounded the oxygen probe"
+      },
+      {
+        "machine": "hyperforma-sub",
+        "days": 41,
+        "issue": "SUB-005",
+        "minutes": 30,
+        "resolved": true,
+        "es": "Se bajó el aire y se añadió antiespumante",
+        "en": "Lowered the air and added antifoam"
+      },
+      {
+        "machine": "hyperforma-sub",
+        "days": 24,
+        "issue": "SUB-002",
+        "minutes": 60,
+        "resolved": true,
+        "es": "Lectura inestable otra vez; se ajustó el PID",
+        "en": "Erratic reading again; tuned the PID"
+      },
+      {
+        "machine": "hyperforma-sub",
+        "days": 13,
+        "issue": null,
+        "minutes": 45,
+        "resolved": true,
+        "es": "Calibración de sondas",
+        "en": "Probe calibration"
+      },
+      {
+        "machine": "hyperforma-sub",
+        "days": 4,
+        "issue": "SUB-001",
+        "minutes": 80,
+        "resolved": false,
+        "es": "Tarda en llegar a la temperatura; en revisión con Calidad",
+        "en": "Slow to reach temperature; under review with Quality"
+      },
+      {
+        "machine": "tuttnauer-labsci",
+        "days": 71,
+        "issue": "LABSCI-002",
+        "minutes": 35,
+        "resolved": true,
+        "es": "Carga excesiva; se repitió en dos ciclos",
+        "en": "Overloaded; repeated in two cycles"
+      },
+      {
+        "machine": "tuttnauer-labsci",
+        "days": 50,
+        "issue": null,
+        "minutes": 40,
+        "resolved": true,
+        "es": "Limpieza y prueba mensual",
+        "en": "Monthly cleaning and test"
+      },
+      {
+        "machine": "tuttnauer-labsci",
+        "days": 29,
+        "issue": "LABSCI-004",
+        "minutes": 10,
+        "resolved": true,
+        "es": "Se llenó el depósito de agua",
+        "en": "Refilled the water reservoir"
+      },
+      {
+        "machine": "tuttnauer-labsci",
+        "days": 7,
+        "issue": "LABSCI-008",
+        "minutes": 30,
+        "resolved": false,
+        "es": "Mantenimiento vencido; fuera de uso hasta que venga servicio",
+        "en": "Maintenance overdue; out of use until service comes"
+      },
+      {
+        "machine": "thermo-tsx",
+        "days": 67,
+        "issue": null,
+        "minutes": 20,
+        "resolved": true,
+        "es": "Limpieza del filtro del condensador",
+        "en": "Cleaned the condenser filter"
+      },
+      {
+        "machine": "thermo-tsx",
+        "days": 36,
+        "issue": "TSX-002",
+        "minutes": 10,
+        "resolved": true,
+        "es": "La puerta no había cerrado bien",
+        "en": "The door wasn't fully latched"
+      },
+      {
+        "machine": "thermo-tsx",
+        "days": 20,
+        "issue": "TSX-007",
+        "minutes": 45,
+        "resolved": true,
+        "es": "Se quitó la escarcha de la junta",
+        "en": "Removed frost from the gasket"
+      },
+      {
+        "machine": "thermo-tsx",
+        "days": 9,
+        "issue": null,
+        "minutes": 20,
+        "resolved": true,
+        "es": "Limpieza del filtro del condensador",
+        "en": "Cleaned the condenser filter"
+      }
+    ],
+    "note": {
+      "es": "Servicio confirmó la visita para el lunes",
+      "en": "Service confirmed the visit for Monday"
+    }
+  }
+]
