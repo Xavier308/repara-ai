@@ -194,11 +194,15 @@ type ChatEvent =
 
 export type Role = 'admin' | 'technician' | 'learner';
 
+/** Equipos de ejemplo: ver backend/repara/demo.py. */
+export type Scenario = 'lab' | 'print-farm' | 'biopharma';
+
 export interface Org {
   id: number;
   name: string;
   /** Con datos inventados, para ver el panel lleno. */
   is_demo: boolean;
+  scenario: Scenario | null;
   role: Role;
   members: number;
 }
@@ -377,7 +381,7 @@ export interface OrgDetail {
   invitations: { id: number; email: string; role: Role }[];
 }
 
-export type Tab = 'mine' | 'templates' | 'team';
+export type Tab = 'mine' | 'templates' | 'team' | 'teams' | 'all';
 export type MachineInput = Pick<
   Machine,
   | 'name'
@@ -576,8 +580,8 @@ export const api = {
         ...(scope === 'mias' ? { mine: 'true' } : scope && { org_id: scope }),
       })}`,
     ),
-  createDemo: (language: 'es' | 'en') =>
-    request<Org>('POST', `/orgs/demo?language=${language}`),
+  createDemo: (scenario: Scenario, language: 'es' | 'en') =>
+    request<Org>('POST', `/orgs/demo?language=${language}&scenario=${scenario}`),
 
   orgs: () => request<Orgs>('GET', '/orgs'),
   org: (id: number) => request<OrgDetail>('GET', `/orgs/${id}`),

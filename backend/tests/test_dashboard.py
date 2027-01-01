@@ -94,10 +94,15 @@ async def test_training_to_renew(shop, session):  # noqa: F811
 
 
 @pytest.mark.parametrize("language", ["es", "en"])
-async def test_demo_team(ana, new_user, templates, language):  # noqa: F811
-    url = f"/api/orgs/demo?language={language}"
+@pytest.mark.parametrize("scenario", ["lab", "print-farm", "biopharma"])
+async def test_demo_team(ana, new_user, templates, scenario, language):  # noqa: F811
+    url = f"/api/orgs/demo?language={language}&scenario={scenario}"
     org = (await ana.post(url)).json()
-    assert org["is_demo"] and (await ana.post(url)).json()["id"] == org["id"]
+    assert (
+        org["is_demo"]
+        and org["scenario"] == scenario
+        and (await ana.post(url)).json()["id"] == org["id"]
+    )
     [listed] = (await ana.get("/api/orgs")).json()["orgs"]
     assert listed == org
     data = await panel(ana)
@@ -112,6 +117,24 @@ async def test_demo_team(ana, new_user, templates, language):  # noqa: F811
     assert (await panel(await new_user()))["machines"] == 0
     assert (await ana.delete(f"/api/orgs/{org['id']}")).status_code == 204
     assert (await panel(ana))["machines"] == 0
+
+
+async def test_all_demos_together(ana, new_user, templates):  # noqa: F811
+    for scenario in ("lab", "print-farm", "biopharma"):
+        assert (await ana.post(f"/api/orgs/demo?scenario={scenario}")).status_code == 201
+    orgs = (await ana.get("/api/orgs")).json()["orgs"]
+    assert {o["scenario"] for o in orgs} == {"lab", "print-farm", "biopharma"}
+    assert (await panel(ana))["machines"] == 9
+    await ana.post("/api/machines", json={"name": "Mía", "model": "X"})
+    totals = {}
+    for tab in ("templates", "mine", "teams", "all"):
+        found = (await ana.get(f"/api/machines?tab={tab}&page_size=100")).json()
+        totals[tab] = found["total"]
+    assert (totals["mine"], totals["teams"]) == (1, 9)
+    assert totals["all"] == 10 + totals["templates"]
+    other = (await (await new_user()).get("/api/machines?tab=all&page_size=100")).json()
+    assert other["total"] == totals["templates"]  # lo de otra persona no sale
+    assert (await ana.post("/api/orgs/demo?scenario=otro")).status_code == 422
 
 
 async def test_demo_needs_the_examples(ana):

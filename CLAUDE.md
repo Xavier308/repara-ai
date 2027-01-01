@@ -48,6 +48,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F12 entrenamiento (hecha): checklist firmado y repaso con preguntas del manual
 - F13 panel (hecha)
 - F15 botones y cards (hecha): ver `.page.form` y el menú en `Layout.tsx`
+- F17 y F18 ejemplos y escenarios (hecha): las fallas de los ejemplos salen de su manual, no de memoria
 - F14 montar una máquina con la IA (en curso): hechos el borrador con fuentes, el progreso y las fotos con crédito; falta el manual
 - F7 evaluación y README en inglés (hecha). `README.md` es la portada para recruiters; el detalle y los comandos están en `README.es.md`
 
@@ -138,7 +139,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 
 ## Panel (F13)
 - `dashboard.py` y `pages/Home.tsx` (`/inicio`). Una reparación sigue abierta hasta que se registra otra resuelta de la misma falla; si no decía cuál era, la cierra cualquier otra resuelta de esa máquina.
-- `demo.py` crea un equipo de ejemplo con datos inventados (`Organization.is_demo`), uno por persona. Las firmas dicen "(ejemplo)" y no son de ninguna cuenta: no quitar esa marca. Usa las `key` de `templates.json` y la posición de cada falla.
+- `demo.py` crea equipos de ejemplo con datos inventados (`Organization.is_demo` y `scenario`): laboratorio, granja de impresión 3D y planta biofarmacéutica, uno de cada por persona. Máquinas, historial y entrenamiento están en `seed/scenarios.json`, con las `key` de `templates.json`. Las firmas dicen "(ejemplo)" y no son de ninguna cuenta: no quitar esa marca.
 - La gráfica es HTML, sin librería. Sus dos colores están validados para daltonismo; si se cambian, hay que volver a comprobarlos.
 
 ## Montar una máquina con la IA (F14)
@@ -147,7 +148,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Se guarda con `POST /api/machines`, que acepta `issues` y `sources`: todo o nada. `sources` (máquina y falla) solo se pone al crear; editar la falla no lo borra.
 - Límites por día en `chat_usage.researches`: 3 por cuenta, 1 por invitado y 20 entre todos. Un fallo técnico se devuelve; "no encontrada" no, porque ya se pagó. El log dice cuánto costó cada una.
 - El progreso (`BuildProgress.tsx`) enseña solo eventos que el servidor manda de verdad. No inventar pasos ni porcentajes con un reloj.
-- `photos.py`: fotos de las páginas (vista previa, producto y las que nombran el modelo) y de Wikimedia Commons. `look` se las enseña al modelo y quita las que no son la máquina: la vista previa sola suele ser una gráfica o un accesorio. Si nadie puede mirarlas, solo salen las que nombran el modelo. La persona elige; se copia con su crédito (`File.source`) y un enlace para reportarla a `REPORT_EMAIL` (sin esa variable no sale). Lo que se puede copiar va firmado. Son de la cuenta o del equipo: nunca usar una en los ejemplos ni en una página pública.
+- `photos.py`: fotos de las páginas (vista previa, producto y las que nombran el modelo) y de Wikimedia Commons. `look` se las enseña al modelo y quita las que no son la máquina: la vista previa sola suele ser una gráfica o un accesorio. Si nadie puede mirarlas, solo salen las que nombran el modelo. La persona elige; se copia con su crédito (`File.source`) y un enlace para reportarla a `REPORT_EMAIL` (sin esa variable no sale). Lo que se puede copiar va firmado. Son de la cuenta o del equipo: no usarlas en los ejemplos. Excepción de Xavier (2027-01-01), temporal: U500, Vitros ECiQ y Snapmaker U1 llevan una foto del fabricante con su crédito (`image_source`) hasta que él suba las suyas.
 - `web.py`: toda descarga de una dirección ajena pasa por `fetch`, que solo sale a servidores públicos por HTTPS. Nunca `urlopen`.
 - El borrador queda en `sessionStorage`, por cuenta, hasta guardarlo o descartarlo.
 

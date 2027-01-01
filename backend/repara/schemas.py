@@ -479,6 +479,7 @@ class OrgOut(BaseModel):
     id: int
     name: str
     is_demo: bool = False
+    scenario: str | None = None  # cuál de los ejemplos es, ver demo.py
     role: Role
     members: int
 
