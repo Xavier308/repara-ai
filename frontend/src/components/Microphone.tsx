@@ -14,7 +14,7 @@ export default function Microphone({
   onStart,
   onText,
 }: {
-  machineId: number;
+  machineId?: number;
   label: string;
   disabled: boolean;
   onStart?: () => void;

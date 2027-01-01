@@ -12,17 +12,18 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import llm
 from repara.access import not_found
 from repara.assistant import brief, daily_limit, remaining, visible_machine
 from repara.db import SessionDep
-from repara.models import ChatMessage, ChatUsage
+from repara.models import ChatMessage, ChatUsage, User
 from repara.schemas import Id
 from repara.security import CurrentUser
 
 log = logging.getLogger("uvicorn.error")
-router = APIRouter(prefix="/api/machines", tags=["asistente"])
+router = APIRouter(prefix="/api", tags=["asistente"])
 
 MAX_SECONDS = 65  # el navegador corta a los 60
 MAX_BYTES = MAX_SECONDS * 16_000 * 2 + 1024  # WAV de 16 kHz, mono, 16 bits
@@ -51,11 +52,25 @@ async def read_audio(request: Request) -> bytes:
     return bytes(data)
 
 
-@router.post("/{id}/transcribe")
+@router.post("/machines/{id}/transcribe")
 async def transcribe(
     id: Id, request: Request, session: SessionDep, user: CurrentUser
 ) -> Transcript:
     machine = await visible_machine(session, id, user)
+    # Ayuda a escribir bien los nombres propios.
+    names = [n for n in (machine.name, machine.model, machine.manufacturer) if n]
+    return await listen(request, session, user, names)
+
+
+@router.post("/transcribe")
+async def transcribe_new(request: Request, session: SessionDep, user: CurrentUser) -> Transcript:
+    """Para dictar qué máquina montar, cuando todavía no existe."""
+    return await listen(request, session, user, [])
+
+
+async def listen(
+    request: Request, session: AsyncSession, user: User, names: list[str]
+) -> Transcript:
     if not llm.is_configured():
         raise HTTPException(503, "El asistente no está configurado")
     audio = await read_audio(request)
@@ -72,8 +87,6 @@ async def transcribe(
             )
             .returning(ChatUsage.recordings)
         )
-    # Ayuda a escribir bien los nombres propios.
-    names = [n for n in (machine.name, machine.model, machine.manufacturer) if n]
     await session.commit()  # sin conexión ocupada mientras se transcribe
     if counted is None:
         raise HTTPException(429, "Llegaste al límite de hoy")
@@ -85,7 +98,7 @@ async def transcribe(
     return Transcript(text=" ".join(text.replace("\x00", "").split())[:MAX_TEXT])
 
 
-@router.post("/{id}/chat/{message_id}/speech")
+@router.post("/machines/{id}/chat/{message_id}/speech")
 async def speech(id: Id, message_id: Id, session: SessionDep, user: CurrentUser) -> Response:
     """Lee solo respuestas ya guardadas: así nadie usa la app para leer cualquier texto."""
     await visible_machine(session, id, user)

@@ -2622,3 +2622,32 @@ progress::-moz-progress-bar {
     flex: 1 1 8rem;
   }
 }
+
+/* Montar con la IA */
+.research {
+  border: 2px solid var(--ink);
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+}
+
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+.research .dictate {
+  align-items: center;
+}
+
+.research .dictate input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}

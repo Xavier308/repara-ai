@@ -10,6 +10,7 @@ import Manuals from '@/components/Manuals';
 import Nameplate from '@/components/Nameplate';
 import Photos, { Viewer } from '@/components/Photos';
 import Repairs from '@/components/Repairs';
+import Sources from '@/components/Sources';
 import { Failed, Loading } from '@/components/Status';
 import Upload from '@/components/Upload';
 import { errorText, useTexts } from '@/i18n';
@@ -122,6 +123,7 @@ function Detail({ machine }: { machine: Machine }) {
         </div>
         {editable && !machine.org_id && <ShareMachine machine={machine} />}
         {machine.description && <p className="detail-text">{machine.description}</p>}
+        <Sources sources={machine.sources} />
         {editable && (
           <>
             <Upload parent={{ machine_id: machine.id }} kind="photo" />
@@ -265,6 +267,7 @@ function IssueRow({
           {issue.solutions.map((solution, index) => (
             <SolutionView key={index} solution={solution} />
           ))}
+          <Sources sources={issue.sources} />
           <Photos photos={issue.files} />
           {editable && (
             <div className="upload">

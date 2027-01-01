@@ -1,14 +1,55 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import Dialog from '@/components/Dialog';
+import DraftIssues, { toEdit, toInput } from '@/components/DraftIssues';
 import Field from '@/components/Field';
+import Research from '@/components/Research';
+import Sources from '@/components/Sources';
 import { Failed, Loading } from '@/components/Status';
 import { errorText, useTexts } from '@/i18n';
-import { ApiError, api, type Machine, type MachineInput } from '@/services/api';
+import {
+  ApiError,
+  api,
+  type Machine,
+  type MachineDraft,
+  type MachineInput,
+} from '@/services/api';
+import { useSession } from '@/session';
 
-/** Antes del formulario, las formas más rápidas: partir de un ejemplo o pasar una propia. */
+/** El borrador de la IA costó una búsqueda: no se pierde al recargar o salir de la pantalla. */
+function useDraft() {
+  const { user } = useSession();
+  const key = `repara.draft.${user?.id}`;
+  const [draft, setDraft] = useState<MachineDraft | null>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    } catch {
+      return null;
+    }
+  });
+  const change = (next: MachineDraft | null) => {
+    setDraft(next);
+    try {
+      if (next) sessionStorage.setItem(key, JSON.stringify(next));
+      else sessionStorage.removeItem(key);
+    } catch {
+      // Sin almacenamiento, dura mientras no se salga de la pantalla.
+    }
+  };
+  return [draft, change] as const;
+}
+
 export function NewMachine() {
+  const { user } = useSession();
+  // El borrador se guarda por cuenta: hay que saber cuál es antes de leerlo.
+  return user ? <Start /> : <Loading />;
+}
+
+/** Antes del formulario, las formas más rápidas: que la monte la IA, un ejemplo o una propia. */
+function Start() {
   const t = useTexts();
+  const [draft, setDraft] = useDraft();
   const navigate = useNavigate();
   const client = useQueryClient();
   const orgId = Number(useSearchParams()[0].get('equipo')) || undefined;
@@ -26,10 +67,17 @@ export function NewMachine() {
     },
   });
   const taken = move.error instanceof ApiError && move.error.status === 409;
+  if (draft) return <MachineForm draft={draft} onDone={() => setDraft(null)} />;
   return (
     <>
       <div className="page form shortcuts">
         <h1>{t.newMachine}</h1>
+        <Research
+          onDraft={(found) => {
+            setDraft(found);
+            window.scrollTo(0, 0);
+          }}
+        />
         <section className="panel">
           <h2>{t.fromExample}</h2>
           <p>{t.fromExampleText}</p>
@@ -92,20 +140,31 @@ export function EditMachine() {
   return <MachineForm key={id} machine={query.data} />;
 }
 
-function MachineForm({ machine }: { machine?: Machine }) {
+function MachineForm({
+  machine,
+  draft,
+  onDone,
+}: {
+  machine?: Machine;
+  draft?: MachineDraft;
+  onDone?: () => void;
+}) {
   const t = useTexts();
   const navigate = useNavigate();
   const client = useQueryClient();
   const orgId = Number(useSearchParams()[0].get('equipo')) || undefined;
+  const [issues, setIssues] = useState(() => draft?.issues.map(toEdit) ?? []);
+  const [discarding, setDiscarding] = useState(false);
+  const start = machine ?? draft;
   const [values, setValues] = useState({
-    name: machine?.name ?? '',
-    model: machine?.model ?? '',
-    manufacturer: machine?.manufacturer ?? '',
-    series: machine?.series ?? '',
-    machine_type: machine?.machine_type ?? '',
-    category: machine?.category ?? '',
-    department: machine?.department ?? '',
-    description: machine?.description ?? '',
+    name: start?.name ?? '',
+    model: start?.model ?? '',
+    manufacturer: start?.manufacturer ?? '',
+    series: start?.series ?? '',
+    machine_type: start?.machine_type ?? '',
+    category: start?.category ?? '',
+    department: start?.department ?? '',
+    description: start?.description ?? '',
   });
 
   const save = useMutation({
@@ -113,11 +172,16 @@ function MachineForm({ machine }: { machine?: Machine }) {
       const data = Object.fromEntries(
         Object.entries(values).map(([name, value]) => [name, value.trim() || null]),
       ) as unknown as MachineInput;
-      return machine ? api.updateMachine(machine.id, data) : api.createMachine(data, orgId);
+      if (machine) return api.updateMachine(machine.id, data);
+      return api.createMachine(
+        draft ? { ...data, sources: draft.sources, issues: issues.map(toInput) } : data,
+        orgId,
+      );
     },
     onSuccess: async (saved) => {
       await client.invalidateQueries();
       navigate(`/maquinas/${saved.id}`, { replace: Boolean(machine) });
+      onDone?.();
     },
   });
 
@@ -147,7 +211,16 @@ function MachineForm({ machine }: { machine?: Machine }) {
         save.mutate();
       }}
     >
-      {machine ? <h1>{t.editMachine}</h1> : <h2>{t.fromScratch}</h2>}
+      {machine ? (
+        <h1>{t.editMachine}</h1>
+      ) : draft ? (
+        <div>
+          <h1>{t.reviewDraft}</h1>
+          <p className="muted">{t.reviewDraftText}</p>
+        </div>
+      ) : (
+        <h2>{t.fromScratch}</h2>
+      )}
       <div className="columns">
         {text('name', t.name)}
         {text('model', t.model)}
@@ -168,6 +241,12 @@ function MachineForm({ machine }: { machine?: Machine }) {
           />
         )}
       </Field>
+      {draft && (
+        <>
+          <Sources sources={draft.sources} />
+          <DraftIssues issues={issues} onChange={setIssues} />
+        </>
+      )}
       {save.isError && (
         <p className="error" role="alert">
           {errorText(t, save.error)}
@@ -177,12 +256,30 @@ function MachineForm({ machine }: { machine?: Machine }) {
         <button type="submit" className="button primary" disabled={save.isPending}>
           {save.isPending ? t.saving : machine ? t.save : t.addMachine}
         </button>
-        <Link to={
-            machine ? `/maquinas/${machine.id}` : orgId ? `/equipos/${orgId}` : '/maquinas'
-          } className="button quiet">
-          {t.cancel}
-        </Link>
+        {draft ? (
+          <button type="button" className="button quiet delete" onClick={() => setDiscarding(true)}>
+            {t.discard}
+          </button>
+        ) : (
+          <Link
+            to={machine ? `/maquinas/${machine.id}` : orgId ? `/equipos/${orgId}` : '/maquinas'}
+            className="button quiet"
+          >
+            {t.cancel}
+          </Link>
+        )}
       </div>
+      {discarding && (
+        <Dialog
+          title={t.discardDraftTitle}
+          confirm={t.discard}
+          cancel={t.keepEditing}
+          onConfirm={() => onDone?.()}
+          onCancel={() => setDiscarding(false)}
+        >
+          {t.discardDraftText}
+        </Dialog>
+      )}
     </form>
   );
 }

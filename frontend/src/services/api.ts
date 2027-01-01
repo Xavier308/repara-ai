@@ -53,6 +53,12 @@ export interface Solution {
   steps: Step[];
 }
 
+/** Página de internet de donde salió algo que montó la IA. */
+export interface Source {
+  title: string;
+  url: string;
+}
+
 export interface Issue {
   id: number;
   machine_id: number;
@@ -61,6 +67,7 @@ export interface Issue {
   title: string;
   description: string;
   keywords: string[];
+  sources: Source[];
   solutions: Solution[];
   files: FileInfo[];
 }
@@ -100,6 +107,7 @@ export interface Machine extends MachineInfo {
   can_edit: boolean;
   can_delete: boolean;
   description: string | null;
+  sources: Source[];
   issues: Issue[];
   files: FileInfo[];
 }
@@ -377,6 +385,28 @@ export interface IssueInput {
   }[];
 }
 
+/** Falla propuesta por la IA. Siempre dice de qué páginas salió. */
+export interface ResearchedIssue {
+  title: string;
+  description: string;
+  keywords: string[];
+  solution: string;
+  steps: string[];
+  sources: Source[];
+}
+
+export interface MachineDraft extends MachineInput {
+  sources: Source[];
+  issues: ResearchedIssue[];
+}
+
+export type ResearchStep = 'searching' | 'writing';
+type ResearchEvent =
+  | { type: 'step'; step: ResearchStep }
+  | { type: 'draft'; draft: MachineDraft }
+  | { type: 'missing' }
+  | { type: 'error' };
+
 /** status 0: no hubo respuesta del servidor. */
 export class ApiError extends Error {
   constructor(readonly status: number) {
@@ -447,28 +477,49 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
-/** La API va contando lo que hace, una línea de JSON por paso, y termina con la respuesta. */
-async function ask(machineId: number, question: string, onStep: (step: ChatStep) => void) {
-  const res = await send('POST', `/machines/${machineId}/chat`, {
-    question,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  });
+/** Respuesta en JSON por líneas, a medida que llega. */
+async function* events<T>(res: Response): AsyncGenerator<T> {
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
   let pending = '';
   for (;;) {
     const { done, value } = await reader.read().catch(() => {
       throw new ApiError(0);
     });
-    if (done) throw new ApiError(500); // se cortó sin respuesta
+    if (done) return;
     const lines = (pending + value).split('\n');
     pending = lines.pop()!;
-    for (const line of lines) {
-      const event: ChatEvent = JSON.parse(line);
-      if (event.type === 'answer') return event;
-      if (event.type === 'error') throw new ApiError(500);
-      onStep(event);
-    }
+    for (const line of lines) yield JSON.parse(line);
   }
+}
+
+/** La API va contando lo que hace, una línea de JSON por paso, y termina con la respuesta. */
+async function ask(machineId: number, question: string, onStep: (step: ChatStep) => void) {
+  const res = await send('POST', `/machines/${machineId}/chat`, {
+    question,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  for await (const event of events<ChatEvent>(res)) {
+    if (event.type === 'answer') return event;
+    if (event.type === 'error') throw new ApiError(500);
+    onStep(event);
+  }
+  throw new ApiError(500); // se cortó sin respuesta
+}
+
+/** Busca la máquina en internet y devuelve un borrador, o `null` si no la encontró. */
+async function research(
+  query: string,
+  language: 'es' | 'en',
+  onStep: (step: ResearchStep) => void,
+): Promise<MachineDraft | null> {
+  const res = await send('POST', '/research', { query, language });
+  for await (const event of events<ResearchEvent>(res)) {
+    if (event.type === 'draft') return event.draft;
+    if (event.type === 'missing') return null;
+    if (event.type === 'error') throw new ApiError(500);
+    onStep(event.step);
+  }
+  throw new ApiError(500);
 }
 
 type Session = { token: string; user: User };
@@ -539,7 +590,12 @@ export const api = {
       `/machines?${new URLSearchParams({ tab, q, page: String(page), page_size: String(size), ...(orgId && { org_id: String(orgId) }) })}`,
     ),
   machine: (id: number) => request<Machine>('GET', `/machines/${id}`),
-  createMachine: (data: MachineInput, orgId?: number) =>
+  researchStatus: () => request<{ available: boolean; remaining: number }>('GET', '/research'),
+  research,
+  createMachine: (
+    data: MachineInput & { sources?: Source[]; issues?: (IssueInput & { sources: Source[] })[] },
+    orgId?: number,
+  ) =>
     request<MachineInfo>('POST', `/machines${orgId ? `?org_id=${orgId}` : ''}`, data),
   moveMachine: (id: number, orgId: number) =>
     request<MachineInfo>('POST', `/machines/${id}/move`, { org_id: orgId }),
@@ -558,8 +614,13 @@ export const api = {
   chat: (machineId: number) => request<Chat>('GET', `/machines/${machineId}/chat`),
   clearChat: (machineId: number) => request<void>('DELETE', `/machines/${machineId}/chat`),
   ask,
-  transcribe: (machineId: number, audio: Blob) =>
-    request<{ text: string }>('POST', `/machines/${machineId}/transcribe`, audio),
+  /** Sin máquina: para dictar cuál montar. */
+  transcribe: (machineId: number | undefined, audio: Blob) =>
+    request<{ text: string }>(
+      'POST',
+      machineId ? `/machines/${machineId}/transcribe` : '/transcribe',
+      audio,
+    ),
   speech: async (machineId: number, messageId: number) =>
     (await send('POST', `/machines/${machineId}/chat/${messageId}/speech`)).blob(),
 

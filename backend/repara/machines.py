@@ -193,10 +193,22 @@ async def owner(session: AsyncSession, user: CurrentUser, org_id: int | None) ->
 async def create_machine(
     data: MachineCreate, session: SessionDep, user: CurrentUser, org_id: QueryId = None
 ) -> MachineInfo:
-    """Con `org_id` la máquina es del equipo."""
-    machine = Machine(**await owner(session, user, org_id), **data.model_dump())
+    """Con `org_id` la máquina es del equipo. Puede traer sus fallas: se guarda todo o nada."""
+    machine = Machine(**await owner(session, user, org_id), **data.model_dump(exclude={"issues"}))
     session.add(machine)
     await session.flush()
+    for item in data.issues:  # de una en una: su orden es el de sus ids
+        solutions = [
+            Solution(
+                **s.model_dump(exclude={"id", "steps"}),
+                steps=[Step(position=n, text=p.text) for n, p in enumerate(s.steps, 1)],
+            )
+            for s in item.solutions
+        ]
+        fields = item.model_dump(exclude={"solutions"})
+        issue = Issue(machine_id=machine.id, created_by=user.id, solutions=solutions, **fields)
+        session.add(issue)
+        await session.flush()
     record(session, user, "add_machine", machine=machine)
     await session.commit()
     return MachineInfo.model_validate(machine)
@@ -258,6 +270,7 @@ async def get_machine(id: Id, session: SessionDep, user: CurrentUser) -> Machine
         can_edit=bool(can_edit),
         can_delete=bool(can_delete),
         description=machine.description,
+        sources=machine.sources,
         issues=issues,
         files=files,
     )

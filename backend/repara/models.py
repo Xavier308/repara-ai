@@ -149,6 +149,9 @@ class Machine(Base):
     machine_type: Mapped[str | None]
     description: Mapped[str | None]
     training_months: Mapped[int | None]  # cada cuánto se renueva el entrenamiento
+    sources: Mapped[list[dict[str, str]]] = mapped_column(  # de internet, ver research.py
+        JSONB, server_default=text("'[]'::jsonb")
+    )
     created_at: Mapped[CreatedAt]
 
     issues: Mapped[list["Issue"]] = relationship(order_by="Issue.id", lazy="raise")
@@ -195,6 +198,9 @@ class Issue(Base):
     title: Mapped[str]
     description: Mapped[str] = mapped_column(server_default="")
     keywords: Mapped[list[str]] = mapped_column(ARRAY(TEXT), server_default=text("'{}'"))
+    sources: Mapped[list[dict[str, str]]] = mapped_column(  # de internet, ver research.py
+        JSONB, server_default=text("'[]'::jsonb")
+    )
     created_at: Mapped[CreatedAt]
     # Solo para buscar (repara/search.py). Un trigger borra el vector si cambia el texto y
     # encola el job que lo calcula. `deferred`: no se cargan al leer un issue.
@@ -479,6 +485,7 @@ class ChatUsage(Base):
     questions: Mapped[int]
     recordings: Mapped[int] = mapped_column(server_default="0")  # ver repara/voice.py
     speeches: Mapped[int] = mapped_column(server_default="0")
+    researches: Mapped[int] = mapped_column(server_default="0")  # ver repara/research.py
 
 
 class Evaluation(Base):
