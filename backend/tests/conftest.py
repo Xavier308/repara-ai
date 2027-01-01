@@ -56,6 +56,7 @@ async def client(session, monkeypatch):
         auth.confirm_limit,
         orgs.invite_limit,
         photos.photo_limit,
+        photos.find_limit,
     ):
         monkeypatch.setattr(limit, "hits", {})
     activity._views.clear()

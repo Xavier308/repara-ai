@@ -2975,12 +2975,14 @@ progress::-moz-progress-bar {
   font-weight: 600;
 }
 
-.working .now svg {
+.working .now svg,
+.turning {
   animation: turn 1s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .working .now svg {
+  .working .now svg,
+  .turning {
     animation: none;
   }
 }

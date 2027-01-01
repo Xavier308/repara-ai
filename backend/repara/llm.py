@@ -126,9 +126,16 @@ async def _call(name: str, body: dict[str, Any], seconds: float) -> dict[str, An
 
 
 async def ask_json(
-    system: str, user: str, name: str, schema: dict[str, Any], models: list[str] | None = None
+    system: str,
+    user: str | list[dict[str, Any]],
+    name: str,
+    schema: dict[str, Any],
+    models: list[str] | None = None,
 ) -> Any:
-    """Respuesta en JSON. El esquema es una petición, no una garantía: hay que validarla."""
+    """Respuesta en JSON. `user` puede ser una lista de textos e imágenes.
+
+    El esquema es una petición, no una garantía: hay que validarla.
+    """
     message = await _call(
         name,
         {
