@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ImagePlus } from 'lucide-react';
+import { ImagePlus, LoaderCircle } from 'lucide-react';
 import PhotoPicker, { usePhotoChoice } from '@/components/PhotoPicker';
 import { errorText, useTexts } from '@/i18n';
 import { ApiError, api } from '@/services/api';
@@ -24,8 +24,14 @@ export default function FindPhoto({ machineId }: { machineId: number }) {
           disabled={find.isPending}
           onClick={() => find.mutate()}
         >
-          <ImagePlus aria-hidden /> {find.isPending ? t.findingPhotos : t.findPhoto}
+          {find.isPending ? <LoaderCircle className="turning" aria-hidden /> : <ImagePlus aria-hidden />}{' '}
+          {find.isPending ? t.findingPhotos : t.findPhoto}
         </button>
+        {find.isPending && (
+          <p className="hint first" role="status">
+            {t.lookingAtPhotos}
+          </p>
+        )}
         {error && (
           <p className="error first" role="alert">
             {errorText(t, error)}

@@ -146,7 +146,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Se guarda con `POST /api/machines`, que acepta `issues` y `sources`: todo o nada. `sources` (máquina y falla) solo se pone al crear; editar la falla no lo borra.
 - Límites por día en `chat_usage.researches`: 3 por cuenta, 1 por invitado y 20 entre todos. Un fallo técnico se devuelve; "no encontrada" no, porque ya se pagó. El log dice cuánto costó cada una.
 - El progreso (`BuildProgress.tsx`) enseña solo eventos que el servidor manda de verdad. No inventar pasos ni porcentajes con un reloj.
-- `photos.py`: fotos de la vista previa (`og:image`) de las páginas y de Wikimedia Commons. La persona elige; se copia con su crédito (`File.source`) y un enlace para reportarla a `REPORT_EMAIL` (sin esa variable no sale). Lo que se puede copiar va firmado. Son de la cuenta o del equipo: nunca usar una en los ejemplos ni en una página pública.
+- `photos.py`: fotos de las páginas (vista previa, producto y las que nombran el modelo) y de Wikimedia Commons. `look` se las enseña al modelo y quita las que no son la máquina: la vista previa sola suele ser una gráfica o un accesorio. Si nadie puede mirarlas, solo salen las que nombran el modelo. La persona elige; se copia con su crédito (`File.source`) y un enlace para reportarla a `REPORT_EMAIL` (sin esa variable no sale). Lo que se puede copiar va firmado. Son de la cuenta o del equipo: nunca usar una en los ejemplos ni en una página pública.
 - `web.py`: toda descarga de una dirección ajena pasa por `fetch`, que solo sale a servidores públicos por HTTPS. Nunca `urlopen`.
 - El borrador queda en `sessionStorage`, por cuenta, hasta guardarlo o descartarlo.
 
