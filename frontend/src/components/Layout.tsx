@@ -40,9 +40,13 @@ function useSection(): string | undefined {
     queryFn: () => api.machine(id),
     enabled: false,
   }).data;
+  const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs }).data;
   if (id) {
     if (!machine) return undefined;
-    return machine.is_template ? '/ejemplos' : machine.org_id ? '/equipos' : '/maquinas';
+    if (machine.is_template) return '/ejemplos';
+    // Las de un lugar de ejemplo salen en Mis máquinas.
+    const team = teams?.orgs.find((org) => org.id === machine.org_id);
+    return machine.org_id && !team?.is_demo ? '/equipos' : '/maquinas';
   }
   if (labels || pathname === '/maquinas/nueva') return params.get('equipo') ? '/equipos' : '/maquinas';
   return `/${pathname.split('/')[1]}`;

@@ -55,7 +55,7 @@ async def test_each_role_sees_its_permissions(team):
         assert m["org_name"] == "Taller" and m["issues"][0]["title"] == "Fuga de aire"
         listed = (await c.get(f"/api/machines?tab=team&org_id={team.id}")).json()
         assert [i["id"] for i in listed["items"]] == [team.machine]
-        assert (await c.get("/api/machines?tab=mine")).json()["total"] == 0
+        assert (await c.get("/api/machines?tab=mine")).json()["total"] == 0  # las de equipos, no
         hits = (await c.get("/api/search?q=fuga")).json()["items"]
         assert [h["machine_id"] for h in hits] == [team.machine]
         seen[name] = (m["can_edit"], m["can_delete"])

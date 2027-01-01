@@ -130,7 +130,13 @@ async def list_machines(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> MachinePage:
     if tab == "mine":
-        where = [Machine.owner_id == user.id]
+        # Las propias y las de los lugares de ejemplo que abrió la persona.
+        samples = (
+            select(Membership.org_id)
+            .join(Organization, Organization.id == Membership.org_id)
+            .where(Membership.user_id == user.id, Organization.is_demo)
+        )
+        where = [or_(Machine.owner_id == user.id, Machine.org_id.in_(samples))]
     elif tab == "team":
         if org_id is None:
             raise HTTPException(422, "Falta org_id")

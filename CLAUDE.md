@@ -117,6 +117,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Un mismo ejemplo puede estar personalizado para la persona y para su equipo: al editar una falla heredada hay que enviar `machine_id` (en los archivos, `on_machine_id`).
 - `MachineOut.can_edit` y `can_delete` deciden qué botones muestra la pantalla; el servidor lo comprueba igual.
 - `activity.py`: qué hizo cada quien, solo para el admin. Todo endpoint que cambie algo de un equipo llama a `record` (o `record_issue`) antes del commit, y su acción lleva un texto en `did` de `i18n.tsx`. Las visitas se anotan una vez por hora.
+- "Mis máquinas" (`tab=mine`) son las propias y las de los lugares de ejemplo de la persona; las de un equipo real solo salen en Equipos.
 - Los ejemplos salen siempre en su lista; `used_in` dice dónde los usa la persona o sus equipos.
 - El chat con el asistente es de cada persona, y en la actividad solo consta que preguntó, también en las máquinas del equipo.
 

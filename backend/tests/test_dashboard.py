@@ -130,7 +130,7 @@ async def test_all_demos_together(ana, new_user, templates):  # noqa: F811
     for tab in ("templates", "mine", "teams", "all"):
         found = (await ana.get(f"/api/machines?tab={tab}&page_size=100")).json()
         totals[tab] = found["total"]
-    assert (totals["mine"], totals["teams"]) == (1, 9)
+    assert (totals["mine"], totals["teams"]) == (10, 9)
     assert totals["all"] == 10 + totals["templates"]
     other = (await (await new_user()).get("/api/machines?tab=all&page_size=100")).json()
     assert other["total"] == totals["templates"]  # lo de otra persona no sale

@@ -58,6 +58,8 @@ function Start() {
   const mine = useQuery({
     queryKey: ['machines', 'mine', 'all'],
     queryFn: () => api.machines('mine', '', 1, undefined, 100),
+    // Las de un lugar de ejemplo ya son de un equipo: no se pueden mover.
+    select: (page) => ({ ...page, items: page.items.filter((item) => !item.org_id) }),
     enabled: orgId !== undefined,
   });
   const move = useMutation({
