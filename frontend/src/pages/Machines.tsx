@@ -23,13 +23,14 @@ export default function Machines({ tab }: { tab: Tab }) {
   const [params, setParams] = useSearchParams();
   const [deleting, setDeleting] = useState<MachineItem | null>(null);
   const forTeam = tab === 'templates' && Number(params.get('equipo')); // se elige uno para él
-  const show = tab === 'templates' && !forTeam ? (params.get('ver') ?? '') : '';
-  const listed = SHOWN.find((option) => option.key === show)?.tab ?? tab;
+  const filtered = tab === 'templates' && !forTeam; // solo Ejemplos lleva el filtro
+  const show = filtered ? (params.get('ver') ?? '') : '';
+  const listed = (filtered && SHOWN.find((option) => option.key === show)?.tab) || tab;
   const keep: Record<string, string> = {
     ...(forTeam && { equipo: String(forTeam) }),
     ...(show && { ver: show }),
   };
-  const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs, enabled: orgId !== undefined || listed !== tab });
+  const teams = useQuery({ queryKey: ['orgs'], queryFn: api.orgs, enabled: listed !== 'templates' });
   const team = teams.data?.orgs.find((org) => org.id === orgId);
   const q = params.get('q') ?? '';
   const page = Math.max(1, Math.trunc(Number(params.get('p'))) || 1);
@@ -114,7 +115,7 @@ export default function Machines({ tab }: { tab: Tab }) {
         </div>
       )}
 
-      {tab === 'templates' && !forTeam && (
+      {filtered && (
         <div className="filters" role="group" aria-label={t.showing}>
           {SHOWN.map((option) => (
             <button
@@ -138,7 +139,7 @@ export default function Machines({ tab }: { tab: Tab }) {
               <li key={machine.id}>
                 <Link to={`/maquinas/${machine.id}${forTeam ? `?equipo=${forTeam}` : ''}`}>
                   <Nameplate machine={machine} photo={machine.thumbnail_url}>
-                    {listed !== tab && !machine.is_template && (
+                    {(listed !== tab || machine.org_id !== (orgId ?? null)) && !machine.is_template && (
                       <ul className="tags">
                         <li>
                           {teams.data?.orgs.find((org) => org.id === machine.org_id)?.name ??
