@@ -56,16 +56,19 @@ async def manual_notice(payload: dict[str, Any]) -> None:
     if row is None or row.email is None or not email.is_configured():
         return
     document, filename, machine_id, machine, address = row
-    ready = document.status == "ready"
+    state = "ready" if document.status == "ready" else "failed"
+    if document.mismatch:
+        state = "wrong"
     content = email_templates.manual(
-        ready=ready,
+        state=state,
+        about=document.about or "",
         filename=filename,
         machine=machine,
         link=f"{get_settings().public_url}/maquinas/{machine_id}",
         language="es" if document.language == "es" else "en",
     )
     # Si el job se repite, Emailit reconoce la clave y no envía otra copia.
-    await email.send(address, content, f"manual-{file_id}-{'ready' if ready else 'failed'}")
+    await email.send(address, content, f"manual-{file_id}-{state}")
     async with SessionLocal() as session:
         await session.execute(
             update(Document).where(Document.file_id == file_id).values(notify=False)

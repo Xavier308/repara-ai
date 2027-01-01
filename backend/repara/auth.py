@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import codes, email
+from repara.config import get_settings
 from repara.db import SessionDep
 from repara.email_templates import Language
 from repara.jobs import enqueue
@@ -73,7 +74,7 @@ async def save_account(
 
 @router.get("/options")
 async def options() -> AuthOptions:
-    return AuthOptions(email_codes=email.is_configured())
+    return AuthOptions(email_codes=email.is_configured(), report_email=get_settings().report_email)
 
 
 @router.post("/register", status_code=201, dependencies=[Depends(register_limit)])

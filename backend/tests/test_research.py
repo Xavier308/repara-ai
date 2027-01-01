@@ -3,7 +3,7 @@ import json
 import pytest
 from sqlalchemy import text
 
-from repara import llm, research
+from repara import llm, photos, research
 from tests.test_orgs import team  # noqa: F401
 
 A, B = "https://ortho.example/vitros", "https://foro.example/vitros-250"
@@ -57,6 +57,10 @@ def web(key, monkeypatch):
             raise web.answer
         return web.answer
 
+    async def find(query, sources):
+        return [photos.option("https://x.example/a.jpg", page=A, credit="ortho.example")]
+
+    monkeypatch.setattr(photos, "find", find)
     monkeypatch.setattr(llm, "search", search)
     monkeypatch.setattr(llm, "ask_json", ask_json)
     return web
@@ -74,8 +78,14 @@ async def left(c):
 
 async def test_prepares_a_draft_without_saving(ana, web):
     assert (await ana.get("/api/research")).json() == {"available": True, "remaining": 1}
-    first, *_, last = await build(ana)
+    first, *steps, last = await build(ana)
     assert first == {"type": "step", "step": "searching"} and last["type"] == "draft"
+    found_pages = [s for s in steps if s.get("step") == "searched"]
+    assert sorted(s["topic"] for s in found_pages) == [0, 1, 2]
+    assert all(s["pages"] == 2 for s in found_pages)
+    [writing] = [s for s in steps if s.get("step") == "writing"]
+    assert writing["sites"] == ["ortho.example", "foro.example"]
+    assert [p["source"]["credit"] for p in last["draft"]["photos"]] == ["ortho.example"]
     draft = last["draft"]
     assert (draft["name"], draft["series"]) == ("Vitros 250", None)
     assert [s["url"] for s in draft["sources"]] == [A]

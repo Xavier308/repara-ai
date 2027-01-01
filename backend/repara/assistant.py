@@ -192,13 +192,20 @@ class Assistant:
 
     async def context(self, session: AsyncSession) -> str:
         machine = self.machine
+        mine = (
+            File.machine_id.in_([m for m in (machine.id, machine.forked_from_id) if m]),
+            Document.status == "ready",
+        )
+        wrong = await session.execute(
+            select(File.filename, Document.about)
+            .join(Document, Document.file_id == File.id)
+            .where(*mine, Document.mismatch)
+            .limit(5)
+        )
         rows = await session.execute(
             select(File.id, File.filename, Document.page_count)
             .join(Document, Document.file_id == File.id)
-            .where(
-                File.machine_id.in_([m for m in (machine.id, machine.forked_from_id) if m]),
-                Document.status == "ready",
-            )
+            .where(*mine, ~Document.mismatch)
             .order_by((File.machine_id == machine.id).desc(), File.id)
             .limit(5)
         )
@@ -208,6 +215,12 @@ class Assistant:
         lines = [SYSTEM, "", f"Today: {today}", "Machine: " + ", ".join(f for f in facts if f)]
         if not self.manuals:
             lines.append("It has no readable manual. Only its known issues are available.")
+        for name, about in wrong:
+            lines.append(
+                f"The uploaded file {name} seems to be the manual of another machine ({about}), so "
+                "you can't use it. If that leaves you without an answer, tell the user to check it "
+                "in the manuals list: they can replace it, or confirm it is the right one."
+            )
         for number, (id, name, pages) in enumerate(self.manuals, 1):
             lines.append(f"\nManual M{number}: {name} ({pages} pages). Outline:")
             lines.append(await self.outline(session, id, MAX_OUTLINE_CHARS // len(self.manuals)))

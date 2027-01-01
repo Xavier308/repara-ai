@@ -141,6 +141,7 @@ async def start_index(session: AsyncSession, file_id: int) -> bool:
         .where(
             Document.file_id == file_id,
             Document.status == "ready",
+            ~Document.mismatch,
             Document.index_status.in_(["none", "failed"]),
         )
         .values(index_status="processing")

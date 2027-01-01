@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # Dirección de la app en los enlaces e imágenes de los emails, sin barra final.
     public_url: str = "https://repara.xavierjcruz.dev"
 
+    # A dónde escribe quien pide quitar una foto suya. Es público.
+    report_email: str | None = None
+
     # Sin clave, los manuales se leen pero no se les hace índice.
     openrouter_api_key: SecretStr | None = None
     llm_model: str = "mistralai/mistral-5-flash"

@@ -1,12 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
-import { FileText, Trash2 } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FileText, Trash2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import DeleteFile from '@/components/DeleteFile';
 import { Failed, Loading } from '@/components/Status';
-import { type Texts, useTexts } from '@/i18n';
+import { errorText, type Texts, useTexts } from '@/i18n';
 import { api, type FileInfo, type Reading } from '@/services/api';
 
-export default function Manuals({ files }: { files: FileInfo[] }) {
+export default function Manuals({
+  files,
+  machineName,
+  editable,
+}: {
+  files: FileInfo[];
+  machineName: string;
+  editable: boolean;
+}) {
   const t = useTexts();
   const [deleting, setDeleting] = useState<number | null>(null);
   return (
@@ -30,7 +38,15 @@ export default function Manuals({ files }: { files: FileInfo[] }) {
                 </button>
               )}
             </div>
-            {file.reading && <Progress file={file} initial={file.reading} />}
+            {file.reading && (
+              <Progress
+                file={file}
+                initial={file.reading}
+                machineName={machineName}
+                editable={editable}
+                onRemove={() => setDeleting(file.id)}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -46,7 +62,19 @@ const EVERY = 4000;
 const MAX_CHECKS = 300; // unos 20 minutos: una pestaña olvidada no mantiene despierta la app
 
 /** Solo pregunta mientras el manual se está leyendo, que es cuando la app ya está despierta. */
-function Progress({ file, initial }: { file: FileInfo; initial: Reading }) {
+function Progress({
+  file,
+  initial,
+  machineName,
+  editable,
+  onRemove,
+}: {
+  file: FileInfo;
+  initial: Reading;
+  machineName: string;
+  editable: boolean;
+  onRemove: () => void;
+}) {
   const t = useTexts();
   const { data } = useQuery({
     queryKey: ['reading', file.id],
@@ -58,6 +86,16 @@ function Progress({ file, initial }: { file: FileInfo; initial: Reading }) {
   });
   // Al recargar la máquina, `initial` puede ser más nuevo que lo último que se preguntó.
   const reading = busy(initial) ? data : initial;
+  if (reading.mismatch && reading.status === 'ready')
+    return (
+      <WrongManual
+        file={file}
+        about={reading.about ?? ''}
+        machineName={machineName}
+        editable={editable}
+        onRemove={onRemove}
+      />
+    );
   return (
     <>
       <p className={reading.status === 'failed' ? 'reading failed' : 'reading'} role="status">
@@ -68,6 +106,58 @@ function Progress({ file, initial }: { file: FileInfo; initial: Reading }) {
       )}
       {reading.index_status === 'ready' && <Contents file={file} />}
     </>
+  );
+}
+
+/** Seguir los pasos de otra máquina puede hacer daño: se avisa y no se usa hasta confirmarlo. */
+function WrongManual({
+  file,
+  about,
+  machineName,
+  editable,
+  onRemove,
+}: {
+  file: FileInfo;
+  about: string;
+  machineName: string;
+  editable: boolean;
+  onRemove: () => void;
+}) {
+  const t = useTexts();
+  const client = useQueryClient();
+  const confirm = useMutation({
+    mutationFn: () => api.confirmManual(file.id),
+    onSuccess: (reading) => {
+      client.setQueryData(['reading', file.id], reading);
+      return client.invalidateQueries({ queryKey: ['machine'] });
+    },
+  });
+  return (
+    <div className="wrong-manual" role="alert">
+      <p>
+        <TriangleAlert aria-hidden />
+        <strong>{t.wrongManual}</strong>
+      </p>
+      <p>{t.wrongManualText(about, machineName)}</p>
+      {editable && (
+        <div className="actions">
+          {!file.shared && (
+            <button type="button" className="button quiet small delete" onClick={onRemove}>
+              <Trash2 aria-hidden /> {t.removeManual}
+            </button>
+          )}
+          <button
+            type="button"
+            className="button quiet small"
+            disabled={confirm.isPending}
+            onClick={() => confirm.mutate()}
+          >
+            {t.rightManual}
+          </button>
+        </div>
+      )}
+      {confirm.isError && <p className="error">{errorText(t, confirm.error)}</p>}
+    </div>
   );
 }
 

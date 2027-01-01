@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import AccountForm from '@/components/AccountForm';
+import { useReportEmail } from '@/components/PhotoCredit';
 import { LanguageButton, Logo } from '@/components/Layout';
 import Nameplate from '@/components/Nameplate';
 import { errorText, useTexts } from '@/i18n';
@@ -23,6 +24,7 @@ const SAMPLE: MachineInfo = {
 export default function Welcome() {
   const t = useTexts();
   const { open } = useSession();
+  const reportEmail = useReportEmail();
   const scanned = /^\/maquinas\/\d+$/.test(window.location.pathname); // al entrar, sigue ahí
 
   const guest = useMutation({
@@ -65,6 +67,11 @@ export default function Welcome() {
           onDone={(session) => open(session, '/inicio')}
         />
       </main>
+      {reportEmail && (
+        <footer className="welcome-foot hint">
+          {t.photoRights} <a href={`mailto:${reportEmail}`}>{reportEmail}</a>
+        </footer>
+      )}
     </div>
   );
 }

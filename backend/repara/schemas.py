@@ -89,6 +89,7 @@ class Confirm(CodeRequest):
 
 class AuthOptions(BaseModel):
     email_codes: bool
+    report_email: str | None  # para pedir que se quite una foto
 
 
 class Login(Input):
@@ -151,6 +152,8 @@ class Reading(Output):
     index_status: Literal["none", "processing", "ready", "failed"]
     indexed_pages: int
     notify: bool  # se avisará por email al terminar
+    about: str | None  # de qué máquina es, según sus primeras páginas
+    mismatch: bool  # parece de otra, y no se usa hasta confirmarlo
 
 
 class SectionOut(Output):
@@ -161,6 +164,32 @@ class SectionOut(Output):
     summary: str
 
 
+class Source(BaseModel):
+    """Página de internet de donde salió algo."""
+
+    title: text_type(300) = ""
+    url: WebAddress
+
+
+class PhotoSource(BaseModel):
+    """Crédito de una foto de internet."""
+
+    page: WebAddress
+    credit: text_type(200, 1)
+    license: text_type(100) | None = None  # solo las libres
+    license_url: WebAddress | None = None
+
+
+class PhotoOption(BaseModel):
+    token: str  # permiso para copiarla
+    url: str
+    source: PhotoSource
+
+
+class PhotoChoice(Input):
+    token: Annotated[str, StringConstraints(min_length=1, max_length=8_000)]
+
+
 class FileOut(BaseModel):
     id: int
     filename: str
@@ -169,6 +198,7 @@ class FileOut(BaseModel):
     url: str | None
     shared: bool  # viene del template: el usuario no puede borrarlo
     reading: Reading | None = None  # solo en los manuales
+    source: PhotoSource | None = None  # solo en las fotos de internet
 
 
 # --- Pasos, soluciones, issues y máquinas ---
@@ -235,13 +265,6 @@ class IssueSave(IssueBase):
 
     title: Title
     solutions: Annotated[list[SolutionSave], Field(max_length=30)] = []
-
-
-class Source(BaseModel):
-    """Página de internet de donde salió algo."""
-
-    title: text_type(300) = ""
-    url: WebAddress
 
 
 Sources = Annotated[list[Source], Field(max_length=10)]
@@ -373,6 +396,7 @@ class MachineDraft(MachineBase):
     model: Name
     sources: list[Source]
     issues: list[ResearchedIssue]
+    photos: list[PhotoOption] = []
 
 
 class ResearchQuestion(Input):

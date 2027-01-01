@@ -48,7 +48,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F12 entrenamiento (hecha): checklist firmado y repaso con preguntas del manual
 - F13 panel (hecha)
 - F15 botones y cards (hecha): ver `.page.form` y el menú en `Layout.tsx`
-- F14 montar una máquina con la IA (en curso): hecho el borrador con fuentes; faltan fotos (Wikimedia Commons, con crédito) y manual
+- F14 montar una máquina con la IA (en curso): hechos el borrador con fuentes, el progreso y las fotos con crédito; falta el manual
 - F7 evaluación y README en inglés (hecha). `README.md` es la portada para recruiters; el detalle y los comandos están en `README.es.md`
 
 ## Cómo está organizado `backend/repara/`
@@ -82,6 +82,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - `pdf.py`: abre el PDF en otro proceso, sin las claves de la app, con límite de memoria y de tiempo. Nunca abrir un PDF dentro del proceso web. Usa `pypdfium2`: da el mismo texto que PyMuPDF con la mitad de memoria y sin licencia AGPL.
 - Una página con menos de 50 caracteres se considera escaneada y va a Tesseract (300 dpi, `eng+spa`, 1 o 2 s). Máximo 150 por manual y 2,000 páginas en total.
 - Un PDF idéntico a otro ya indexado (`Document.sha256`) no se vuelve a leer: `copy_reading` copia sus páginas y secciones, y no cuenta para el límite diario. Tiene que ser igual byte por byte; una edición distinta del mismo manual se procesa completa.
+- `manual_check.py`: al terminar de leer un manual, y antes de pagar su índice, mira si es de otra máquina. Con `Document.mismatch` no lo usan ni el asistente ni el repaso ni el entrenamiento hasta que alguien lo confirme (`POST /api/files/{id}/reading/confirm`). Todo lo que lea manuales debe filtrar `~Document.mismatch`. En la duda no avisa. También revisa los PDF copiados de otro idéntico.
 - `pdf.fix_accents` arregla PDFs que guardan mal los acentos ("lÌquido"), como el del Vitros 250. Va palabra por palabra, porque una página puede mezclar letras buenas y malas.
 - `notices.py`: si un manual va a tardar más de un minuto y su dueño tiene email, `Document.notify` queda en `true`, la pantalla se lo dice y al terminar o fallar sale un email. Se decide una vez, al extraer el texto, para que la pantalla no prometa algo que no pasa.
 - Un ejemplo puede tener varios manuales (`manuals` en `templates.json`). Uno sin `url` se copia de un archivo que alguien suba a la app con el mismo `sha256`, en cuanto se lee (así entraron los del Vitros 250).
@@ -97,6 +98,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - El modelo cita `[M1 p45]` o `[F12]`; `cite` lo cambia por `[[1]]` y quita lo que no se le mostró. Nunca enviar una cita sin comprobar. Por eso la respuesta no va palabra por palabra.
 - `propose_issue` no guarda nada: deja un borrador en `ChatMessage.draft` y la pantalla ofrece abrir el formulario ya relleno (`navigate(..., { state: { draft } })`). En un ejemplo, primero lo personaliza.
 - `manual_search.py`: busca palabras en las páginas y secciones, con más peso para las raras, y códigos exactos primero.
+- Mientras contesta, la pantalla enseña los pasos que el servidor ya terminó, en pasado, y debajo lo que hace ahora. Nunca dejar el último paso como si siguiera en marcha: casi todo el tiempo se va en escribir la respuesta.
 - Límites por día en `chat_usage`: 30 preguntas por cuenta, 10 por invitado y 300 entre todos. Si falla, la pregunta se devuelve.
 - Los tests usan un modelo de mentira (`tests/test_assistant.py`). La calidad con el real se mide en la F7.
 
@@ -143,6 +145,9 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Las páginas salen de `annotations`, nunca del texto del modelo. `check` quita toda falla que no señale una de ellas: no quitar esa comprobación.
 - Se guarda con `POST /api/machines`, que acepta `issues` y `sources`: todo o nada. `sources` (máquina y falla) solo se pone al crear; editar la falla no lo borra.
 - Límites por día en `chat_usage.researches`: 3 por cuenta, 1 por invitado y 20 entre todos. Un fallo técnico se devuelve; "no encontrada" no, porque ya se pagó. El log dice cuánto costó cada una.
+- El progreso (`BuildProgress.tsx`) enseña solo eventos que el servidor manda de verdad. No inventar pasos ni porcentajes con un reloj.
+- `photos.py`: fotos de la vista previa (`og:image`) de las páginas y de Wikimedia Commons. La persona elige; se copia con su crédito (`File.source`) y un enlace para reportarla a `REPORT_EMAIL` (sin esa variable no sale). Lo que se puede copiar va firmado. Son de la cuenta o del equipo: nunca usar una en los ejemplos ni en una página pública.
+- `web.py`: toda descarga de una dirección ajena pasa por `fetch`, que solo sale a servidores públicos por HTTPS. Nunca `urlopen`.
 - El borrador queda en `sessionStorage`, por cuenta, hasta guardarlo o descartarlo.
 
 ## Evaluación (F7)

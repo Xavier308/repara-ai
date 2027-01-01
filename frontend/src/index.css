@@ -2651,3 +2651,336 @@ progress::-moz-progress-bar {
   width: auto;
   min-width: 0;
 }
+
+.building {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: center;
+}
+
+.building-plate .plate {
+  height: auto;
+}
+
+.building .plate-maker .bone {
+  width: 60%;
+  height: 1rem;
+  margin-block: 0.18rem;
+  background-color: rgb(255 255 255 / 0.25);
+}
+
+.building .plate-photo {
+  position: relative;
+  overflow: hidden;
+}
+
+/* La luz que revisa la máquina. */
+.building .plate-photo::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgb(214 255 44 / 0.75), transparent);
+  content: '';
+  animation: scan 2.2s ease-in-out infinite;
+}
+
+.building .plate-name {
+  font: 700 1.5rem/1.15 var(--display);
+}
+
+.gears {
+  display: flex;
+  align-items: center;
+}
+
+.building .gears svg {
+  width: 4.2rem;
+  height: 4.2rem;
+  color: var(--teal);
+  animation: turn 5s linear infinite;
+}
+
+.building .gears svg + svg {
+  width: 2.8rem;
+  height: 2.8rem;
+  margin: 2.2rem 0 0 -0.5rem;
+  color: var(--ink);
+  animation-duration: 3.4s;
+  animation-direction: reverse;
+}
+
+.building-rows {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+}
+
+.bone {
+  display: block;
+  width: 45%;
+  height: 0.6rem;
+  border-radius: 2px;
+  background-color: rgb(6 16 37 / 0.16);
+  transition:
+    width 0.6s ease,
+    background-color 0.6s ease;
+}
+
+.bone.full {
+  width: 100%;
+  background-color: var(--teal);
+}
+
+.building-steps {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.building-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.building-steps progress {
+  transition: none;
+}
+
+.building-steps ol {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.building-steps ol li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.building-steps .waiting {
+  color: var(--muted);
+}
+
+.building-steps .doing {
+  font-weight: 600;
+}
+
+.building-steps .doing .muted {
+  font-weight: 400;
+}
+
+.building-mark {
+  display: grid;
+  place-items: center;
+  height: 1.6rem;
+  color: var(--teal);
+}
+
+.waiting .building-mark::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--line);
+  content: '';
+}
+
+.doing .building-mark svg {
+  animation: turn 1s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes scan {
+  from {
+    translate: -110% 0;
+  }
+
+  to {
+    translate: 320% 0;
+  }
+}
+
+@media (max-width: 44rem) {
+  .building {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .building-plate .building-rows,
+  .building-plate .plate-maker {
+    display: none;
+  }
+
+  .building .plate-photo {
+    aspect-ratio: 5 / 2;
+    margin-top: 0;
+  }
+}
+
+/* Sin movimiento, el reloj y las marcas siguen diciendo que avanza. */
+@media (prefers-reduced-motion: reduce) {
+  .building .gears svg,
+  .doing .building-mark svg,
+  .building .plate-photo::after {
+    animation: none;
+  }
+}
+
+/* Fotos de internet */
+.photo-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+  border: 0;
+}
+
+.photo-picker legend {
+  float: none;
+  padding: 0;
+}
+
+.photo-picker label {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.4rem;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.photo-picker label:has(:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--lime);
+}
+
+.photo-picker label:has(:focus-visible) {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.photo-picker input {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.7rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--teal);
+}
+
+.photo-picker img,
+.no-photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  color: var(--muted);
+}
+
+.photo-picker .hint {
+  grid-column: 1 / -1;
+}
+
+.photo-credit {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.detail aside > .photo-credit {
+  margin-top: -0.5rem;
+}
+
+.viewer .photo-credit {
+  padding: 0.5rem 1rem 1rem;
+  color: #c9d3e0;
+  text-align: center;
+}
+
+.viewer[open]:has(.photo-credit) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.viewer:has(.photo-credit) .viewer-nav {
+  bottom: 4rem;
+}
+
+.find-photo {
+  width: 100%;
+}
+
+.welcome-foot {
+  padding: 0 1rem 2rem;
+  text-align: center;
+}
+
+@media (max-width: 52rem) {
+  .detail aside > .photo-credit {
+    order: 0;
+  }
+}
+
+/* Un manual que parece de otra máquina */
+.manuals li > .wrong-manual {
+  display: grid;
+  align-items: start;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--danger);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.wrong-manual p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--danger);
+}
+
+.working ul {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.working ul li {
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+
+.working svg {
+  margin-top: 0.15em;
+  color: var(--teal);
+}
+
+.working .now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.working .now svg {
+  animation: turn 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .working .now svg {
+    animation: none;
+  }
+}

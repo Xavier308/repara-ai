@@ -20,9 +20,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from repara import pdf, storage
-from repara.access import not_found, readable
+from repara.access import forbidden, not_found, readable, writable
+from repara.activity import record
 from repara.db import SessionDep, SessionLocal
 from repara.jobs import enqueue, handler
+from repara.manual_check import check_manual
 from repara.models import Document, DocumentPage, DocumentSection, File, Machine
 from repara.notices import can_notify, enqueue_notice, takes_long
 from repara.schemas import Id, Reading
@@ -78,6 +80,33 @@ async def reading(id: Id, session: SessionDep, user: CurrentUser) -> Reading:
     return Reading.model_validate(document)
 
 
+@router.post("/{id}/reading/confirm")
+async def confirm(id: Id, session: SessionDep, user: CurrentUser) -> Reading:
+    """El manual parecía de otra máquina, pero alguien que puede editarla dice que sirve."""
+    row = (
+        await session.execute(
+            select(Document, File.filename, Machine, writable(user))
+            .join(File, Document.file_id == File.id)
+            .join(Machine, File.machine_id == Machine.id)
+            .where(File.id == id, readable(user))
+            .with_for_update(of=Document)
+        )
+    ).first()
+    if row is None:
+        raise not_found()
+    document, filename, machine, can_edit = row
+    if not can_edit:
+        raise forbidden()
+    if document.mismatch:
+        document.mismatch = False
+        record(session, user, "confirm_manual", machine=machine, subject=filename)
+        await session.flush()
+        await start_index(session, id)  # no se había hecho, para no pagarlo en balde
+        await session.commit()
+        await session.refresh(document)
+    return Reading.model_validate(document)
+
+
 @handler("read_document")
 async def read_document(payload: dict[str, Any]) -> None:
     file_id = payload["file_id"]
@@ -99,14 +128,15 @@ async def read_document(payload: dict[str, Any]) -> None:
             digest = await asyncio.to_thread(fingerprint, path)
             if await copy_reading(file_id, digest):
                 log.info("manual ya leído antes, se copia: %s", row.filename)
-                return
-            try:
-                await save_text(file_id, await pdf.read_text(path))
-            except pdf.Unreadable as exc:
-                await close(file_id, status="failed", error=exc.code)  # rápido: sin aviso
-                return
+            else:
+                try:
+                    await save_text(file_id, await pdf.read_text(path))
+                except pdf.Unreadable as exc:
+                    await close(file_id, status="failed", error=exc.code)  # rápido: sin aviso
+                    return
         finished = await read_scans(file_id, path, deadline)
     if finished:
+        await check_manual(file_id)  # antes de "ready": nadie lo usa sin comprobar
         async with SessionLocal() as session:
             await session.execute(
                 update(Document).where(Document.file_id == file_id).values(status="ready")
@@ -175,8 +205,7 @@ async def copy_reading(file_id: int, digest: str) -> bool:
             update(Document)
             .where(Document.file_id == file_id)
             .values(
-                status="ready",
-                index_status="ready",
+                index_status="ready",  # `status` lo pone quien llama, al terminar
                 copied=True,
                 **{field: getattr(twin, field) for field in same},
             )

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Volume2 } from 'lucide-react';
+import { Check, LoaderCircle, Plus, Volume2 } from 'lucide-react';
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { blocks } from '@/answer';
@@ -25,16 +25,17 @@ export default function Assistant({ machine }: { machine: Machine }) {
   const queryKey = ['chat', machine.id];
   const chat = useQuery({ queryKey, queryFn: () => api.chat(machine.id) });
   const [text, setText] = useState('');
-  const [step, setStep] = useState<ChatStep | null>(null);
+  const [steps, setSteps] = useState<ChatStep[]>([]);
   const end = useRef<HTMLLIElement>(null);
   const [reading, setReading] = useState<number | null>(null); // mensaje que se lee en voz alta
   const byVoice = useRef(false);
 
   const ask = useMutation({
-    mutationFn: (question: string) => api.ask(machine.id, question, setStep),
+    mutationFn: (question: string) => 
+      api.ask(machine.id, question, (step) => setSteps((old) => [...old, step])),
     onMutate: () => {
       setReading(null);
-      setStep(null);
+      setSteps([]);
       setText('');
     },
     onSuccess: ({ remaining, messages }) => {
@@ -60,7 +61,7 @@ export default function Assistant({ machine }: { machine: Machine }) {
     const last = end.current?.previousElementSibling;
     if (!list || !(last instanceof HTMLElement)) return;
     list.scrollTop = last.offsetTop - list.offsetTop;
-  }, [count, ask.isPending]);
+  }, [count, ask.isPending, steps.length]);
 
   if (!chat.data?.available) return null; // sin clave de OpenRouter no hay asistente
   const { messages, remaining } = chat.data;
@@ -118,7 +119,7 @@ export default function Assistant({ machine }: { machine: Machine }) {
           {ask.isPending && (
             <>
               <li className="asked">{ask.variables}</li>
-              <li className="working">{describe(t, step)}</li>
+              <Working steps={steps} />
             </>
           )}
           <li ref={end} hidden />
@@ -208,12 +209,31 @@ function failure(t: Texts, error: unknown): string {
   return status >= 500 ? t.assistantFailed : errorText(t, error);
 }
 
-function describe(t: Texts, step: ChatStep | null): string {
-  if (step?.step === 'search') return t.stepSearch(step.query);
-  if (step?.step === 'read') return t.stepRead(step.first, step.last);
-  if (step?.step === 'draft') return t.stepDraft;
-  if (step?.step === 'log') return t.stepLog;
-  return step ? t.stepIssues : t.stepThinking;
+function describe(t: Texts, step: ChatStep): string {
+  if (step.step === 'search') return t.stepSearch(step.query);
+  if (step.step === 'read') return t.stepRead(step.first, step.last);
+  if (step.step === 'draft') return t.stepDraft;
+  return step.step === 'log' ? t.stepLog : t.stepIssues;
+}
+
+/** Lo que ya hizo, y abajo lo que hace ahora. El servidor avisa de cada paso al terminarlo. */
+function Working({ steps }: { steps: ChatStep[] }) {
+  const t = useTexts();
+  const done = [...new Set(steps.map((step) => describe(t, step)))];
+  return (
+    <li className="working">
+      <ul>
+        {done.map((text) => (
+          <li key={text}>
+            <Check aria-hidden /> {text}
+          </li>
+        ))}
+        <li className="now">
+          <LoaderCircle aria-hidden /> {done.length ? t.stepAnswering : t.stepThinking}
+        </li>
+      </ul>
+    </li>
+  );
 }
 
 function Answer({ message, machine }: { message: ChatMessage; machine: Machine }) {

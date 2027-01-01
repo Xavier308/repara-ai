@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, ClipboardPen, GraduationCap, Lightbulb, Pencil, Plus, QrCode, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import Assistant from '@/components/Assistant';
 import Dialog from '@/components/Dialog';
 import DeleteMachine from '@/components/DeleteMachine';
 import { ShareMachine, UseExample } from '@/components/Destinations';
+import FindPhoto from '@/components/FindPhoto';
 import Manuals from '@/components/Manuals';
 import Nameplate from '@/components/Nameplate';
+import PhotoCredit from '@/components/PhotoCredit';
 import Photos, { Viewer } from '@/components/Photos';
 import Repairs from '@/components/Repairs';
 import Sources from '@/components/Sources';
@@ -34,6 +36,7 @@ export default function MachineDetail() {
 function Detail({ machine }: { machine: Machine }) {
   const t = useTexts();
   const navigate = useNavigate();
+  const missingPhoto = Boolean(useLocation().state?.missingPhoto);
   const [filter, setFilter] = useState('');
   const [params] = useSearchParams();
   const wanted = Number(params.get('falla')); // la que se eligió en la búsqueda
@@ -87,6 +90,13 @@ function Detail({ machine }: { machine: Machine }) {
           heading="h1"
           full
         />
+        {photos[0] && <PhotoCredit photo={photos[0]} />}
+        {photos.length === 0 && missingPhoto && (
+          <p className="hint first" role="status">
+            {t.photoNotCopied}
+          </p>
+        )}
+        {photos.length === 0 && editable && <FindPhoto machineId={machine.id} />}
         {/* Una sola foto ya se ve en la placa. */}
         {photos.length > 1 && <Photos photos={photos} />}
         {viewing && <Viewer photos={photos} start={0} onClose={() => setViewing(false)} />}
@@ -98,7 +108,9 @@ function Detail({ machine }: { machine: Machine }) {
               <GraduationCap aria-hidden /> {t.training}
             </Link>
           )}
-          {manuals.some((file) => file.reading?.index_status === 'ready') && (
+          {manuals.some(
+            ({ reading }) => reading?.index_status === 'ready' && !reading.mismatch,
+          ) && (
             <Link to={`/maquinas/${machine.id}/repaso`} className="button quiet small">
               <Lightbulb aria-hidden /> {t.review}
             </Link>
@@ -131,7 +143,7 @@ function Detail({ machine }: { machine: Machine }) {
           </>
         )}
         {(editable || manuals.length > 0) && <h2 className="aside-title">{t.manual}</h2>}
-        {manuals.length > 0 && <Manuals files={manuals} />}
+        {manuals.length > 0 && <Manuals files={manuals} machineName={machine.name} editable={editable} />}
         {editable && (
           <>
             <Upload parent={{ machine_id: machine.id }} kind="manual" />

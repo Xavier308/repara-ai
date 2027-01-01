@@ -45,7 +45,7 @@ async def session(migrated):
 async def client(session, monkeypatch):
     from httpx import ASGITransport, AsyncClient
 
-    from repara import activity, auth, orgs
+    from repara import activity, auth, orgs, photos
     from repara.main import app
 
     for limit in (
@@ -55,6 +55,7 @@ async def client(session, monkeypatch):
         auth.code_limit,
         auth.confirm_limit,
         orgs.invite_limit,
+        photos.photo_limit,
     ):
         monkeypatch.setattr(limit, "hits", {})
     activity._views.clear()
