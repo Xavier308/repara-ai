@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import DeleteFile from '@/components/DeleteFile';
+import PhotoCredit from '@/components/PhotoCredit';
 import { useTexts } from '@/i18n';
 import type { FileInfo } from '@/services/api';
 
@@ -82,6 +83,7 @@ export function Viewer({
         </button>
       </div>
       <img src={photo.url ?? undefined} alt={photo.shared ? '' : photo.filename} />
+      <PhotoCredit photo={photo} />
       {total > 1 && (
         <div className="viewer-nav">
           <button type="button" aria-label={t.previousPhoto} onClick={() => move(-1)}>

@@ -12,6 +12,7 @@ import re
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -20,11 +21,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from repara import llm
+from repara import llm, photos
 from repara.db import SessionDep, SessionLocal
 from repara.models import ChatUsage, User
 from repara.schemas import (
     MachineDraft,
+    PhotoOption,
     ResearchedIssue,
     ResearchQuestion,
     ResearchStatus,
@@ -190,14 +192,23 @@ def check(answer: Any, sources: list[Source]) -> MachineDraft | None:
     return MachineDraft(**fields, sources=found, issues=issues[:MAX_ISSUES])
 
 
-async def research(
-    query: str, language: str, progress: Callable[[str], None]
-) -> MachineDraft | None:
+async def research(query: str, language: str, progress: Callable[..., None]) -> MachineDraft | None:
+    """`progress` cuenta lo que de verdad va pasando: la pantalla lo enseña paso a paso."""
     costs = llm.track_costs()
+
+    async def look(number: int, topic: str) -> dict[str, Any]:
+        message = None
+        try:
+            message = await llm.search(SEARCH, topic.format(query=query))
+            return message
+        finally:
+            count = len(read_sources([message])[0]) if message else 0
+            progress("searched", topic=number, pages=count)
+
+    finding = None
     try:
         results = await asyncio.gather(
-            *(llm.search(SEARCH, topic.format(query=query)) for topic in TOPICS),
-            return_exceptions=True,
+            *(look(number, topic) for number, topic in enumerate(TOPICS)), return_exceptions=True
         )
         messages = [r for r in results if isinstance(r, dict)]
         for error in results:
@@ -211,7 +222,15 @@ async def research(
         if not sources:
             log.warning("la búsqueda de una máquina no devolvió páginas")
             return None
-        progress("writing")
+        sites = [(urlsplit(s.url).hostname or "").removeprefix("www.") for s in sources]
+        progress("writing", pages=len(sources), sites=list(dict.fromkeys(sites))[:6])
+
+        async def look_for_photos() -> list[PhotoOption]:
+            found = await photos.find(query, sources)
+            progress("photos", count=len(found))
+            return found
+
+        finding = asyncio.create_task(look_for_photos())  # mientras se escribe
         answer = await llm.ask_json(
             WRITE,
             f"Request: {query}\nWrite in {LANGUAGES[language]}.\n\n"
@@ -219,8 +238,13 @@ async def research(
             "machine",
             SCHEMA,
         )
-        return check(answer, sources)
+        draft = check(answer, sources)
+        if draft:
+            draft.photos = await finding
+        return draft
     finally:
+        if finding:
+            finding.cancel()
         log.info("montar una máquina costó $%.4f", sum(costs))
 
 
@@ -299,17 +323,20 @@ async def stream(user: User, query: str, language: str) -> AsyncIterator[str]:
     def line(**event: Any) -> str:
         return json.dumps(event, ensure_ascii=False) + "\n"
 
-    step = "searching"
+    events: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
 
-    def progress(name: str) -> None:
-        nonlocal step
-        step = name
+    def progress(name: str, **details: Any) -> None:
+        events.put_nowait({"step": name, **details})
 
+    progress("searching")
     task = asyncio.create_task(research(query, language, progress))
     try:
-        while not task.done():
-            yield line(type="step", step=step)
-            await asyncio.wait({task}, timeout=BEAT)
+        while not task.done() or not events.empty():
+            try:
+                event = await asyncio.wait_for(events.get(), BEAT)
+                yield line(type="step", **event)
+            except TimeoutError:
+                yield line(type="beat")
         draft = task.result()
         # Si no se encontró no se devuelve: la búsqueda ya se pagó.
         if draft is None:

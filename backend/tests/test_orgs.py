@@ -88,6 +88,8 @@ def writes(team):
         ("POST", "/files/presign", photo | {"machine_id": machine}),
         ("POST", "/files/presign", photo | {"issue_id": issue}),
         ("POST", "/files/presign", photo | {"step_id": step}),
+        ("POST", f"/machines/{machine}/photos/find", None),
+        ("POST", f"/machines/{machine}/photos", {"token": "x"}),
         ("POST", f"/machines/{machine}/repairs", {"summary": "X"}),
         ("PUT", f"/machines/{machine}/training", {"items": []}),
         ("POST", f"/machines/{machine}/training/signoffs", {"user_id": 1, "item_ids": [1]}),

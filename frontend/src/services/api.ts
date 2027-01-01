@@ -27,6 +27,20 @@ export interface Section {
   summary: string;
 }
 
+/** Crédito de una foto de internet. */
+export interface PhotoSource {
+  page: string;
+  credit: string;
+  license: string | null;
+  license_url: string | null;
+}
+
+export interface PhotoOption {
+  token: string;
+  url: string;
+  source: PhotoSource;
+}
+
 export interface FileInfo {
   id: number;
   filename: string;
@@ -35,6 +49,7 @@ export interface FileInfo {
   url: string | null;
   shared: boolean;
   reading: Reading | null;
+  source: PhotoSource | null;
 }
 
 export interface Step {
@@ -398,11 +413,17 @@ export interface ResearchedIssue {
 export interface MachineDraft extends MachineInput {
   sources: Source[];
   issues: ResearchedIssue[];
+  photos: PhotoOption[];
 }
 
-export type ResearchStep = 'searching' | 'writing';
+export type ResearchStep =
+  | { step: 'searching' }
+  | { step: 'searched'; topic: number; pages: number }
+  | { step: 'writing'; pages: number; sites: string[] }
+  | { step: 'photos'; count: number };
 type ResearchEvent =
-  | { type: 'step'; step: ResearchStep }
+  | ({ type: 'step' } & ResearchStep)
+  | { type: 'beat' }
   | { type: 'draft'; draft: MachineDraft }
   | { type: 'missing' }
   | { type: 'error' };
@@ -517,7 +538,7 @@ async function research(
     if (event.type === 'draft') return event.draft;
     if (event.type === 'missing') return null;
     if (event.type === 'error') throw new ApiError(500);
-    onStep(event.step);
+    if (event.type === 'step') onStep(event);
   }
   throw new ApiError(500);
 }
@@ -533,7 +554,7 @@ export const api = {
     request<Session>('POST', '/auth/register', { email, password }),
   login: (email: string, password: string) =>
     request<Session>('POST', '/auth/login', { email, password }),
-  authOptions: () => request<{ email_codes: boolean }>('GET', '/auth/options'),
+  authOptions: () => request<{ email_codes: boolean; report_email: string | null }>('GET', '/auth/options'),
   sendCode: (email: string, language: 'es' | 'en') =>
     request<void>('POST', '/auth/code', { email, language }),
   confirm: (email: string, password: string, code: string, language: 'es' | 'en') =>
@@ -601,6 +622,9 @@ export const api = {
     request<MachineInfo>('POST', `/machines/${id}/move`, { org_id: orgId }),
   updateMachine: (id: number, data: MachineInput) =>
     request<MachineInfo>('PATCH', `/machines/${id}`, data),
+  findPhotos: (id: number) => request<PhotoOption[]>('POST', `/machines/${id}/photos/find`),
+  addPhoto: (id: number, token: string) =>
+    request<FileInfo>('POST', `/machines/${id}/photos`, { token }),
   deleteMachine: (id: number) => request<void>('DELETE', `/machines/${id}`),
   forkMachine: (id: number, orgId?: number) =>
     request<MachineInfo>('POST', `/machines/${id}/fork${orgId ? `?org_id=${orgId}` : ''}`),

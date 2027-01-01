@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import Dialog from '@/components/Dialog';
 import DraftIssues, { toEdit, toInput } from '@/components/DraftIssues';
 import Field from '@/components/Field';
+import PhotoPicker, { usePhotoChoice } from '@/components/PhotoPicker';
 import Research from '@/components/Research';
 import Sources from '@/components/Sources';
 import { Failed, Loading } from '@/components/Status';
@@ -154,6 +155,8 @@ function MachineForm({
   const client = useQueryClient();
   const orgId = Number(useSearchParams()[0].get('equipo')) || undefined;
   const [issues, setIssues] = useState(() => draft?.issues.map(toEdit) ?? []);
+  const missingPhoto = useRef(false);
+  const photo = usePhotoChoice(draft?.photos ?? []);
   const [discarding, setDiscarding] = useState(false);
   const start = machine ?? draft;
   const [values, setValues] = useState({
@@ -168,19 +171,29 @@ function MachineForm({
   });
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const data = Object.fromEntries(
         Object.entries(values).map(([name, value]) => [name, value.trim() || null]),
       ) as unknown as MachineInput;
       if (machine) return api.updateMachine(machine.id, data);
-      return api.createMachine(
-        draft ? { ...data, sources: draft.sources, issues: issues.map(toInput) } : data,
+      if (!draft) return api.createMachine(data, orgId);
+      const saved = await api.createMachine(
+        { ...data, sources: draft.sources, issues: issues.map(toInput) },
         orgId,
       );
+      // La máquina ya está guardada: que falle la foto no debe parecer que falló todo.
+      if (photo.chosen)
+        await api.addPhoto(saved.id, photo.chosen.token).catch(() => {
+          missingPhoto.current = true;
+        });
+      return saved;
     },
     onSuccess: async (saved) => {
       await client.invalidateQueries();
-      navigate(`/maquinas/${saved.id}`, { replace: Boolean(machine) });
+      navigate(`/maquinas/${saved.id}`, {
+        replace: Boolean(machine),
+        state: { missingPhoto: missingPhoto.current },
+      });
       onDone?.();
     },
   });
@@ -221,6 +234,7 @@ function MachineForm({
       ) : (
         <h2>{t.fromScratch}</h2>
       )}
+      {draft && <PhotoPicker choice={photo} />}
       <div className="columns">
         {text('name', t.name)}
         {text('model', t.model)}

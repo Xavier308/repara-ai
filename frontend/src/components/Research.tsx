@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import BuildProgress from '@/components/BuildProgress';
 import Field from '@/components/Field';
 import Microphone from '@/components/Microphone';
 import { errorText, useLanguage } from '@/i18n';
@@ -12,17 +13,23 @@ export default function Research({ onDraft }: { onDraft: (draft: MachineDraft) =
   const { t, language } = useLanguage();
   const client = useQueryClient();
   const [query, setQuery] = useState('');
-  const [step, setStep] = useState<ResearchStep>('searching');
+  const [steps, setSteps] = useState<ResearchStep[]>([]);
   const status = useQuery({ queryKey: ['research'], queryFn: api.researchStatus });
   const search = useMutation({
-    mutationFn: () => api.research(query.trim(), language, setStep),
-    onMutate: () => setStep('searching'),
+    mutationFn: () => api.research(query.trim(), language, (step) => setSteps((old) => [...old, step])),
+    onMutate: () => setSteps([]),
     onSuccess: (draft) => draft && onDraft(draft),
     onSettled: () => client.invalidateQueries({ queryKey: ['research'] }),
   });
   if (!status.data?.available) return null;
   const { remaining } = status.data;
   const limited = search.error instanceof ApiError && search.error.status === 429;
+  if (search.isPending)
+    return (
+      <section className="panel research">
+        <BuildProgress query={query.trim()} steps={steps} />
+      </section>
+    );
   return (
     <form
       className="panel research"
@@ -41,14 +48,13 @@ export default function Research({ onDraft }: { onDraft: (draft: MachineDraft) =
               required
               pattern=".*\S.*\S.*"
               maxLength={200}
-              disabled={search.isPending}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
             {canRecord() && (
               <Microphone
                 label={t.dictate}
-                disabled={search.isPending || remaining === 0}
+                disabled={remaining === 0}
                 onText={(text) => setQuery(text.slice(0, 200))}
               />
             )}
@@ -56,18 +62,12 @@ export default function Research({ onDraft }: { onDraft: (draft: MachineDraft) =
         )}
       </Field>
       <div className="actions">
-        <button
-          type="submit"
-          className="button primary"
-          disabled={search.isPending || remaining === 0}
-        >
-          <Sparkles aria-hidden /> {search.isPending ? t.building : t.build}
+        <button type="submit" className="button primary" disabled={remaining === 0}>
+          <Sparkles aria-hidden /> {t.build}
         </button>
       </div>
       <div role="status">
-        {search.isPending ? (
-          <p>{step === 'searching' ? t.searchingWeb : t.writingDraft}</p>
-        ) : search.data === null ? (
+        {search.data === null ? (
           <p>{t.machineNotFound}</p>
         ) : (
           <p className="hint">{t.buildsLeft(remaining)}</p>

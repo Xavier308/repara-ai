@@ -47,6 +47,7 @@ def file_out(file: File, document: Document | None = None) -> FileOut:
         url=storage.download_url(file.storage_key),
         shared=file.owner_id is None,
         reading=Reading.model_validate(document) if document else None,
+        source=file.source,
     )
 
 

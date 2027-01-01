@@ -51,13 +51,13 @@ def other(code):
 
 
 async def test_without_provider_register_works_and_codes_do_not(client):
-    assert (await client.get("/api/auth/options")).json() == {"email_codes": False}
+    assert (await client.get("/api/auth/options")).json()["email_codes"] is False
     assert (await client.post("/api/auth/code", json={"email": "a@b.com"})).status_code == 503
     assert (await client.post("/api/auth/register", json=ANA)).status_code == 201
 
 
 async def test_account_exists_only_after_the_code(client, session, outbox, get_code):
-    assert (await client.get("/api/auth/options")).json() == {"email_codes": True}
+    assert (await client.get("/api/auth/options")).json()["email_codes"] is True
     assert (await client.post("/api/auth/register", json=ANA)).status_code == 403
 
     code = await get_code()

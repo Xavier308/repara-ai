@@ -348,6 +348,8 @@ class File(Base):
     mime: Mapped[str]
     size: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(server_default="pending")
+    # Crédito de una foto de internet. Ver repara/photos.py.
+    source: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[CreatedAt]
 
 

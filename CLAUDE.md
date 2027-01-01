@@ -48,7 +48,7 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - F12 entrenamiento (hecha): checklist firmado y repaso con preguntas del manual
 - F13 panel (hecha)
 - F15 botones y cards (hecha): ver `.page.form` y el menú en `Layout.tsx`
-- F14 montar una máquina con la IA (en curso): hecho el borrador con fuentes; faltan fotos (Wikimedia Commons, con crédito) y manual
+- F14 montar una máquina con la IA (en curso): hechos el borrador con fuentes, el progreso y las fotos con crédito; falta el manual
 - F7 evaluación y README en inglés (hecha). `README.md` es la portada para recruiters; el detalle y los comandos están en `README.es.md`
 
 ## Cómo está organizado `backend/repara/`
@@ -143,6 +143,9 @@ Desde `frontend/`: `npm run build` (incluye chequeo de tipos).
 - Las páginas salen de `annotations`, nunca del texto del modelo. `check` quita toda falla que no señale una de ellas: no quitar esa comprobación.
 - Se guarda con `POST /api/machines`, que acepta `issues` y `sources`: todo o nada. `sources` (máquina y falla) solo se pone al crear; editar la falla no lo borra.
 - Límites por día en `chat_usage.researches`: 3 por cuenta, 1 por invitado y 20 entre todos. Un fallo técnico se devuelve; "no encontrada" no, porque ya se pagó. El log dice cuánto costó cada una.
+- El progreso (`BuildProgress.tsx`) enseña solo eventos que el servidor manda de verdad. No inventar pasos ni porcentajes con un reloj.
+- `photos.py`: fotos de la vista previa (`og:image`) de las páginas y de Wikimedia Commons. La persona elige; se copia con su crédito (`File.source`) y un enlace para reportarla a `REPORT_EMAIL` (sin esa variable no sale). Lo que se puede copiar va firmado. Son de la cuenta o del equipo: nunca usar una en los ejemplos ni en una página pública.
+- `web.py`: toda descarga de una dirección ajena pasa por `fetch`, que solo sale a servidores públicos por HTTPS. Nunca `urlopen`.
 - El borrador queda en `sessionStorage`, por cuenta, hasta guardarlo o descartarlo.
 
 ## Evaluación (F7)
