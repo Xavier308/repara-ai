@@ -2986,3 +2986,20 @@ progress::-moz-progress-bar {
     animation: none;
   }
 }
+
+/* Recordatorio del SOP bajo la última respuesta */
+.sop-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.7rem;
+  padding: 0.8rem 1rem;
+  border-left: 5px solid var(--lime);
+  border-radius: 4px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.sop-note svg {
+  margin-top: 0.15em;
+  color: var(--lime);
+}

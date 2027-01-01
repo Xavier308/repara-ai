@@ -103,7 +103,7 @@ const es = {
   manual: 'Manual',
   photos: 'Fotos',
   addPhotos: 'Añadir fotos',
-  addManual: 'Añadir manual',
+  addManual: 'Añadir manual o SOP',
   uploading: (n: number, total: number) =>
     total > 1 ? `Subiendo ${n} de ${total}…` : 'Subiendo…',
   photoOf: (n: number, total: number) => `Foto ${n} de ${total}`,
@@ -112,7 +112,8 @@ const es = {
   nextPhoto: 'Foto siguiente',
   close: 'Cerrar',
   photoLimits: 'JPG, PNG o WebP. La primera que subas sale en la placa.',
-  manualLimits: 'PDF de hasta 20 MB.',
+  manualLimits:
+    'PDF de hasta 20 MB. También puedes subir el SOP de esta máquina, si tu lugar lo permite: el asistente le dará prioridad.',
   readingManual: 'Leyendo el manual…',
   readingPages: (n: number, total: number) => `Leyendo: ${n} de ${total} páginas`,
   pagesRead: (n: number) => (n === 1 ? '1 página leída' : `${n} páginas leídas`),
@@ -168,6 +169,9 @@ const es = {
   citePage: (page: number) => `pág. ${page}`,
   citeIssue: 'falla conocida',
   uncited: 'Esta respuesta no cita el manual. Compruébala antes de seguirla.',
+  sopTitle: 'Primero, el SOP de tu lugar.',
+  sopText:
+    'El laboratorio, la planta o el taller puede tener ajustes que no están en el manual del fabricante. Si no coinciden, sigue el SOP o pregunta a tu supervisor.',
   assistantCaution: 'La IA puede equivocarse. Abre la página citada antes de reparar.',
   assistantFailed: 'No se pudo contestar. Esta pregunta no cuenta; inténtalo otra vez.',
   assistantLimit: 'Llegaste al límite de preguntas de hoy. Mañana puedes seguir.',
@@ -675,7 +679,7 @@ const en: Texts = {
   manual: 'Manual',
   photos: 'Photos',
   addPhotos: 'Add photos',
-  addManual: 'Add manual',
+  addManual: 'Add manual or SOP',
   uploading: (n, total) => (total > 1 ? `Uploading ${n} of ${total}…` : 'Uploading…'),
   photoOf: (n, total) => `Photo ${n} of ${total}`,
   openPhoto: (n, total) => `View photo ${n} of ${total} full size`,
@@ -683,7 +687,8 @@ const en: Texts = {
   nextPhoto: 'Next photo',
   close: 'Close',
   photoLimits: 'JPG, PNG or WebP. The first one you add goes on the plate.',
-  manualLimits: 'PDF up to 20 MB.',
+  manualLimits:
+    'PDF up to 20 MB. You can also upload this machine’s SOP, if your site allows it: the assistant will give it priority.',
   readingManual: 'Reading the manual…',
   readingPages: (n, total) => `Reading: ${n} of ${total} pages`,
   pagesRead: (n) => (n === 1 ? '1 page read' : `${n} pages read`),
@@ -738,6 +743,9 @@ const en: Texts = {
   citePage: (page) => `p. ${page}`,
   citeIssue: 'known issue',
   uncited: 'This answer doesn’t cite the manual. Check it before you follow it.',
+  sopTitle: 'Your site’s SOP comes first.',
+  sopText:
+    'The lab, plant or shop may have settings that aren’t in the manufacturer’s manual. If they don’t match, follow the SOP or ask your supervisor.',
   assistantCaution: 'AI can make mistakes. Open the cited page before you repair.',
   assistantFailed: 'It couldn’t answer. This question doesn’t count; try again.',
   assistantLimit: 'You’ve reached today’s question limit. You can continue tomorrow.',

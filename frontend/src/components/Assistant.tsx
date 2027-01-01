@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, LoaderCircle, Plus, Volume2 } from 'lucide-react';
+import { Check, ClipboardList, LoaderCircle, Plus, Volume2 } from 'lucide-react';
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { blocks } from '@/answer';
@@ -66,6 +66,8 @@ export default function Assistant({ machine }: { machine: Machine }) {
   if (!chat.data?.available) return null; // sin clave de OpenRouter no hay asistente
   const { messages, remaining } = chat.data;
   const spoken = messages.find((message) => message.id === reading);
+  // Solo en la última respuesta con algo que seguir: repetida en todas, nadie la lee.
+  const sopNote = messages.findLast((m) => m.role === 'assistant' && m.citations.length > 0)?.id;
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     const question = text.trim();
@@ -101,6 +103,14 @@ export default function Assistant({ machine }: { machine: Machine }) {
             ) : (
               <li key={message.id} className="answered">
                 <Answer message={message} machine={machine} />
+                {message.id === sopNote && (
+                  <p className="sop-note">
+                    <ClipboardList aria-hidden />
+                    <span>
+                      <strong>{t.sopTitle}</strong> {t.sopText}
+                    </span>
+                  </p>
+                )}
                 {reading !== message.id && (
                   <button
                     type="button"
